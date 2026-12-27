@@ -1,0 +1,5 @@
+*.exe binary
+*.pck binary
+*.gd -text
+Night0317-041/*.txt -text
+README.md text eol=lf
