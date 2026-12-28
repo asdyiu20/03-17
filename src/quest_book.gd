@@ -44,6 +44,9 @@ func progress(id):
 func available(i):
  return progress(i+1)==0
 
+func completed(id):
+ return (id==1 and progress(id)>=4) or (id>=2 and progress(id)>=3)
+
 func unfinished():
  var list = [0]
  if g.courier.step>0 and g.courier.step<4: list.append(1)
@@ -187,6 +190,8 @@ func open(npc=-1):
  make_parcels()
  offer = npc
  rows = unfinished()
+ for id in range(1,4):
+  if completed(id): rows.append(id)
  cursor = maxi(0,rows.find(selected))
  last_mouse = Input.mouse_mode
  g.queued_shot = false
@@ -203,6 +208,7 @@ func close():
 
 func accept():
  if offer<0:
+  if completed(rows[cursor]): return
   select_task(rows[cursor])
   close()
   return
@@ -273,7 +279,7 @@ func _draw():
  txt(720,159,"На паузе    /    "+str(rows.size())+" в списке",16,MUTED,218)
  for i in rows.size():
   var id = rows[i]
-  var row = objective(id)
+  var row = {} if completed(id) else objective(id)
   var y = 188+i*92
   var rect = Rect2(330,y,620,82)
   card_boxes.append(rect)
@@ -281,6 +287,11 @@ func _draw():
   draw_rect(Rect2(330,y,4,82),GREEN if i==cursor else Color("314653"))
   txt(348,y+34,str(i+1),21,GOLD,30)
   txt(383,y+32,TITLES[id],20,IVORY,297)
+  if completed(id):
+   draw_polyline(PackedVector2Array([Vector2(790,y+30),Vector2(796,y+36),Vector2(808,y+22)]),GREEN,3,true)
+   txt(820,y+34,"Выполнено",16,GREEN,112)
+   txt(383,y+61,"Получено   /   "+PRIZES[id-1],16,MUTED,540)
+   continue
   var stage = "" if id==0 else str(progress(id))+"/"+("4" if id==1 else "3")
   var tag = "На карте" if selected==id and guide.running and not guide.manual else ""
   host.write(self,678,y+31,stage+"    "+tag,15,GREEN,249,HORIZONTAL_ALIGNMENT_RIGHT)

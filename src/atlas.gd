@@ -248,6 +248,7 @@ func markers():
  var a = g.alarms
  for i in a.cars.size():
   if a.medical(i) and not (a.taken&(1<<i)): mark(a.cars[i].position,"med")
+ if small: return
  for item in g.cases:
   if item.visible: mark(item.position,"box")
 
@@ -316,6 +317,9 @@ func _draw():
  selected_room = Venues.selected(g,dest)
  if host.guide.running and not host.guide.manual and not host.guide.current.is_empty():
   selected_room = Venues.selected(g,host.guide.current.point)
+ if small and host.guide.running and host.guide.current.get("id","").begins_with("cache") and host.jobs.tracked<=0:
+  dest = null
+  selected_room = null
  busy = [Vector3(hero.x,hero.y,12 if small else 16)]
  terrain()
  for i in g.alarms.active:
@@ -326,7 +330,8 @@ func _draw():
  var cone = PackedVector2Array([hero])
  for j in 17: cone.append(hero+Vector2.UP.rotated(angle-0.53+j*0.06625)*(38 if small else 54))
  draw_colored_polygon(cone,Color("71fff940"))
- draw_route()
+ if dest!=null: draw_route()
+ else: next_turn = null
  venue_signs()
  markers()
  target()

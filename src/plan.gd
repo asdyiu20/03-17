@@ -93,7 +93,8 @@ func _process(dt):
  if chart.visible:
   if scale_id > 0:
    var dir = Vector2(int(Input.is_physical_key_pressed(KEY_D))-int(Input.is_physical_key_pressed(KEY_A)),int(Input.is_physical_key_pressed(KEY_S))-int(Input.is_physical_key_pressed(KEY_W)))
-   center = (center + dir.normalized()*dt*54).clamp(Vector2(-86,-86),Vector2(91,34))
+   var margin = Vector2(418,290)/[4.45,8.0,13.0][scale_id]
+   center = (center + dir.normalized()*dt*54).clamp(Vector2(-86,-86)+margin,Vector2(91,34)-margin)
   chart.refresh(Vector2(2,-26) if scale_id==0 else center,[4.45,8.0,13.0][scale_id])
  if not visible: scale_id = 0
  if not live: return
