@@ -127,7 +127,7 @@ func _draw():
 		text_at("ВЫЙТИ В ГОРОД",105,576,22,INK)
 		text_at("ENTER   ›",312,575,17,INK)
 		text_at("WASD    Движение       /       Мышь    Камера       /       Esc    Выход",81,665,15,MUTED)
-		text_at("03:17     /     0.42",1096,666,16,PAPER)
+		text_at("03:17     /     0.43",1096,666,16,PAPER)
 	elif mode==1:
 		cut(30,26,365,108,GLASS,16)
 		box(30,26,4,108,ORANGE)

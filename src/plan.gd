@@ -203,7 +203,7 @@ func draw_hud():
  if guide.running and not guide.book.discovered and not guide.contact.active and not guide.skills.panel and not scene.quiet.focus and guide.current.get("id","")=="letter" and scene.courier.step==0 and not guide.manual and not scene.courier.card.visible and scene.quiet.quick=="":
   overlay.draw_rect(Rect2(308,590,664,35),Color("08131dd9"))
   write(overlay,318,613,"На карте «?» отмечает жителей с поручениями.   J   Поговорить",16,GOLD,644,HORIZONTAL_ALIGNMENT_CENTER)
- elif not guide.running and not scene.quiet.focus:
+ elif not guide.running and not scene.quiet.focus and scene.quiet.intro>0. and scene.turret<=0. and scene.surge<=0. and scene.emp<=0.:
   write(overlay,30,693,"U   Мои задания",15,GOLD,170)
  doorway()
  find_speaker()
@@ -275,7 +275,7 @@ func _draw():
   txt(1082,151,["B   Включи оба узла","Убей Смотрителя","Победи 6 врагов","G   Войди в депо"][phase],15,MUTED)
   txt(1082,178,"Узлы   %d/2     Враги   %d/6" % [nodes,mini(scene.kills,6)],15,TEAL)
  draw_rect(Rect2(1082,196,166,1),RULE)
- txt(1082,223,"СИГНАЛЫ",16,GOLD)
+ txt(1082,223,"СИГНАЛЫ     %d / 3"%scene.radio.signals,16,GOLD)
  var ev = scene.courier.events
  for i in ev.list.size():
   var v = ev.list[i]
@@ -283,12 +283,18 @@ func _draw():
   var selected = ev.selected==i
   draw_rect(Rect2(1077,y,176,38),Color("254448") if selected else DARK)
   Atlas.symbol(self,Vector2(1094,y+19),str(i+1),0.9,v.done)
-  txt(1112,y+24,"Готово" if v.done else (ev.NAMES[v.kind] if v.seen else "Сигнал"),14,TEAL if selected else WHITE,85)
+  txt(1112,y+24,"Упущено" if v.get("failed",false) else "Готово" if v.done else (ev.NAMES[v.kind] if v.seen or v.kind==4 else "Сигнал"),14,TEAL if selected else WHITE,85)
   if not v.done: write(self,1199,y+24,"%d м"%ceili(scene.hero.position.distance_to(ev.point(v))),14,GOLD,47,HORIZONTAL_ALIGNMENT_RIGHT)
  txt(1082,393,"1–3   Поставить метку",14)
  txt(1082,413,"Повторно — снять",14,MUTED)
  draw_rect(Rect2(1082,431,166,1),RULE)
  txt(1082,458,"РАЙОН",16,TEAL)
+ var ready = scene.radio.pending()>=0
+ var accent = GOLD if ready else TEAL
+ draw_rect(Rect2(222,655,836,2),RULE)
+ for i in 3:
+  var color = TEAL if scene.radio.picked[i]>=0 else (GOLD if scene.radio.opened[i] else RULE)
+  draw_rect(Rect2(222+i*280,655,276,2),color)
  var notes = 0
  var loot = 0
  for i in 6:
@@ -304,6 +310,6 @@ func _draw():
  txt(475,690,"WASD   Сдвиг при зуме",15,MUTED,210)
  txt(690,690,"Пробел   К игроку",15,MUTED,165)
  txt(880,690,"F4   Миникарта",15,WHITE,156)
- txt(1080,690,"F6   Обучение в игре",15,WHITE,180)
+ txt(1080,690,"O   Эфир  •  Выбор" if ready else "O   Ночной эфир",15,accent,180)
 
 

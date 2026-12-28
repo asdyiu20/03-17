@@ -96,6 +96,8 @@ var mixer=preload("res://volume.gd").new()
 var result_art
 var result_info
 var pause_art
+var radio=preload("res://air43.gd").new()
+var radio_button
 var pause_info
 var shortcuts=[]
 var sheet=preload("res://sheet.gd").new()
@@ -425,7 +427,13 @@ func suffer(amount,origin=null,attacker=null):
 		energy-=12
 		amount*=.24
 		soundbank.sound("click",-6,.85)
-	hp=maxf(0,hp-wounds(amount))
+	hp=maxf(0,hp-wounds(amount*radio.incoming()))
+	if hp==0 and not linked and radio.picked[2]==6 and not radio.spent:
+		radio.spent=true
+		hp=ceil(maxhp*.45)
+		energy=endurance()
+		grace=2.
+		notify("103.1 FM   /   Вторая жизнь")
 	if hp==0 and charm:
 		charm=false
 		hp=ceil(maxhp*.30)
@@ -814,10 +822,18 @@ void fragment(){
 	volume_button.text="F2   /   Настройки"
 	volume_button.pressed.connect(mixer.toggle)
 	setup_studio()
+	ui.add_child(radio)
+	radio.setup(self)
 	pause_art=Ink.mount(hud,6)
 	label(pause_art,"П А У З А",0,277,49,Ink.PAPER,1280)
 	pause_info=label(pause_art,"",0,409,18,Ink.JADE,1280)
-	label(pause_art,"Esc     Вернуться в город",0,542,17,Ink.GOLD,1280)
+	label(pause_art,"Esc     Продолжить",154,544,16,Ink.MUTED,1280)
+	radio_button=Button.new()
+	pause_art.add_child(radio_button)
+	radio_button.position=Vector2(318,534)
+	radio_button.size=Vector2(303,43)
+	Ink.style(radio_button)
+	radio_button.pressed.connect(radio.open_panel)
 	pause_art.hide()
 	result_art=Ink.mount(hud,7)
 	result_art.z_index=9
@@ -841,6 +857,7 @@ void fragment(){
 	
 
 func reset():
+	radio.reset()
 	field.reset()
 	map_view.jobs.tracked=-1
 	quiet.restart()
@@ -1103,6 +1120,10 @@ func _input(e):
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hp>0 and not won:
 		var key=e.physical_keycode
+		if key==KEY_O and not linked and not sheet.page and not film.held and not stories.opened:
+			radio.open_panel()
+			get_viewport().set_input_as_handled()
+			return
 		if key==KEY_L or key==KEY_I:
 			var page=1 if key==KEY_L else 2
 			sheet.display(page if sheet.page!=page else 0)
@@ -1443,7 +1464,7 @@ func hurt(who,amount,continuous=false,dir=Vector3.ZERO,point=null,sentry=false,m
 		if height<.68 and not continuous and not trials.dangerous(who):
 			who.stun=maxf(who.stun,.54)
 			who.wind=0.;who.warn.hide()
-	amount=trials.amount(who,amount,dir,point,sentry,continuous,move_id)
+	amount=trials.amount(who,amount*radio.outgoing(who),dir,point,sentry,continuous,move_id)
 	who.hp-=roundi(amount)
 	if not continuous or who.hp<=0 or who.mob.pain==.4:soundbank.mob(who,2 if who.hp<=0 else 1)
 	who.life.scale.x=.86*maxf(0,float(who.hp)/who.max)
@@ -1455,6 +1476,7 @@ func hurt(who,amount,continuous=false,dir=Vector3.ZERO,point=null,sentry=false,m
 		if trials.dangerous(who):trials.finish(who)
 		var tribute=225 if who.flooded else (180 if who.elite else TRIBUTES[who.kind])
 		if stories.owns(5) and not trials.dangerous(who):tribute+=3
+		tribute+=radio.defeat(who)
 		souls+=tribute
 		if paper.has(3) and hp>0 and not linked:hp=minf(hp+6,maxhp)
 		reward_time=1.65
@@ -1513,10 +1535,11 @@ func _process(dt):
 			result_art.mode=variant
 			result_art.queue_redraw()
 		result_art.modulate.a=move_toward(result_art.modulate.a,1.,dt*3.)
-		result_info.text="УР. %d      /      ВРАГИ  %d      /      ТАЙНИКИ  %d из 17\nДуши  %d    •    Прокачка остаётся в следующей петле"%[lv,kills,collected,souls]
+		result_info.text="УР. %d      /      ВРАГИ  %d      /      ЛУЧШАЯ СЕРИЯ  %d\nДуши  %d    •    Прокачка остаётся в следующей петле"%[lv,kills,radio.best,souls]
 	else:result_art.modulate.a=0.
 	pause_art.visible=paused and not linked and sheet.page==0 and hp>0 and not won and not mixer.visible and not start
 	if pause_art.visible:
+		radio_button.text="O    Ночной эфир     /     "+("Выбрать" if radio.pending()>=0 else "%d из 3"%[3-radio.picked.count(-1)])
 		pause_info.text="УР. %d       /       ДУШИ  %d       /       УБИЙСТВА  %d       /       ТАЙНИКИ  %d из 17"%[lv,souls,kills,collected]
 	for b in shortcuts:b.visible=pause_art.visible
 	if confirm_menu and not pause_art.visible:
@@ -1562,7 +1585,9 @@ func _process(dt):
 		return
 	staged.hide()
 	if not guest and calls.freeze<=0:director(dt)
-	if not inactive and not won:field.tick(dt)
+	if not inactive and not won:
+		field.tick(dt)
+		radio.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
 	if grace>0:charm_label.text="ЗАЩИТА    %.1f с"%grace
@@ -1815,8 +1840,8 @@ func _process(dt):
 	task.text="Уничтожь Машиниста" if boss else circuit.task()
 	guidance.visible=Input.is_physical_key_pressed(KEY_F1) and not sheet.page and not Input.is_physical_key_pressed(KEY_M) and calls.ttl<=0
 	if guidance.visible:
-		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV         Ближний удар\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2       Настройки"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
-		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nE         Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2       Настройки"
+		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV         Ближний удар\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
+		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nE         Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"
 	if linked and guidance.visible:controls.text=controls.text.replace("M + Tab    Журнал заданий","Z         Метка напарнику")
 	hint.text="F1  Помощь      M  Карта      C  Фото      L  Развитие      I  Инвентарь      H  Лечение"
 	for i in 3:
@@ -2074,7 +2099,8 @@ func self_test():
 		seen[mob.kind]=true
 		var previous=souls
 		hurt(mob,500)
-		assert(souls==previous+TRIBUTES[mob.kind])
+		assert(radio.chain==i+1)
+		assert(souls==previous+TRIBUTES[mob.kind]+(18 if i in [2,5] else 0))
 	assert(seen.size()==3 and not boss and kills==8)
 	print("FARM ",souls," TYPES ",seen)
 	while ranks[2]<MAX_RANK and souls>=price(2):upgrade(2)
@@ -2288,7 +2314,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.42\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.43\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

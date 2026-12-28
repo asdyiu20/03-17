@@ -8,6 +8,9 @@ var engaged=0.
 var pin_time=0.
 var pin_state=[]
 var old_hp=-1.
+var trail=1.
+var delay=0.
+var lengths=[1.,1.,1.]
 var old_kits=-1
 var old_ammo=-1.
 var old_gun=false
@@ -32,6 +35,8 @@ func restart():
 	engaged=0.
 	pin_time=0.
 	old_hp=-1.
+	trail=1.
+	delay=0.
 	old_kits=-1
 	old_ammo=-1.
 	old_cd=[0.,0.,0.]
@@ -121,6 +126,11 @@ func tick(dt):
 	var changed=old_hp>=0. and (old_hp!=g.hp or old_kits!=g.kits)
 	vitals=2.7 if changed or g.energy<g.endurance()-.2 or g.hp<=g.maxhp*.35 else maxf(0.,vitals-dt)
 	weapon=2.3 if old_ammo>=0 and (old_ammo!=g.ammo or old_gun!=g.gun.short) else maxf(0.,weapon-dt)
+	var fraction=clampf(float(g.hp)/g.maxhp,0.,1.)
+	if old_hp<0. or old_hp<g.hp:trail=fraction
+	if old_hp>g.hp:delay=.32
+	delay=maxf(0.,delay-dt)
+	if delay<=0.:trail=move_toward(trail,fraction,dt*.63)
 	old_hp=g.hp
 	old_kits=g.kits
 	old_ammo=g.ammo
@@ -132,6 +142,7 @@ func tick(dt):
 	pin_time=maxf(0.,pin_time-dt)
 	var cd=[g.turret,g.emp,g.surge]
 	for i in 3:
+		if cd[i]>old_cd[i]:lengths[i]=cd[i]
 		cd_flash[i]=1.25 if old_cd[i]>0. and cd[i]<=0. else maxf(0.,cd_flash[i]-dt)
 	old_cd=cd
 	prompts_tick(dt)
@@ -141,16 +152,35 @@ func _draw():
 	if not g:return
 	var life=smoothstep(0.,.48,maxf(engaged,vitals))
 	if life>0.:
-		cut(30,28,244,51,Color(GLASS,.78*life),8)
+		cut(30,28,266,52,Color(GLASS,.92*life),8)
 		var hp=clampf(float(g.hp)/g.maxhp,0.,1.)
 		var red=Color("ff6846") if hp<.36 else Color("f37b64")
 		glyph(0,48,45,Color(red,life))
-		box(67,41,191,8,Color(INK,life))
-		box(67,41,191*hp,8,Color(red,life))
-		box(67,59,191,4,Color(INK,life))
-		box(67,59,191*clampf(g.energy/g.endurance(),0.,1.),4,Color(JADE,life))
+		box(67,40,164,9,Color(LINE,life))
+		box(67,40,164*trail,9,Color(PAPER,life))
+		box(67,40,164*hp,9,Color(red,life))
+		for j in range(1,4):box(67+41*j,40,2,9,Color(INK,life))
+		draw_string(typeface(),Vector2(238,51),str(ceili(g.hp)),HORIZONTAL_ALIGNMENT_RIGHT,41,18,Color(PAPER,life))
+		box(67,60,213,4,Color(LINE,life))
+		box(67,60,213*clampf(g.energy/g.endurance(),0.,1.),4,Color(JADE,life))
 		text_at(str(g.kits),43,70,14,Color(PAPER,life))
 		draw_set_transform(Vector2.ZERO)
+	var radio=g.radio
+	if not g.linked and radio.chain>=2 and radio.window>0.:
+		var fade=smoothstep(0.,.5,radio.window)
+		var bonus=radio.chain%3==0
+		var pen=Color(JADE if bonus else GOLD,fade)
+		cut(303,28,140,51,Color(GLASS,.91*fade),7)
+		text_at("×%d"%radio.chain,314,60,24,pen)
+		text_at("+18 душ" if bonus else "Серия",363,57,15,pen)
+		box(315,68,110*radio.window/12.,2,pen)
+	if radio.flash>0. and not g.linked and g.grace<=0.:
+		var al=smoothstep(0.,.5,radio.flash)
+		cut(30,172,297,38,Color(GLASS,.95*al),9)
+		for j in 9:
+			var h=3.+6.*absf(sin(radio.flash*5.+j*1.7))
+			box(42+j*3,191-h,2,h*2,Color(JADE,al))
+		text_at(radio.caption,82,197,16,Color(PAPER,al))
 	if pin_time>0.:
 		var alpha=smoothstep(0.,.5,pin_time)
 		cut(30,128,265,30,Color(GLASS,.84*alpha),6)
@@ -172,6 +202,8 @@ func _draw():
 		cut(x,655,81,32,Color(GLASS,.81*alpha),6)
 		text_at(["Q","E","F"][i],x+10,677,16,Color(GOLD,alpha))
 		text_at(g.talents[i].text,x+32,677,15,Color(JADE if active or old_cd[i]<=0. else PAPER,alpha))
+		if old_cd[i]>0.:
+			box(x,686,74.*clampf(1.-old_cd[i]/maxf(.01,lengths[i]),0.,1.),2,Color(JADE,alpha))
 		col+=1
 	if quick!="" and not (g.courier.card.visible and g.courier.card.modulate.a>.1):
 		var w=minf(620.,typeface().get_string_size(quick,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+42.)
@@ -180,5 +212,5 @@ func _draw():
 		text_at(quick,660-w*.5,617,17,Color(PAPER,quick_alpha))
 	if intro>0. and not focus and quick=="" and not g.message.visible:
 		var alpha=smoothstep(0.,.8,intro)
-		cut(475,653,330,34,Color(GLASS,.85*alpha),7)
-		text_at("M    Карта и задания       /       F1    Управление",490,676,15,Color(PAPER,alpha))
+		cut(423,653,434,34,Color(GLASS,.85*alpha),7)
+		text_at("M   Карта      /      O   Ночной эфир      /      F1   Управление",440,676,15,Color(PAPER,alpha))
