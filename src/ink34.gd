@@ -161,7 +161,7 @@ func _draw():
 		text_at("ЛИНИЯ   03      /      "+("ОБРАТНЫЙ БИЛЕТ" if mode==7 else "КОНЕЧНАЯ СТАНЦИЯ"),441,248,16,color)
 		text_at("СВЯЗЬ ПОТЕРЯНА" if mode==7 else "ПОЕЗД ОСТАНОВЛЕН",438,319,48,PAPER,true)
 		box(441,344,565,1,LINE)
-		text_at("R     /     ВЕРНУТЬСЯ В ГОРОД" if mode==7 else "R     /     НАЧАТЬ НОВУЮ ПЕТЛЮ",440,472,21,color)
+		text_at("R    /    НОВАЯ ПЕТЛЯ",441,474,20,color)
 	elif mode==9:
 		draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(344,0),Vector2(333,32),Vector2(0,32)]),Color("14232f"))
 		box(0,0,3,32,ORANGE)

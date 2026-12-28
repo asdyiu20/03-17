@@ -48,13 +48,20 @@ func _draw():
 		text_at(["ДУШИ","ПОБЕДЫ","ТАЙНИКИ","ПЕРЕВЯЗКИ"][i],x,188,14,MUTED)
 		text_at(values[i],x,224,29,GOLD if i==0 else PAPER,true)
 	box(475,245,612,1,LINE)
-	text_at("Чистая серия",476,282,22)
-	var done=r.awarded
-	var notice="Получена перевязка" if done else "Серия   %d / 6"%r.chain
-	draw_string(typeface(),Vector2(782,281),notice,HORIZONTAL_ALIGNMENT_RIGHT,304,17,JADE if done else ac)
-	for i in 6:
-		box(477+i*103,297,96,6,JADE if done else ac if i<r.chain else LINE)
-	text_at("Лучшая серия за эту петлю   ×%d"%r.best if done else "Победи шестерых без ранений. Между победами — до 12 секунд.",477,329,15,MUTED)
+	if g.intercept.active:
+		var mission=g.intercept
+		text_at("Перехват    /    "+mission.NAMES[mission.stage],476,282,21,GOLD)
+		text_at("%02d с"%ceili(mission.decision if mission.decision>0. else mission.remaining),1014,282,20,GOLD)
+		for j in 3:box(477+j*205,297,196,6,JADE if j<mission.stage else GOLD if j==mission.stage else LINE)
+		text_at("P   Забрать %d душ   /   Следующая цель — %d   /   Таймер на паузе"%[mission.POT[mission.stage],mission.POT[mission.stage+1]] if mission.decision>0. else "Победи отмеченную цель до конца отсчёта. Таймер на паузе.",477,329,15,PAPER)
+	else:
+		text_at("Чистая серия",476,282,22)
+		var done=r.awarded
+		var notice="Получена перевязка" if done else "Серия   %d / 6"%r.chain
+		draw_string(typeface(),Vector2(782,281),notice,HORIZONTAL_ALIGNMENT_RIGHT,304,17,JADE if done else ac)
+		for i in 6:
+			box(477+i*103,297,96,6,JADE if done else ac if i<r.chain else LINE)
+		text_at("Лучшая серия за эту петлю   ×%d"%r.best if done else "Победи шестерых без ранений. Между победами — до 12 секунд.",477,329,15,MUTED)
 	box(475,350,612,1,LINE)
 	for i in 3:
 		var x=477+206*i

@@ -145,7 +145,7 @@ func trim_population():
 	while enemies.size()>cap:
 		var far=null
 		for e in enemies:
-			if e.elite or e.flooded:continue
+			if e.elite or e.flooded or e.id==intercept.target_id:continue
 			if far==null or e.node.position.distance_squared_to(hero.position)>far.node.position.distance_squared_to(hero.position):far=e
 		if far==null:break
 		enemies.erase(far)
@@ -156,7 +156,7 @@ func director(dt):
 	next_spawn-=dt
 	if next_spawn>0:return
 	for e in enemies.duplicate():
-		if e.elite or e.flooded:continue
+		if e.elite or e.flooded or e.id==intercept.target_id:continue
 		var near=target_for(e.node.position)
 		if e.node.position.distance_to(near)>26 or (e.node.position.distance_to(near)>9. and not city.clear(e.node.position,near)):
 			enemies.erase(e)
@@ -167,7 +167,13 @@ func director(dt):
 			if (e.elite or e.flooded) and hero.position.distance_to(e.home)<18.:
 				next_spawn=1.8
 				return
+	var hunting=intercept.active and intercept.target_id<0
 	if enemies.size()>=cap:
+		if hunting:
+			for e in enemies:
+				if not e.elite and not e.flooded and not e.big and e.hp>0:
+					intercept.mark(e)
+					break
 		next_spawn=1.5
 		return
 	var sites=[]
@@ -199,7 +205,11 @@ func director(dt):
 		pool=[0,0,1,1,2]
 		pool.shuffle()
 	var p=sites[points_rng.randi_range(0,sites.size()-1)]
-	spawn(p,false,pool.pop_back())
+	if hunting:
+		spawn(p,false,intercept.ORDER[intercept.stage])
+		intercept.mark(enemies.back())
+	else:
+		spawn(p,false,pool.pop_back())
 	var interval=4.8-.38*(cap-3)+.36*maxi(0,enemies.size()-2)
 	next_spawn=points_rng.randf_range(interval-.55,interval+.55)
 
@@ -211,6 +221,8 @@ func enter_depot():
 	for e in enemies:e.node.queue_free()
 	for g in gadgets:g.node.queue_free()
 	gadgets.clear();enemies.clear()
+	intercept.cash()
+	intercept.finish()
 	boss=true
 	field.reset()
 	trials.reset()
@@ -685,6 +697,20 @@ var alarms=preload("res://alarm23.gd").new()
 var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
+var signal_fx=preload("res://signal47.gd").new()
+var intercept=preload("res://intercept47.gd").new()
+var exit_result=Button.new()
+const MENU_TEXT="Меню   /   Сменить героиню"
+
+func launch_intercept():
+	if not start or joining or net_panel.visible or mixer.visible:return
+	play_now()
+	intercept.begin()
+
+func menu_caption():
+	var caption="Ещё раз  /  Сбросить прогресс" if confirm_menu else MENU_TEXT
+	shortcuts[3].text=caption
+	exit_result.text=caption
 
 func resume_loop():
 	if not paused or linked or not pause_art.visible:return
@@ -695,10 +721,10 @@ func resume_loop():
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func return_menu():
-	if not paused or linked:return
+	if linked or start or not (pause_art.visible or result_art.visible):return
 	if not confirm_menu:
 		confirm_menu=true
-		shortcuts[3].text="Завершить забег?"
+		menu_caption()
 		return
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	get_tree().reload_current_scene.call_deferred()
@@ -816,7 +842,7 @@ void fragment(){
 	menu.add_child(volume_button)
 	Ink.style(volume_button)
 	volume_button.position=Vector2(80,607)
-	volume_button.size=Vector2(188,37)
+	volume_button.size=Vector2(163,37)
 	volume_button.text="F2   /   Настройки"
 	volume_button.pressed.connect(mixer.toggle)
 	setup_studio()
@@ -848,19 +874,30 @@ void fragment(){
 		pause_art.add_child(b)
 		b.position=Vector2(475+312*(i%2),521+48*floori(i/2.))
 		b.size=Vector2(300,39)
-		b.text=["L    Развитие","I    Инвентарь","F2    Настройки","Главное меню"][i]
+		b.text=["L    Развитие","I    Инвентарь","F2    Настройки",MENU_TEXT][i]
 		b.add_theme_font_size_override("font_size",15)
 		b.focus_mode=Control.FOCUS_NONE
 		Ink.style(b)
 		b.pressed.connect(return_menu if i==3 else (mixer.toggle if i==2 else sheet.display.bind(i+1)))
 		b.hide()
 		shortcuts.append(b)
+	hud.add_child(intercept)
+	intercept.setup(self)
+	add_child(signal_fx)
+	signal_fx.setup(self)
+	result_art.add_child(exit_result)
+	exit_result.position=Vector2(724,445)
+	exit_result.size=Vector2(295,43)
+	Ink.style(exit_result)
+	exit_result.pressed.connect(return_menu)
+	menu_caption()
 	if "--test-host" in OS.get_cmdline_user_args() or "--test-guest" in OS.get_cmdline_user_args():pair_test()
 	if "--check" in OS.get_cmdline_user_args():self_test()
 	
 	
 
 func reset():
+	if intercept.g:intercept.finish()
 	loop_seconds=0.
 	radio.reset()
 	field.reset()
@@ -954,9 +991,9 @@ func setup_studio():
 	var btn=Button.new()
 	menu.add_child(btn)
 	Ink.style(btn)
-	btn.position=Vector2(278,607)
-	btn.size=Vector2(318,37)
-	btn.text="F3    /    Просмотр движений"
+	btn.position=Vector2(253,607)
+	btn.size=Vector2(180,37)
+	btn.text="F3   /   Движения"
 	btn.focus_mode=Control.FOCUS_NONE
 	btn.pressed.connect(show_studio)
 	ui.add_child(studio)
@@ -1081,6 +1118,13 @@ func studio_frame(dt):
 	rate_label.text=("Кадр %02d / 32"%(1+int(model.idle if pose_index==0 else model.clock))) if held_frame else ("× 0.35" if slow_view else "× 1.00")
 
 func _input(e):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F8:
+		signal_fx.flip()
+		get_viewport().set_input_as_handled()
+		return
+	if (hp<=0 or won) and not linked and not start and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:
+		return_menu()
+		return
 	if map_view and not linked and not start and not boss and not paused and (map_view.visible or Input.is_physical_key_pressed(KEY_M)) and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_TAB:
 		map_view.journal=not map_view.journal
 		map_view.queue_redraw()
@@ -1113,6 +1157,13 @@ func _input(e):
 			return
 	if mixer.visible:return
 	if start:
+		if not net_panel.visible and not joining:
+			if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_SPACE:
+				launch_intercept()
+				return
+			if e is InputEventMouseButton and e.pressed and e.button_index==1 and Rect2(349,540,247,56).has_point(e.position):
+				launch_intercept()
+				return
 		if not net_panel.visible and not joining:selector.inspect(e)
 		if e is InputEventMouseButton and e.pressed and e.button_index==1:
 			var ix=selector.button_at(e.position)
@@ -1127,7 +1178,7 @@ func _input(e):
 				else:get_tree().quit()
 			elif e.keycode in [KEY_1,KEY_2,KEY_3] and not address.has_focus():choose(e.keycode==KEY_2,e.keycode==KEY_3)
 			elif e.keycode==KEY_ENTER and not address.has_focus() and not joining:play_now()
-		if e is InputEventMouseButton and e.pressed and e.button_index==1 and not joining and Rect2(80,540,319,56).has_point(e.position):play_now()
+		if e is InputEventMouseButton and e.pressed and e.button_index==1 and not joining and Rect2(80,540,257,56).has_point(e.position):play_now()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hp>0 and not won:
 		var key=e.physical_keycode
@@ -1179,6 +1230,9 @@ func _input(e):
 		yaw-=e.relative.x*.003*mixer.sensitivity
 		pitch=clamp(pitch+e.relative.y*.002*mixer.sensitivity,-.95,1.18)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode==KEY_P and intercept.active:
+			intercept.cash()
+			return
 		if circuit.answer(e.physical_keycode):return
 		if model.rogue and blade.skill(e.physical_keycode):return
 		match e.physical_keycode:
@@ -1488,6 +1542,7 @@ func hurt(who,amount,continuous=false,dir=Vector3.ZERO,point=null,sentry=false,m
 		var tribute=225 if who.flooded else (180 if who.elite else TRIBUTES[who.kind])
 		if stories.owns(5) and not trials.dangerous(who):tribute+=3
 		tribute+=radio.defeat(who)
+		intercept.defeated(who)
 		souls+=tribute
 		if paper.has(3) and hp>0 and not linked:hp=minf(hp+6,maxhp)
 		reward_time=1.65
@@ -1541,6 +1596,8 @@ func _process(dt):
 	if not paused or linked:platform.tick(dt,kills if circuit.complete() else mini(5,kills),hero.position.distance_to(GATE))
 	result_art.visible=not start and not linked and (won or hp<=0)
 	if result_art.visible:
+		if intercept.active:intercept.finish()
+		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		var variant=8 if won else 7
 		if result_art.mode!=variant:
 			result_art.mode=variant
@@ -1552,9 +1609,9 @@ func _process(dt):
 	if pause_art.visible:
 		radio_button.text="O    Ночной эфир     /     "+("Выбрать" if radio.pending()>=0 else "%d из 3"%[3-radio.picked.count(-1)])
 	for b in shortcuts:b.visible=pause_art.visible
-	if confirm_menu and not pause_art.visible:
+	if confirm_menu and not pause_art.visible and not result_art.visible:
 		confirm_menu=false
-		shortcuts[3].text="Главное меню"
+		menu_caption()
 	if sheet.page:
 		if hp<=0 or won:sheet.display(0)
 		elif linked:sheet.refresh()
@@ -1592,11 +1649,12 @@ func _process(dt):
 		message.show()
 		return
 	staged.hide()
-	if not guest and calls.freeze<=0:director(dt)
+	if not guest and calls.freeze<=0 and intercept.decision<=0.:director(dt)
 	if not inactive and not won:
 		field.tick(dt)
 		if not start and hp>0 and not won and not linked:loop_seconds+=dt
 		radio.tick(dt)
+		intercept.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
 	if grace>0:charm_label.text="ЗАЩИТА    %.1f с"%grace
@@ -1796,7 +1854,7 @@ func _process(dt):
 			if dist>.18:
 				n.rotation.y=rotate_toward(n.rotation.y,atan2(diff.x,diff.z),dt*6.8)
 				n.position=city.slide(n.position,diff.normalized()*minf(dist,dt*[2.15,4.15,1.46][e.kind]))
-		elif dist<(32 if e.big else 20):
+		elif dist<(40 if e.id==intercept.target_id else 32 if e.big else 20):
 			n.rotation.y=rotate_toward(n.rotation.y,atan2(diff.x,diff.z),dt*6.8)
 			if dist<e.range*.86 and e.cd<=0:
 				e.wind=[.55,.37,.87,.69][e.kind];e.warn.show()
@@ -1811,6 +1869,7 @@ func _process(dt):
 						if city.clear(n.position,waypoint) and city.clear(waypoint,target):pursuit=flank
 					elif e.kind==0:pace*=1.+.27*sin(clock*4.8+e.id)
 					elif e.kind==2 and dist<5.4:pace*=1.34
+				if e.id==intercept.target_id:pace*=1.22 if e.kind!=1 else 1.08
 				var next_pos=city.slide(n.position,pursuit*dt*pace)
 				if not e.elite or next_pos.distance_to(circuit.CENTER)<19.:n.position=next_pos
 	title.visible=boss and not won;bar.visible=title.visible
@@ -2293,8 +2352,8 @@ func network_ui():
 	multiplayer.server_disconnected.connect(net_fail)
 	var net_toggle=Button.new()
 	menu.add_child(net_toggle)
-	net_toggle.position=Vector2(409,540)
-	net_toggle.size=Vector2(187,56)
+	net_toggle.position=Vector2(443,607)
+	net_toggle.size=Vector2(153,37)
 	net_toggle.text="Кооператив    +"
 	Ink.style(net_toggle)
 	net_panel=Control.new()
@@ -2323,7 +2382,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.45\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.47\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

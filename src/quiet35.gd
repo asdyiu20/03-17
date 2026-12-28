@@ -172,7 +172,10 @@ func _draw():
 		var red=Color("ff785d")
 		var urgent=hp<.36
 		if urgent:red=Color("f34040").lerp(Color("ffb779"),.32+.25*sin(warning_phase))
-		cut(30,28,264,60,Color(GLASS,.91*life),9)
+		cut(30,28,264,65,Color(GLASS,.93*life),12)
+		for j in 6:box(208,33+j*10,1,5,Color(LINE,life))
+		for y in [28,93]:draw_circle(Vector2(208,y),3.2,Color(INK,life))
+		box(30,28,171,2,Color(ac,life))
 		box(30,28,3,60,Color(red if urgent else ac,life))
 		glyph(0,53,47,Color(red,life))
 		draw_string(typeface(true),Vector2(71,56),str(ceili(g.hp)),HORIZONTAL_ALIGNMENT_LEFT,56,24,Color(PAPER,life))
@@ -182,7 +185,11 @@ func _draw():
 		box(48,63,226,7,Color(LINE,life))
 		box(48,63,226*trail,7,Color(PAPER,life))
 		box(48,63,226*hp,7,Color(red,life))
-		for j in range(1,4):box(48+56.5*j,63,2,7,Color(INK,life))
+		for j in range(1,4):
+			var stop=Vector2(48+56.5*j,66.5)
+			draw_circle(stop,5.1,Color(INK,life))
+			draw_circle(stop,3.,Color(PAPER if hp>=j*.25 else LINE,life))
+		if hp>0.:box(47+226*hp,61,2,11,Color(PAPER,life))
 		box(48,76,226,3,Color(LINE,life))
 		box(48,76,226*clampf(g.energy/g.endurance(),0.,1.),3,Color(JADE,life))
 	if wallet_time>0. and g.reward_time<=0. and g.grace<=0.:
@@ -237,6 +244,8 @@ func _draw():
 		var w=251 if g.model.rogue else 197
 		var x=1250-w
 		cut(x,634,w,55,Color(GLASS,.91*ammo_alpha),10)
+		box(x,634,37,2,Color(tint,ammo_alpha))
+		for j in 4:box(x+40,639+j*7,1,4,Color(LINE,ammo_alpha))
 		glyph([6,7,3][g.hud_art.who],x+24,655,Color(tint,ammo_alpha))
 		text_at(caption,x+47,661,17,Color(PAPER,ammo_alpha))
 		box(x+15,673,w-34,5,Color(LINE,ammo_alpha))

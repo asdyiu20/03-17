@@ -15,7 +15,7 @@ static func bytes_for(key:String) -> PackedByteArray:
 	var base = FileAccess.get_file_as_bytes("res://"+key+".bin")
 	if not ProjectSettings.has_setting("autoload/SharedAssets"):
 		return base
-	var path = OS.get_executable_path().get_base_dir().path_join(key+".patch")
+	var path = distribution_dir().path_join(key+".patch")
 	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != HASHES[key]:
 		OS.alert("Распакуй папку игры целиком. Нужен файл "+key+".patch версии 0.46.", "03:17")
 		return base
@@ -53,3 +53,8 @@ static func bytes_for(key:String) -> PackedByteArray:
 		result.append_array(row.to_byte_array())
 	cache[key] = result
 	return result
+
+static func distribution_dir() -> String:
+	if OS.has_feature("editor"):
+		return ProjectSettings.globalize_path("res://").path_join("../Night0317").simplify_path()
+	return OS.get_executable_path().get_base_dir()

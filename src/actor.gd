@@ -29,7 +29,7 @@ var blink_time=0.
 var blink_interval=3.63
 static var face_cache={}
 func expression(closed):
-	var id=("a" if rogue else "k")+str(int(closed))
+	var id=("a" if rogue else "l" if mage else "k")+str(int(closed))
 	if not face_cache.has(id):
 		var face=Image.new()
 		var svg=FileAccess.get_file_as_string("res://face45_"+id+".bin")
@@ -159,29 +159,11 @@ void fragment(){
  vec3 c=wired ? texel*COLOR.rgb : mix(texel*pow(COLOR.rgb,vec3(0.52)),COLOR.rgb,gear);
  vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
  if(UV.x<0.) c=COLOR.rgb;
- if(wired && UV.x>0. && UV.x<.49 && UV.y<.46 && blink>.01){
-  float t=(abs(UV.x-.25)-.101)/.078;
-  float mid=.223-.007*t;
-  float curve=mid+.012*(1.-t*t);
-  float mask=(1.-smoothstep(.85,1.08,abs(t)))*(1.-smoothstep(.025,.047,abs(UV.y-mid)));
-  vec3 skin=texture(atlas,vec2(UV.x,.273)).rgb;
-  vec3 lid=mix(vec3(.16,.075,.09),skin,smoothstep(.002,.006,abs(UV.y-curve)));
-  c=mix(c,lid,blink*mask);
- }
- if(UV.x<-1.5){
-  vec2 st=UV+vec2(3.,0.);
-  c=mix(texture(face_open,st).rgb,texture(face_closed,st).rgb,blink);
- }
- // Keep painted facial shadows independent of coarse triangle normals.
- bool face_area=UV.x<-1.5 || (wired && UV.x>0. && UV.x<.49 && UV.y<.46);
- if(face_area){
-  vec2 st=wired ? UV*2. : UV+vec2(3.,0.);
-  vec3 skin=c;
-  float edge=smoothstep(.22,.49,abs(st.x-.5));
-  float falloff=smoothstep(.72,.96,st.y);
-  float occlusion=(1.-.21*edge-.16*falloff)*(.955+.042*abs(n.z)+.037*n.y);
-  skin*=vec3(.813,.784,.813)*occlusion;
-  c=skin+vec3(.025,.018,.024);
+ bool portrait=UV.x<-1.5 || (wired && UV.x>0. && UV.x<.49 && UV.y<.46);
+ if(portrait){
+  vec2 paint=wired ? UV*2. : UV+vec2(3.,0.);
+  c=mix(texture(face_open,paint).rgb,texture(face_closed,paint).rgb,blink);
+  c*=vec3(.758,.739,.76);
  }else{
   float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
   float lit=clamp(.83+.12*n.y-.065*n.x+.095*abs(n.z),.59,1.07);
@@ -196,10 +178,9 @@ void fragment(){
  }
  ALBEDO=mix(c*vec3(.97,.98,1.),vec3(1.,.38,.29),flash);
 }"""
-	if not mage:
-		mat.set_shader_parameter("face_open",expression(false))
-		mat.set_shader_parameter("face_closed",expression(true))
-		blink_interval=4.47 if rogue else 3.63
+	mat.set_shader_parameter("face_open",expression(false))
+	mat.set_shader_parameter("face_closed",expression(true))
+	blink_interval=4.47 if rogue else 3.63
 	mat.set_shader_parameter("wired",mage)
 	mat.set_shader_parameter("blade_user",rogue)
 	var tex=Image.new()
