@@ -805,14 +805,16 @@ void fragment(){
  vec2 uv=SCREEN_UV;
  vec2 pixel=(floor(uv*vec2(768.,432.))+.5)/vec2(768.,432.);
  vec3 col=texture(previous_pass,pixel).rgb;
- float vignette=1.-.85*pow(length(uv-.5),2.);
+ // Keep the character out of the falloff at normal camera distances.
+ float vignette=1.-.435*smoothstep(.375,.735,length(uv-.5));
  float grain=fract(sin(dot(floor(pixel*vec2(768.,432.)),vec2(12.9898,78.233)))*43758.5453);
  vec3 halo=vec3(0.);
  for(int i=0;i<8;i++){
   float a=float(i)*2.39996;
   vec2 offset=vec2(cos(a),sin(a))*(2.+float(i)*1.28)/vec2(768.,432.);
   vec3 b=texture(previous_pass,pixel+offset).rgb;
-  halo+=b*smoothstep(.51,.91,max(b.r,max(b.g,b.b)));
+  // Only highlights should bloom. Diffuse skin used to illuminate itself.
+  halo+=b*smoothstep(.785,.962,max(b.r,max(b.g,b.b)));
  }
  col+=halo*.052;
  col=col*(.99+grain*.042)*vignette;
@@ -2385,7 +2387,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48.1\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

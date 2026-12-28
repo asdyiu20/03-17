@@ -112,7 +112,7 @@ void vertex(){
  bool neck=wired ? (id>=1586 && id<1634) : (id>=361 && id<395);
  bool hands=wired ? ((id>=3005 && id<3123)||(id>=3929 && id<4047)) :
                     ((id>=2284 && id<2376)||(id>=3093 && id<3185));
- bool arms=wired && ((id>=2640 && id<2810)||(id>=3635 && id<3800)) && COLOR.r>COLOR.g+.08;
+ bool arms=wired && ((id>=2645 && id<2805)||(id>=3637 && id<3797));
  bool ears=wired ? (id>=1501 && id<1504) : (id>=395 && id<433);
  skin_part=id<(wired ? 240 : 361) ? 1. : (neck ? 2. : (hands || arms || ears ? 3. : 0.));
  // Let the shoulders lead the loose arms by a fraction of a stride.
@@ -169,19 +169,23 @@ void fragment(){
  vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
  if(UV.x<0.) c=COLOR.rgb;
  if(skin_part>.5){
-  vec3 skin=vec3(.764,.607,.535);
+  // One diffuse response across all exposed skin, including the forehead.
+  // Limit facet contrast so individual low-poly triangles don't stand out.
+  float light=.968+.032*abs(n.z)+.019*n.y;
+  vec3 skin=vec3(.756,.613,.542)*light;
   if(skin_part<1.5){
    vec2 paint=wired ? UV*2. : UV+vec2(3.,0.);
    float side=abs(paint.x-.5);
-   float shade=1.-.097*smoothstep(.22,.435,side)-.065*smoothstep(.74,.97,paint.y);
-   shade-=.16*(1.-smoothstep(.29,.437,paint.y-.10*side));
-   vec2 cheek=(vec2(side,paint.y)-vec2(.215,.595))*vec2(9.,14.);
-   skin=skin*shade+vec3(.025,-.031,-.018)*exp(-dot(cheek,cheek));
+   float contour=.047*smoothstep(.24,.43,side)+.026*smoothstep(.74,.94,paint.y);
+   vec2 cheek=(vec2(side,paint.y)-vec2(.215,.595))*vec2(10.,16.);
+   skin=skin*(1.-contour)+vec3(.021,-.009,-.005)*exp(-dot(cheek,cheek));
    vec4 ink=texture(face_open,paint);
    vec4 lid=texture(face_closed,paint);
    c=mix(mix(skin,ink.rgb*.86,ink.a),mix(skin,lid.rgb*.86,lid.a),blink);
   }else{
-   c=skin*((skin_part<2.5 ? .876 : .94)+.045*n.y+.028*abs(n.z));
+   // Only the narrow contact below the jaw receives an occlusion shadow.
+   float jaw=skin_part<2.5 ? smoothstep(1.37,1.435,level) : 0.;
+   c=skin*(1.-.045*jaw);
   }
  }else{
   float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
