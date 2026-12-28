@@ -1,14 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<defs><clipPath id="e"><path d="M292 257 Q325 208 409 214 Q392 275 339 275 Q315 276 292 257Z"/></clipPath></defs>
-<rect width="512" height="512" fill="#ffdfc8"/>
-<path fill="#d9a598" d="M0 0H512V397L429 253L414 154L363 190L336 144L262 206L242 157L182 186L111 163L87 246L0 404Z"/>
+<defs><clipPath id="e"><path d="M291 251 Q319 211 398 218 Q389 271 344 275 Q315 274 291 251Z"/></clipPath></defs>
 <g transform="translate(0 0) scale(1 1)">
-<path d="M286 210 Q347 166 410 175 Q347 175 294 214Z" fill="#291832"/>
+<path d="M290 196 Q340 170 401 184 Q347 179 296 202Z" fill="#291832"/>
 <path d="M288 253Q354 285 412 238L424 226L415 244L429 241Q360 294 288 253Z" fill="#281927"/>
 </g><g transform="translate(512 0) scale(-1 1)">
-<path d="M286 210 Q347 166 410 175 Q347 175 294 214Z" fill="#291832"/>
+<path d="M290 196 Q340 170 401 184 Q347 179 296 202Z" fill="#291832"/>
 <path d="M288 253Q354 285 412 238L424 226L415 244L429 241Q360 294 288 253Z" fill="#281927"/>
 </g>
 <path d="M258 320l-6 7 11 3" fill="#ac6558"/>
-<path d="M222 378 Q254 371 289 378" stroke="#632d32" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M226 374 Q256 378 286 373" stroke="#632d32" stroke-width="4" fill="none" stroke-linecap="round"/>
 </svg>

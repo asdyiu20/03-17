@@ -34,6 +34,7 @@ func expression(closed):
 		var face=Image.new()
 		var svg=FileAccess.get_file_as_string("res://face45_"+id+".bin")
 		if face.load_svg_from_string(svg)!=OK:push_error("Face texture "+id)
+		face.fix_alpha_edges()
 		face.generate_mipmaps()
 		face_cache[id]=ImageTexture.create_from_image(face)
 	return face_cache[id]
@@ -89,6 +90,7 @@ uniform vec4 phase;
 uniform vec3 act;
 uniform float angle_up;
 varying float gear;
+varying float skin_part;
 uniform float flash;
 uniform float raised;
 uniform bool wired;
@@ -106,6 +108,13 @@ vec3 pose(int id, float t, int start, int span){
 }
 void vertex(){
  int id=int(UV2.x+0.5);
+ // Regions follow the source pose tracks, including wrapped UV seams.
+ bool neck=wired ? (id>=1586 && id<1634) : (id>=361 && id<395);
+ bool hands=wired ? ((id>=3005 && id<3123)||(id>=3929 && id<4047)) :
+                    ((id>=2284 && id<2376)||(id>=3093 && id<3185));
+ bool arms=wired && ((id>=2640 && id<2810)||(id>=3635 && id<3800)) && COLOR.r>COLOR.g+.08;
+ bool ears=wired ? (id>=1501 && id<1504) : (id>=395 && id<433);
+ skin_part=id<(wired ? 240 : 361) ? 1. : (neck ? 2. : (hands || arms || ears ? 3. : 0.));
  // Let the shoulders lead the loose arms by a fraction of a stride.
  bool locks=blade_user && (UV2.y < -1.5 || UV2.y>4.5);
  float loose=mod(phase.y+32.-transfer.w*(locks?0.:clamp(UV2.y,0.,1.)),32.);
@@ -159,11 +168,21 @@ void fragment(){
  vec3 c=wired ? texel*COLOR.rgb : mix(texel*pow(COLOR.rgb,vec3(0.52)),COLOR.rgb,gear);
  vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
  if(UV.x<0.) c=COLOR.rgb;
- bool portrait=UV.x<-1.5 || (wired && UV.x>0. && UV.x<.49 && UV.y<.46);
- if(portrait){
-  vec2 paint=wired ? UV*2. : UV+vec2(3.,0.);
-  c=mix(texture(face_open,paint).rgb,texture(face_closed,paint).rgb,blink);
-  c*=vec3(.758,.739,.76);
+ if(skin_part>.5){
+  vec3 skin=vec3(.764,.607,.535);
+  if(skin_part<1.5){
+   vec2 paint=wired ? UV*2. : UV+vec2(3.,0.);
+   float side=abs(paint.x-.5);
+   float shade=1.-.097*smoothstep(.22,.435,side)-.065*smoothstep(.74,.97,paint.y);
+   shade-=.16*(1.-smoothstep(.29,.437,paint.y-.10*side));
+   vec2 cheek=(vec2(side,paint.y)-vec2(.215,.595))*vec2(9.,14.);
+   skin=skin*shade+vec3(.025,-.031,-.018)*exp(-dot(cheek,cheek));
+   vec4 ink=texture(face_open,paint);
+   vec4 lid=texture(face_closed,paint);
+   c=mix(mix(skin,ink.rgb*.86,ink.a),mix(skin,lid.rgb*.86,lid.a),blink);
+  }else{
+   c=skin*((skin_part<2.5 ? .876 : .94)+.045*n.y+.028*abs(n.z));
+  }
  }else{
   float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
   float lit=clamp(.83+.12*n.y-.065*n.x+.095*abs(n.z),.59,1.07);

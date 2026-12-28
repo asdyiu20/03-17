@@ -11,7 +11,9 @@ var toggle=Button.new()
 
 func setup(game):
 	g=game
-	layer=6
+	layer=64
+	process_mode=Node.PROCESS_MODE_ALWAYS
+	process_priority=100
 	add_child(copy)
 	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(glass)
@@ -41,12 +43,12 @@ void fragment(){
  }
  float noise=hash(floor(uv/px)+vec2(t*9.,t*31.))-.5;
  float trace=fract(uv.y-.068*TIME);
- col+=noise*(.043+.09*line);
+ col+=noise*(.052+.09*line);
  col*=.986+.014*sin(uv.y/px.y*3.141593);
  col+=tint*.022*(1.-smoothstep(.0,.08,trace));
  float x=uv.x+.31*uv.y;
  float shine=abs(x-(-.28+fract(TIME*.079)*2.65));
- col+=vec3(.74,.87,1.)*(.04*exp(-shine*18.)+.012*exp(-shine*110.));
+ col+=vec3(.74,.87,1.)*(.067*exp(-shine*19.)+.03*exp(-shine*105.));
  vec2 halo=(uv-vec2(.121,.12))*vec2(1.7,1.);
  col+=tint*.065*exp(-dot(halo,halo)*21.);
  COLOR=vec4(col,1.);
@@ -69,12 +71,41 @@ func refresh():
 	toggle.text="F8     Эффекты экрана     /     "+("Вкл" if enabled else "Выкл")
 	state=-1
 
+func _input(e):
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F8:
+		flip()
+		get_viewport().set_input_as_handled()
+
+# Screen transitions, including modals that pause the scene tree.
+# The compass, hit indicators, dialogue captions and pickup notices stay clean.
+func surface():
+	if g.tuner.playing:return 200+g.tuner.station
+	if g.mixer.visible:return 10
+	if g.radio.visible:return 20+g.radio.band
+	if g.map_view.guide.book.visible:return 30+g.map_view.guide.book.selected
+	if g.map_view.guide.contact.active:return 40
+	if g.stories.opened:return 50+g.stories.page
+	if g.sheet.page:return 70+g.sheet.page
+	if g.start:
+		if g.studio.visible:return 80+g.pose_index
+		if g.net_panel.visible:return 99
+		return g.hud_art.who
+	if g.result_art.visible:return 100 if g.won else 101
+	if g.pause_art.visible:return 110+int(g.confirm_menu)
+	if g.map_view.visible:return 120+int(g.map_view.journal)
+	if g.guidance.visible:return 130
+	if g.film.held:return 140
+	if g.circuit.locked and g.circuit.card.visible:return 150
+	if g.paused or get_tree().paused:return 160
+	return -1
+
 func _process(dt):
-	visible=enabled and not g.mixer.visible and not g.studio.visible and not g.net_panel.visible and (g.start or g.pause_art.visible or g.result_art.visible)
+	var current=surface() if enabled else -1
+	visible=current>=0
+	copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT if visible else BackBufferCopy.COPY_MODE_DISABLED
 	if not visible:
 		state=-1
 		return
-	var current=g.hud_art.who+(0 if g.start else 3 if g.pause_art.visible else 6)
 	if current!=state:
 		state=current
 		pulse=.21

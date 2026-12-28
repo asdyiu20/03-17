@@ -697,6 +697,7 @@ var alarms=preload("res://alarm23.gd").new()
 var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
+var tuner=preload("res://tuner48.gd").new()
 var signal_fx=preload("res://signal47.gd").new()
 var intercept=preload("res://intercept47.gd").new()
 var exit_result=Button.new()
@@ -883,6 +884,8 @@ void fragment(){
 		shortcuts.append(b)
 	hud.add_child(intercept)
 	intercept.setup(self)
+	ui.add_child(tuner)
+	tuner.setup(self)
 	add_child(signal_fx)
 	signal_fx.setup(self)
 	result_art.add_child(exit_result)
@@ -1118,10 +1121,6 @@ func studio_frame(dt):
 	rate_label.text=("Кадр %02d / 32"%(1+int(model.idle if pose_index==0 else model.clock))) if held_frame else ("× 0.35" if slow_view else "× 1.00")
 
 func _input(e):
-	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_F8:
-		signal_fx.flip()
-		get_viewport().set_input_as_handled()
-		return
 	if (hp<=0 or won) and not linked and not start and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:
 		return_menu()
 		return
@@ -1230,6 +1229,9 @@ func _input(e):
 		yaw-=e.relative.x*.003*mixer.sensitivity
 		pitch=clamp(pitch+e.relative.y*.002*mixer.sensitivity,-.95,1.18)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and tuner.begin():
+			get_viewport().set_input_as_handled()
+			return
 		if e.physical_keycode==KEY_P and intercept.active:
 			intercept.cash()
 			return
@@ -1543,6 +1545,7 @@ func hurt(who,amount,continuous=false,dir=Vector3.ZERO,point=null,sentry=false,m
 		if stories.owns(5) and not trials.dangerous(who):tribute+=3
 		tribute+=radio.defeat(who)
 		intercept.defeated(who)
+		tuner.on_kill()
 		souls+=tribute
 		if paper.has(3) and hp>0 and not linked:hp=minf(hp+6,maxhp)
 		reward_time=1.65
@@ -2382,7 +2385,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.47\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()
@@ -2400,6 +2403,7 @@ func network_ui():
 	partner.hide()
 
 func play_now():
+	tuner.install()
 	quiet.restart()
 	if model.rogue:
 		sheet.list_titles[2]="Клинок"
