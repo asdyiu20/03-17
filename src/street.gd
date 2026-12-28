@@ -767,6 +767,7 @@ func _ready():
 	add_child(cam)
 	cam.fov=52
 	cam.near=.04
+	selector.mount_lens(cam)
 	cam.current=true
 	layout()
 	prize=Node3D.new()
@@ -1030,6 +1031,7 @@ func show_studio():
 	if not start or joining or mixer.visible:return
 	address.release_focus()
 	menu.hide()
+	selector.clear_lens(self)
 	studio.show()
 	staged.hide()
 	pose_index=1;slow_view=false;held_frame=false
@@ -2387,7 +2389,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48.1\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48.2\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()
@@ -2426,6 +2428,7 @@ func play_now():
 		sheet.notes[4]="Цепь и Стазис получают ещё 12%\nот базового урона за ранг."
 	staged.hide();bar.hide();title.hide()
 	if not model.rogue:gun.tick(.016,false,model)
+	selector.clear_lens(self)
 	start=false
 	menu.hide()
 	hud.show()

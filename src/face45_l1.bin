@@ -7,6 +7,7 @@
 <path d="M288 182 Q357 173 412 195 Q340 180 291 190Z" fill="#75423a"/>
 <path d="M288 253Q354 285 412 238L424 226L415 244L429 241Q360 294 288 253Z" fill="#281927"/>
 </g>
-<path d="M258 307l-6 7 11 3" fill="#ac6558"/>
+<path d="M258 307l-7 7 12 3" fill="#ac6558"/>
+<path d="M243 364q13 5 26 -1" stroke="#ad5752" opacity=".36" stroke-width="3" fill="none" stroke-linecap="round"/>
 <path d="M231 354 Q255 351 282 356" stroke="#632d32" stroke-width="4" fill="none" stroke-linecap="round"/>
 </svg>

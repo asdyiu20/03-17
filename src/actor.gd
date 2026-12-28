@@ -86,6 +86,9 @@ uniform sampler2D atlas : source_color, filter_nearest;
 uniform sampler2D face_open : source_color, filter_linear_mipmap;
 uniform sampler2D face_closed : source_color, filter_linear_mipmap;
 uniform float blink;
+uniform float showcase=0.;
+varying float fringe;
+varying vec3 rest_pos;
 uniform vec4 phase;
 uniform vec3 act;
 uniform float angle_up;
@@ -108,6 +111,8 @@ vec3 pose(int id, float t, int start, int span){
 }
 void vertex(){
  int id=int(UV2.x+0.5);
+ rest_pos=VERTEX;
+ fringe=(wired && id>=240 && id<1121) ? 1. : 0.;
  // Regions follow the source pose tracks, including wrapped UV seams.
  bool neck=wired ? (id>=1586 && id<1634) : (id>=361 && id<395);
  bool hands=wired ? ((id>=3005 && id<3123)||(id>=3929 && id<4047)) :
@@ -190,13 +195,23 @@ void fragment(){
  }else{
   float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
   float lit=clamp(.83+.12*n.y-.065*n.x+.095*abs(n.z),.59,1.07);
-  bool new_hair=UV.x<-.9;
+  bool new_hair=UV.x<-.9 || fringe>.5;
   c*=lit;
   c+=rim*mix(vec3(.05,.088,.14),vec3(.14,.071,.036),.5+.5*n.x);
   c+=vec3(.019,.032,.051)*smoothstep(1.37,1.77,level);
   if(new_hair){
-   float sheen=exp(-pow(abs(level-1.602-.021*n.x)*48.,2.));
-   c+=vec3(.062,.059,.077)*sheen*(.71+.28*cos(UV.y*5.));
+   // Highlights follow the rest pose so they stay on the same locks in motion.
+   vec3 tint=blade_user ? vec3(.32,.44,.74) : (wired ? vec3(.58,.27,.39) : vec3(.86,.43,.235));
+   float strand=rest_pos.x*325.+rest_pos.z*154.+rest_pos.y*37.;
+   float streak=.72+.18*cos(strand)+.10*sin(strand*2.7);
+   float band=rest_pos.y-(wired ? 1.60 : 1.607)+.32*abs(rest_pos.x)-.009*n.x;
+   float gloss=1.-smoothstep(.007,.027,abs(band));
+   float thread=1.-smoothstep(.001,.004,abs(band-.013));
+   c+=tint*streak*(.074+.092*showcase)*(gloss+.49*thread);
+   c+=vec3(.025,.034,.052)*smoothstep(1.47,1.66,rest_pos.y);
+   c+=vec3(.13,.21,.29)*showcase*rim*(.7-.28*n.x);
+  }else if(showcase>0.){
+   c+=showcase*rim*mix(vec3(.085,.14,.21),vec3(.19,.084,.032),.5+.5*n.x);
   }
  }
  ALBEDO=mix(c*vec3(.97,.98,1.),vec3(1.,.38,.29),flash);

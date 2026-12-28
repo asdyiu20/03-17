@@ -43,6 +43,64 @@ func inspect(e):
 	elif e is InputEventMouseMotion and dragging:
 		yaw+=e.relative.x*.009
 
+# Single transparent plane behind the subject. Depth testing keeps the
+# character and equipment sharp without rendering the world a second time.
+var lens=MeshInstance3D.new()
+var optics=ShaderMaterial.new()
+
+func mount_lens(camera):
+	lens.mesh=QuadMesh.new()
+	lens.mesh.size=Vector2(12.,8.)
+	lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	optics.shader=Shader.new()
+	optics.shader.code="""shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+uniform sampler2D city : hint_screen_texture, filter_linear, repeat_disable;
+uniform vec3 accent;
+uniform vec2 focus;
+uniform float zoom;
+uniform float fade;
+void fragment(){
+ vec2 uv=SCREEN_UV;
+ vec2 p=(uv-focus)*vec2(1.77778,1.);
+ vec2 r=vec2(1./1280.,1./720.)*(1.9+zoom*1.6);
+ vec3 lights=texture(city,uv).rgb*.16;
+ for(int i=0;i<8;i++){
+  float angle=float(i)*2.399963;
+  vec2 offs=vec2(cos(angle),sin(angle))*(.55+.165*float(i));
+  lights+=texture(city,uv+offs*r).rgb*.105;
+ }
+ float luma=dot(lights,vec3(.25,.65,.1));
+ vec3 base=mix(lights,vec3(luma),.19)*vec3(.44,.55,.72);
+ base+=lights*smoothstep(.35,.8,max(lights.r,max(lights.g,lights.b)))*.41;
+ float aura=exp(-dot(p,p)*9.);
+ base+=accent*(.082+.13*fade)*aura;
+ base+=vec3(.018,.035,.068)*aura;
+ ALBEDO=base;
+ ALPHA=.87+.1*zoom;
+}"""
+	lens.material_override=optics
+	camera.add_child(lens)
+	lens.hide()
+
+func clear_lens(g):
+	lens.hide()
+	g.model.mat.set_shader_parameter("showcase",0.)
+
+func focus_lens(g,k):
+	if not g.signal_fx.enabled:
+		clear_lens(g)
+		return
+	lens.position.z=-lerpf(3.2,1.46,k)
+	lens.show()
+	var pos=g.cam.unproject_position(g.hero.position+Vector3.UP*1.49)
+	var c=ACCENTS[who]
+	optics.set_shader_parameter("accent",Vector3(c.r,c.g,c.b))
+	optics.set_shader_parameter("focus",pos/g.cam.get_viewport().get_visible_rect().size)
+	optics.set_shader_parameter("zoom",k)
+	optics.set_shader_parameter("fade",exp(-age*4.))
+	g.model.mat.set_shader_parameter("showcase",1.)
+
 func preview(g,dt):
 	age+=dt
 	obstructed=g.net_panel.visible or g.mixer.visible
@@ -55,6 +113,7 @@ func preview(g,dt):
 	g.cam.position=g.hero.position+Vector3(offset-.155*(1.-k),h+.085*(1.-k),lerpf(2.40,.875,k))
 	g.cam.look_at(g.hero.position+Vector3(offset,h,.065))
 	g.hero.rotation.y=[-.43,-.21,-.57][who]+yaw+.048*sin(anim*.77)+.28*exp(-age*7.)
+	focus_lens(g,k)
 	g.staged.visible=who==0 and zoom<.24 and not obstructed
 
 func _draw():
@@ -137,4 +196,4 @@ func _draw():
 		glyph([6,7,3][who],749,657,ac)
 		text_at("ЛКМ   Вращать      Колесо   Зум      ПКМ   Сброс",776,663,15,PAPER)
 		box(725,676,474*clampf(zoom,0.,1.),2,ac)
-	text_at("0.48.1",1204,666,14,MUTED)
+	text_at("0.48.2",1204,666,14,MUTED)

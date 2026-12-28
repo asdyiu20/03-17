@@ -6,11 +6,13 @@
 <g clip-path="url(#e)">
 <path d="M274 192H440V244Q369 217 274 253Z" fill="#c6bdc2"/>
 <ellipse cx="345" cy="240" rx="38" ry="44" fill="#231829"/>
-<ellipse cx="345" cy="240" rx="33" ry="39" fill="#54172a"/>
-<path d="M315 240 Q346 252 378 235 Q376 275 346 280 Q318 277 315 240" fill="#b62036"/>
-<path d="M322 257 Q348 275 371 253 Q366 274 346 276 Q332 276 322 257" fill="#ff7061"/>
-<ellipse cx="345" cy="238" rx="14" ry="22" fill="#181321"/>
-<circle cx="331" cy="228" r="9" fill="#fffcf5"/>
+<ellipse cx="345" cy="240" rx="33" ry="39" fill="#541428"/>
+<path d="M315 240 Q346 252 378 235 Q376 275 346 280 Q318 277 315 240" fill="#d3223c"/>
+<path d="M322 257 Q348 275 371 253 Q366 274 346 276 Q332 276 322 257" fill="#ff8465"/>
+<ellipse cx="345" cy="238" rx="14" ry="23" fill="#181321"/>
+<path d="M321 241Q328 265 344 269Q367 265 373 245Q372 276 345 277Q320 274 321 241" fill="#ff8465" opacity=".58"/>
+<ellipse cx="331" cy="228" rx="9" ry="8" fill="#fffcf5"/>
+<circle cx="321" cy="239" r="3" fill="#fffdf5"/>
 <circle cx="363" cy="258" r="4" fill="#fffdfa"/>
 </g>
 <path d="M288 253 Q311 202 394 209 L413 201 L407 215 L420 211 L400 229 Q345 200 288 253Z" fill="#241725"/>
@@ -21,16 +23,19 @@
 <g clip-path="url(#e)">
 <path d="M274 192H440V244Q369 217 274 253Z" fill="#c6bdc2"/>
 <ellipse cx="345" cy="240" rx="38" ry="44" fill="#231829"/>
-<ellipse cx="345" cy="240" rx="33" ry="39" fill="#54172a"/>
-<path d="M315 240 Q346 252 378 235 Q376 275 346 280 Q318 277 315 240" fill="#b62036"/>
-<path d="M322 257 Q348 275 371 253 Q366 274 346 276 Q332 276 322 257" fill="#ff7061"/>
-<ellipse cx="345" cy="238" rx="14" ry="22" fill="#181321"/>
-<circle cx="359" cy="228" r="9" fill="#fffcf5"/>
+<ellipse cx="345" cy="240" rx="33" ry="39" fill="#541428"/>
+<path d="M315 240 Q346 252 378 235 Q376 275 346 280 Q318 277 315 240" fill="#d3223c"/>
+<path d="M322 257 Q348 275 371 253 Q366 274 346 276 Q332 276 322 257" fill="#ff8465"/>
+<ellipse cx="345" cy="238" rx="14" ry="23" fill="#181321"/>
+<path d="M321 241Q328 265 344 269Q367 265 373 245Q372 276 345 277Q320 274 321 241" fill="#ff8465" opacity=".58"/>
+<ellipse cx="359" cy="228" rx="9" ry="8" fill="#fffcf5"/>
+<circle cx="369" cy="239" r="3" fill="#fffdf5"/>
 <circle cx="327" cy="258" r="4" fill="#fffdfa"/>
 </g>
 <path d="M288 253 Q311 202 394 209 L413 201 L407 215 L420 211 L400 229 Q345 200 288 253Z" fill="#241725"/>
 <path d="M313 269 Q335 284 363 275 Q334 288 313 269" fill="#552f36"/>
 </g>
-<path d="M258 320l-6 7 11 3" fill="#ac6558"/>
-<path d="M226 374 Q256 378 286 373" stroke="#632d32" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M258 320l-7 7 12 3" fill="#ac6558"/>
+<path d="M243 384q13 5 26 -1" stroke="#ad5752" opacity=".36" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M226 375 Q256 378 286 371" stroke="#632d32" stroke-width="4" fill="none" stroke-linecap="round"/>
 </svg>
