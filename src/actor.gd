@@ -172,19 +172,27 @@ void fragment(){
   vec2 st=UV+vec2(3.,0.);
   c=mix(texture(face_open,st).rgb,texture(face_closed,st).rgb,blink);
  }
- // Soft overhead fill, cool rain light and a restrained warm edge.
- float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
- float lit=clamp(.81+.16*n.y-.08*n.x+.095*abs(n.z),.56,1.1);
- float hair=step(.02,level-1.38)*step(c.r+c.g+c.b,1.06);
- c*=lit;
- c+=rim*mix(vec3(.055,.108,.163),vec3(.195,.072,.036),.5+.5*n.x);
- c+=vec3(.024,.037,.063)*smoothstep(1.37,1.77,level);
- c+=hair*vec3(.051,.042,.054)*exp(-pow(abs(level-1.6-.046*n.x)*35.,2.));
- if(level>1.41 && c.r>c.b && c.g>.42){
-  c=mix(c,c*vec3(.98,.898,.857),.66);
- }
- if(UV.x<-1.5 || (wired && UV.x>0. && UV.x<.49 && UV.y<.46)){
-  c=c*vec3(.895,.883,.89)+vec3(.018,.014,.025);
+ // Keep painted facial shadows independent of coarse triangle normals.
+ bool face_area=UV.x<-1.5 || (wired && UV.x>0. && UV.x<.49 && UV.y<.46);
+ if(face_area){
+  vec2 st=wired ? UV*2. : UV+vec2(3.,0.);
+  vec3 skin=c;
+  float edge=smoothstep(.22,.49,abs(st.x-.5));
+  float falloff=smoothstep(.72,.96,st.y);
+  float occlusion=(1.-.21*edge-.16*falloff)*(.955+.042*abs(n.z)+.037*n.y);
+  skin*=vec3(.813,.784,.813)*occlusion;
+  c=skin+vec3(.025,.018,.024);
+ }else{
+  float rim=pow(1.-abs(n.z),2.)*smoothstep(.15,1.51,level);
+  float lit=clamp(.83+.12*n.y-.065*n.x+.095*abs(n.z),.59,1.07);
+  bool new_hair=UV.x<-.9;
+  c*=lit;
+  c+=rim*mix(vec3(.05,.088,.14),vec3(.14,.071,.036),.5+.5*n.x);
+  c+=vec3(.019,.032,.051)*smoothstep(1.37,1.77,level);
+  if(new_hair){
+   float sheen=exp(-pow(abs(level-1.602-.021*n.x)*48.,2.));
+   c+=vec3(.062,.059,.077)*sheen*(.71+.28*cos(UV.y*5.));
+  }
  }
  ALBEDO=mix(c*vec3(.97,.98,1.),vec3(1.,.38,.29),flash);
 }"""
@@ -304,19 +312,3 @@ func animate(dt,speed,progress,flash,strafe=0.,backwards=false):
 	mat.set_shader_parameter("airborne",weight)
 	mat.set_shader_parameter("phase",Vector4(idle,clock,blend,jump))
 	mat.set_shader_parameter("flash",flash)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

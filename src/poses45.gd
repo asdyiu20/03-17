@@ -3,9 +3,9 @@ extends RefCounted
 # The small GitHub package shares the original vertex tracks. Each patch
 # contains the new topology and sparse, time-differenced offsets in 0.25 mm.
 const HASHES = {
-	"actor": "06f1e09988011313c194f4722a739d07a29f881f8b31be1913c7b7c35d960da8",
-	"akama": "833b7ccae24016bc28e5c824141cef964aae47517a9cbf06f745b1b79d73d84f",
-	"lain": "10fd23e701e99db8454f06dd4cbae02f3e1790bf40bac4e1a148a036b1d9b1cb"
+	"actor": "dab6ca31c805c14aacd59c74c2b4335b81e73c28802f6078b73f7204d312a5a7",
+	"akama": "84ec62802eb62cb1194b703558fa7677f4ba20f19a21f996c8479c8bf7bab8eb",
+	"lain": "85353a2e3587086ed92575eb29c1da93432dc5444c22ec36063632ea7c611c24"
 }
 static var cache = {}
 
@@ -17,7 +17,7 @@ static func bytes_for(key:String) -> PackedByteArray:
 		return base
 	var path = OS.get_executable_path().get_base_dir().path_join(key+".patch")
 	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != HASHES[key]:
-		OS.alert("Распакуй папку игры целиком. Нужен файл "+key+".patch версии 0.45.", "03:17")
+		OS.alert("Распакуй папку игры целиком. Нужен файл "+key+".patch версии 0.46.", "03:17")
 		return base
 	var packed = FileAccess.get_file_as_bytes(path)
 	var raw = packed.slice(4).decompress(packed.decode_u32(0),FileAccess.COMPRESSION_DEFLATE)

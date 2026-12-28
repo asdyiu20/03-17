@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="370" height="56" viewBox="0 0 370 56">
-  <title>Скачать для Windows x64 · 0.45</title>
+  <title>Скачать для Windows x64 · 0.46</title>
   <path fill="#ff714c" d="M0 0h370v21a7 7 0 0 0 0 14v21H0V35a7 7 0 0 0 0-14Z"/>
   <g stroke="#0a1822" fill="none">
     <path stroke-width="2.6" d="M32 16v16m-7-7 7 7 7-7M21 33v6h22v-6"/>
@@ -7,6 +7,6 @@
   </g>
   <g font-family="Arial, sans-serif" font-weight="700" fill="#0a1822" font-size="17">
     <text x="167" y="34" text-anchor="middle">Скачать для Windows x64</text>
-    <text x="328" y="34" font-family="monospace" text-anchor="middle">0.45</text>
+    <text x="328" y="34" font-family="monospace" text-anchor="middle">0.46</text>
   </g>
 </svg>

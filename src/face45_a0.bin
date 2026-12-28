@@ -7,7 +7,7 @@
 <radialGradient id="flush"><stop stop-color="#ee797a" stop-opacity=".34"/><stop offset="1" stop-color="#df6361" stop-opacity="0"/></radialGradient>
 <clipPath id="shape"><path d="M300 250 Q344 208 404 218 L430 205 L418 225 L432 222 Q408 233 389 255 Q346 278 300 250Z"/></clipPath>
 </defs>
-<rect width="512" height="512" fill="url(#skin)"/><g transform="translate(0 0) scale(1 1)">
+<rect width="512" height="512" fill="url(#skin)"/><g transform="translate(20 19) scale(.922 .93)">
 <ellipse cx="357" cy="266" rx="98" ry="81" fill="url(#shadow)"/>
 <ellipse cx="374" cy="302" rx="73" ry="48" fill="url(#flush)"/>
 <path fill="#301722" d="M286 211 Q351 176 410 184 Q355 185 293 215Z"/>
@@ -25,7 +25,7 @@
 <path fill="#21121c" d="M299 252 Q337 206 404 213 L433 199 L417 223 L437 218 L399 235 Q349 212 299 252Z"/>
 <path d="M299 241 Q347 199 396 203 M323 264 Q371 282 402 244" fill="none" stroke="#925652" stroke-width="2.4"/>
 
-</g><g transform="translate(512 0) scale(-1 1)">
+</g><g transform="translate(492 19) scale(-.922 .93)">
 <ellipse cx="357" cy="266" rx="98" ry="81" fill="url(#shadow)"/>
 <ellipse cx="374" cy="302" rx="73" ry="48" fill="url(#flush)"/>
 <path fill="#301722" d="M286 211 Q351 176 410 184 Q355 185 293 215Z"/>
