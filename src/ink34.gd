@@ -101,34 +101,7 @@ func glyph(id,x,y,c):
 			path([Vector2(-13,0),Vector2(-8,0),Vector2(-5,-7),Vector2(0,8),Vector2(5,-11),Vector2(9,0),Vector2(13,0)],c)
 	draw_set_transform(Vector2.ZERO)
 func _draw():
-	if mode==0:
-		for i in 96:box(i*9,0,9,720,Color(.018,.035,.057,.99*(1.-smoothstep(.19,1.,i/96.))))
-		for i in 32:box(0,720-6*(i+1),1280,6,Color(.015,.028,.045,.93*pow(1.-i/32.,2)))
-		box(76,51,43,43,ORANGE)
-		stamp(97,72,.89,INK,ORANGE)
-		text_at("КИСАРАГИ    /    ТОКИО",135,71,18)
-		text_at("ЛИНИЯ  03      •      2004",135,91,14,MUTED)
-		box(338,72,257,1,LINE)
-		stripe(538,64,10,ORANGE)
-		text_at("03:17",69,260,184,Color("662f28"),true)
-		text_at("03:17",65,256,184,PAPER,true)
-		text_at("ПОСЛЕДНИЙ ПОЕЗД",77,313,39,PAPER,true)
-		for j in 35:box(469+j*3,281,1+(j*7%3),24 if j%5 else 29,Color("c4b498"))
-		box(79,346,512,2,LINE)
-		box(79,346,512*fposmod(anim*.085,1.),2,ORANGE)
-		for j in 4:
-			draw_circle(Vector2(79+j*171,347),5,PAPER)
-			draw_circle(Vector2(79+j*171,347),2,INK)
-		draw_circle(Vector2(79+512*fposmod(anim*.085,1.),347),5,ORANGE)
-		cut(80,442,516,76,Color("0e1821e9"))
-		box(80,442,3,76,ORANGE)
-		box(80,540,319,56,GOLD if Rect2(80,540,319,56).has_point(get_local_mouse_position()) else PAPER)
-		box(80,540,7,56,ORANGE)
-		text_at("ВЫЙТИ В ГОРОД",105,576,22,INK)
-		text_at("ENTER   ›",312,575,17,INK)
-		text_at("WASD    Движение       /       Мышь    Камера       /       Esc    Выход",81,665,15,MUTED)
-		text_at("03:17     /     0.43",1096,666,16,PAPER)
-	elif mode==1:
+	if mode==1:
 		cut(30,26,365,108,GLASS,16)
 		box(30,26,4,108,ORANGE)
 		box(48,39,33,33,ORANGE)
@@ -170,16 +143,6 @@ func _draw():
 		glyph([6,7,3][who],166,263,GOLD)
 		glyph([2,4,5][who],166,319,GOLD)
 		glyph(0,166,374,JADE)
-	elif mode==6:
-		box(0,0,1280,720,Color(.018,.035,.057,.79))
-		cut(270,179,740,420,Color("0c151df5"),19)
-		box(270,179,740,3,ORANGE)
-		stamp(640,245,1.34,ORANGE,INK)
-		box(321,383,638,1,LINE)
-		for j in 3:
-			draw_circle(Vector2(321+319*j,383),5,ORANGE)
-			draw_circle(Vector2(321+319*j,383),2,INK)
-		stripe(940,194,8,ORANGE)
 	elif mode in [7,8]:
 		var color=ORANGE if mode==7 else JADE
 		box(0,0,1280,720,Color(.012,.024,.044,.74))

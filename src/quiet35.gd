@@ -21,6 +21,11 @@ var quick=""
 var quick_alpha=0.
 var reference=false
 var focus=false
+var wallet_time=0.
+var previous_souls=-1
+var gain=0
+var warning_phase=0.
+const CLASS_COLOR=preload("res://selector44.gd").ACCENTS
 
 func setup(game):
 	g=game
@@ -30,6 +35,10 @@ func setup(game):
 
 func restart():
 	intro=4.4
+	previous_souls=-1
+	wallet_time=0.
+	gain=0
+	warning_phase=0.
 	vitals=0.
 	weapon=0.
 	engaged=0.
@@ -99,7 +108,7 @@ func prompts_tick(dt):
 	ev.compass.modulate.a=0. if reference or g.calls.freeze>0. else (.48 if focus else .93)
 	g.calls.status.position=Vector2(818,99 if reference else 30)
 	g.charm_label.visible=reference or g.grace>0.
-	g.reward_label.position=Vector2(48,141) if reference else Vector2(32,98)
+	g.reward_label.position=Vector2(48,141) if reference else Vector2(32,100)
 	g.reward_label.modulate.a=smoothstep(0.,.35,g.reward_time)
 	g.message.modulate.a=1. if g.linked and (g.paused or g.hp<=0 or g.won) else smoothstep(0.,.42,g.msg_timer)
 	if c.visible:
@@ -114,6 +123,12 @@ func tick(dt):
 	visible=not (reference or g.start or g.paused or g.film.held or g.won or g.hp<=0 or g.map_view.visible)
 	if not visible and not reference:return
 	intro=maxf(0.,intro-dt)
+	warning_phase=fmod(warning_phase+dt*5.,TAU)
+	wallet_time=maxf(0.,wallet_time-dt)
+	if previous_souls>=0 and g.souls!=previous_souls:
+		gain=(gain if wallet_time>0. and g.souls>previous_souls and gain>0 else 0)+g.souls-previous_souls
+		wallet_time=2.75
+	previous_souls=g.souls
 	var aiming=g.zoom>.04 or g.raised>.01 or g.reload_time>0. or g.stab>0. or g.hit_time>0.
 	if g.model.rogue:aiming=aiming or g.field.delay>0. or g.blade.blocking or g.blade.counter_left>0.
 	var danger=g.boss or g.title.visible or g.hit>.0
@@ -150,21 +165,32 @@ func tick(dt):
 
 func _draw():
 	if not g:return
+	var ac=CLASS_COLOR[g.hud_art.who]
 	var life=smoothstep(0.,.48,maxf(engaged,vitals))
 	if life>0.:
-		cut(30,28,266,52,Color(GLASS,.92*life),8)
 		var hp=clampf(float(g.hp)/g.maxhp,0.,1.)
-		var red=Color("ff6846") if hp<.36 else Color("f37b64")
-		glyph(0,48,45,Color(red,life))
-		box(67,40,164,9,Color(LINE,life))
-		box(67,40,164*trail,9,Color(PAPER,life))
-		box(67,40,164*hp,9,Color(red,life))
-		for j in range(1,4):box(67+41*j,40,2,9,Color(INK,life))
-		draw_string(typeface(),Vector2(238,51),str(ceili(g.hp)),HORIZONTAL_ALIGNMENT_RIGHT,41,18,Color(PAPER,life))
-		box(67,60,213,4,Color(LINE,life))
-		box(67,60,213*clampf(g.energy/g.endurance(),0.,1.),4,Color(JADE,life))
-		text_at(str(g.kits),43,70,14,Color(PAPER,life))
-		draw_set_transform(Vector2.ZERO)
+		var red=Color("ff785d")
+		var urgent=hp<.36
+		if urgent:red=Color("f34040").lerp(Color("ffb779"),.32+.25*sin(warning_phase))
+		cut(30,28,264,60,Color(GLASS,.91*life),9)
+		box(30,28,3,60,Color(red if urgent else ac,life))
+		glyph(0,53,47,Color(red,life))
+		draw_string(typeface(true),Vector2(71,56),str(ceili(g.hp)),HORIZONTAL_ALIGNMENT_LEFT,56,24,Color(PAPER,life))
+		text_at("/ %d"%g.maxhp,119,55,14,Color(MUTED,life))
+		text_at("H",225,53,14,Color(JADE if g.kits>0 else MUTED,life))
+		text_at("×%d"%g.kits,244,54,17,Color(PAPER,life))
+		box(48,63,226,7,Color(LINE,life))
+		box(48,63,226*trail,7,Color(PAPER,life))
+		box(48,63,226*hp,7,Color(red,life))
+		for j in range(1,4):box(48+56.5*j,63,2,7,Color(INK,life))
+		box(48,76,226,3,Color(LINE,life))
+		box(48,76,226*clampf(g.energy/g.endurance(),0.,1.),3,Color(JADE,life))
+	if wallet_time>0. and g.reward_time<=0. and g.grace<=0.:
+		var fade=smoothstep(0.,.44,wallet_time)
+		cut(30,95,220,29,Color(GLASS,.87*fade),7)
+		draw_arc(Vector2(50,109),6.,0.,TAU,12,Color(GOLD,fade),2.,true)
+		text_at("Души   %d"%g.souls,65,115,16,Color(PAPER,fade))
+		if gain!=0:text_at(("%+d"%gain),171,115,16,Color(JADE if gain>0 else GOLD,fade))
 	var radio=g.radio
 	if not g.linked and radio.chain>=2 and radio.window>0.:
 		var fade=smoothstep(0.,.5,radio.window)
@@ -174,7 +200,12 @@ func _draw():
 		text_at("×%d"%radio.chain,314,60,24,pen)
 		text_at("+18 душ" if bonus else "Серия",363,57,15,pen)
 		box(315,68,110*radio.window/12.,2,pen)
-	if radio.flash>0. and not g.linked and g.grace<=0.:
+	if radio.bonus_left>0. and not g.linked:
+		var al=smoothstep(0.,.42,radio.bonus_left)
+		cut(30,172,323,39,Color(GLASS,.96*al),9)
+		glyph(0,52,191,Color(JADE,al))
+		text_at("Чистая серия    /    +1 перевязка",77,197,16,Color(JADE,al))
+	elif radio.flash>0. and not g.linked and g.grace<=0.:
 		var al=smoothstep(0.,.5,radio.flash)
 		cut(30,172,297,38,Color(GLASS,.95*al),9)
 		for j in 9:
@@ -187,29 +218,58 @@ func _draw():
 		text_at(g.goal_text.text,41,149,15,Color(GOLD,alpha))
 		box(30,156,256*clampf(g.goal_fill.size.x/g.goal_track.size.x,0.,1.),2,Color(JADE,alpha))
 	var ammo_alpha=smoothstep(0.,.45,maxf(weapon,engaged))
-	if ammo_alpha>0. and (not g.model.rogue or g.field.delay>0. or g.blade.blocking or g.blade.counter_left>0.):
-		var wide=245 if g.model.rogue else 172
-		var x=1250-wide
-		cut(x,645,wide,42,Color(GLASS,.84*ammo_alpha),9)
-		glyph([6,7,3][g.hud_art.who],x+20,666,Color(GOLD,ammo_alpha))
-		text_at(g.equipment.text,x+43,672,17,Color(PAPER,ammo_alpha))
+	if ammo_alpha>0.:
+		var amount=clampf(float(g.ammo)/maxf(1.,g.capacity()),0.,1.)
+		var segments=g.capacity()
+		var tint=ac
+		var caption=g.equipment.text
+		if g.model.rogue:
+			segments=1
+			amount=clampf(1.-g.field.delay/2.4,0.,1.)
+			if g.blade.counter_left>0.:tint=JADE
+		elif g.reload_time>0.:
+			tint=GOLD
+			segments=1
+			amount=clampf(1.-g.reload_time/(1.58 if g.gun.short else .95),0.,1.)
+		elif amount<=.25:
+			tint=Color("ff765c")
+			if g.ammo<=0:caption="R    Перезарядить"
+		var w=251 if g.model.rogue else 197
+		var x=1250-w
+		cut(x,634,w,55,Color(GLASS,.91*ammo_alpha),10)
+		glyph([6,7,3][g.hud_art.who],x+24,655,Color(tint,ammo_alpha))
+		text_at(caption,x+47,661,17,Color(PAPER,ammo_alpha))
+		box(x+15,673,w-34,5,Color(LINE,ammo_alpha))
+		box(x+15,673,(w-34)*amount,5,Color(tint,ammo_alpha))
+		if segments<=8:
+			for j in range(1,segments):box(x+15+(w-34)*float(j)/segments,673,3,5,Color(INK,ammo_alpha))
 	var col=0
 	for i in 3:
 		var active=i==2 and g.boost>0.
-		var alpha=smoothstep(0.,.36,cd_flash[i]) if old_cd[i]<=0. and not active else 1.
+		var ready=old_cd[i]<=0. and not active
+		var alpha=smoothstep(0.,.36,cd_flash[i]) if ready else 1.
 		if alpha<=0.:continue
-		var x=30+col*87
-		cut(x,655,81,32,Color(GLASS,.81*alpha),6)
-		text_at(["Q","E","F"][i],x+10,677,16,Color(GOLD,alpha))
-		text_at(g.talents[i].text,x+32,677,15,Color(JADE if active or old_cd[i]<=0. else PAPER,alpha))
-		if old_cd[i]>0.:
-			box(x,686,74.*clampf(1.-old_cd[i]/maxf(.01,lengths[i]),0.,1.),2,Color(JADE,alpha))
+		var x=30+col*99
+		cut(x,643,93,46,Color(GLASS,.91*alpha),7)
+		var center=Vector2(x+23,666)
+		var charge=clampf(1.-old_cd[i]/maxf(.01,lengths[i]),0.,1.)
+		var c=Color(JADE if active or ready else ac,alpha)
+		draw_arc(center,14,0,TAU,32,Color(LINE,alpha),2.,true)
+		if charge>.001:draw_arc(center,14,-PI*.5,TAU*charge-PI*.5,32,c,2.4,true)
+		draw_string(typeface(),Vector2(x+11,672),["Q","E","F"][i],HORIZONTAL_ALIGNMENT_CENTER,24,16,c)
+		text_at(g.talents[i].text,x+44,672,15,Color(JADE if active or ready else PAPER,alpha))
 		col+=1
 	if quick!="" and not (g.courier.card.visible and g.courier.card.modulate.a>.1):
-		var w=minf(620.,typeface().get_string_size(quick,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+42.)
-		cut(640-w*.5,593,w,36,Color(GLASS,.92*quick_alpha),7)
-		box(640-w*.5,593,3,36,Color(GOLD,quick_alpha))
-		text_at(quick,660-w*.5,617,17,Color(PAPER,quick_alpha))
+		var hotkey=quick.get_slice(" ",0)
+		var split=hotkey.length()==1
+		var line=quick.substr(1).strip_edges() if split else quick
+		var w=minf(720.,typeface().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+(74. if split else 42.))
+		var x=640-w*.5
+		cut(x,588,w,42,Color(GLASS,.95*quick_alpha),7)
+		if split:
+			box(x+8,595,28,28,Color(ac,quick_alpha))
+			text_at(hotkey,x+18,615,17,Color(INK,quick_alpha))
+		text_at(line,x+(48 if split else 20),615,17,Color(PAPER,quick_alpha))
 	if intro>0. and not focus and quick=="" and not g.message.visible:
 		var alpha=smoothstep(0.,.8,intro)
 		cut(423,653,434,34,Color(GLASS,.85*alpha),7)

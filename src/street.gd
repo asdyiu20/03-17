@@ -98,7 +98,7 @@ var result_info
 var pause_art
 var radio=preload("res://air43.gd").new()
 var radio_button
-var pause_info
+var loop_seconds=0.
 var shortcuts=[]
 var sheet=preload("res://sheet.gd").new()
 var ranks=[0,0,0,0,0,0]
@@ -495,8 +495,7 @@ var hud_art
 var detail_hud=Control.new()
 var quiet=preload("res://quiet35.gd").new()
 var net_panel
-var choice_panels=[]
-var choice_text
+var selector=preload("res://selector44.gd").new()
 var skill_names=[]
 var blade
 func switch_body(old,as_mage,sword=false):
@@ -524,11 +523,9 @@ func choose(wired,sword=false):
 	if staged:staged.visible=not wired and not sword
 	hud_art.who=2 if sword else int(wired)
 	hud_art.queue_redraw()
-	for i in 3:choice_panels[i].color=Color("ae432d") if hud_art.who==i else Color("16232deb")
-	choice_text.text="Q   Цепь      E   Стазис      F   Резонанс\nДержи ЛКМ   /   Луч и метка     →     Q   +50%" if wired else "Q   Турель      E   Импульс      F   Форсаж\nTab   Пистолет / Обрез      •      R   Перезарядка"
+	selector.pick(hud_art.who)
 	for i in 3:skill_names[i].text=(["Цепь","Стазис","Резонанс"] if wired else ["Турель","Импульс","Форсаж"])[i]
 	if sword:
-		choice_text.text="Q   Вихрь      E   Тень      F   Азарт\nЛКМ   Серия    ПКМ   Блок    R   Сюрикены"
 		for i in 3:skill_names[i].text=["Вихрь","Тень","Азарт"][i]
 	else:gun.tick(.0,false,model)
 
@@ -679,14 +676,7 @@ func layout():
 	map_view.hide()
 	menu=Control.new()
 	ui.add_child(menu)
-	Ink.mount(menu,0)
-	for i in 3:
-		var x=80+i*174
-		choice_panels.append(panel(menu,x,378,168,53,BLACK))
-		label(menu,"0%d"%(i+1),x+11,393,16,IVORY)
-		label(menu,["КУРИСУ","ЛЕЙН","АКАМЕ"][i],x+44,382,17,IVORY)
-		label(menu,["Инженер","Маг сети","Ловкач"][i],x+44,405,14,IVORY)
-	choice_text=label(menu,"",99,454,16,IVORY)
+	selector.setup(menu)
 	choose(false)
 	hud.hide()
 
@@ -695,6 +685,14 @@ var alarms=preload("res://alarm23.gd").new()
 var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
+
+func resume_loop():
+	if not paused or linked or not pause_art.visible:return
+	paused=false
+	held_trigger=true
+	queued_shot=false
+	msg_timer=0
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func return_menu():
 	if not paused or linked:return
@@ -824,14 +822,20 @@ void fragment(){
 	setup_studio()
 	ui.add_child(radio)
 	radio.setup(self)
-	pause_art=Ink.mount(hud,6)
-	label(pause_art,"П А У З А",0,277,49,Ink.PAPER,1280)
-	pause_info=label(pause_art,"",0,409,18,Ink.JADE,1280)
-	label(pause_art,"Esc     Продолжить",154,544,16,Ink.MUTED,1280)
+	pause_art=preload("res://pause45.gd").new()
+	hud.add_child(pause_art)
+	pause_art.setup(self)
+	var resume_button=Button.new()
+	pause_art.add_child(resume_button)
+	resume_button.position=Vector2(475,463)
+	resume_button.size=Vector2(300,47)
+	resume_button.text="Esc     Продолжить"
+	Ink.style(resume_button,true)
+	resume_button.pressed.connect(resume_loop)
 	radio_button=Button.new()
 	pause_art.add_child(radio_button)
-	radio_button.position=Vector2(318,534)
-	radio_button.size=Vector2(303,43)
+	radio_button.position=Vector2(787,463)
+	radio_button.size=Vector2(300,47)
 	Ink.style(radio_button)
 	radio_button.pressed.connect(radio.open_panel)
 	pause_art.hide()
@@ -841,9 +845,9 @@ void fragment(){
 	result_art.hide()
 	for i in 4:
 		var b=Button.new()
-		hud.add_child(b)
-		b.position=Vector2(318+162*i,469)
-		b.size=Vector2(158,51)
+		pause_art.add_child(b)
+		b.position=Vector2(475+312*(i%2),521+48*floori(i/2.))
+		b.size=Vector2(300,39)
 		b.text=["L    Развитие","I    Инвентарь","F2    Настройки","Главное меню"][i]
 		b.add_theme_font_size_override("font_size",15)
 		b.focus_mode=Control.FOCUS_NONE
@@ -857,6 +861,7 @@ void fragment(){
 	
 
 func reset():
+	loop_seconds=0.
 	radio.reset()
 	field.reset()
 	map_view.jobs.tracked=-1
@@ -979,6 +984,7 @@ func clear_demo():
 	brass_fx.reset()
 
 func show_studio():
+	selector.dragging=false
 	if not start or joining or mixer.visible:return
 	address.release_focus()
 	menu.hide()
@@ -1107,9 +1113,14 @@ func _input(e):
 			return
 	if mixer.visible:return
 	if start:
+		if not net_panel.visible and not joining:selector.inspect(e)
 		if e is InputEventMouseButton and e.pressed and e.button_index==1:
-			for i in 3:
-				if Rect2(80+i*174,378,168,53).has_point(e.position):choose(i==1,i==2)
+			var ix=selector.button_at(e.position)
+			if ix>=0 and ix!=hud_art.who:choose(ix==1,ix==2)
+		if e is InputEventKey and e.pressed and not e.echo and not address.has_focus() and e.keycode in [KEY_LEFT,KEY_RIGHT]:
+			var choice=posmod(hud_art.who+(1 if e.keycode==KEY_RIGHT else -1),3)
+			choose(choice==1,choice==2)
+			return
 		if e is InputEventKey and e.pressed and not e.echo:
 			if e.keycode==KEY_ESCAPE:
 				if joining:net_fail()
@@ -1540,7 +1551,6 @@ func _process(dt):
 	pause_art.visible=paused and not linked and sheet.page==0 and hp>0 and not won and not mixer.visible and not start
 	if pause_art.visible:
 		radio_button.text="O    Ночной эфир     /     "+("Выбрать" if radio.pending()>=0 else "%d из 3"%[3-radio.picked.count(-1)])
-		pause_info.text="УР. %d       /       ДУШИ  %d       /       УБИЙСТВА  %d       /       ТАЙНИКИ  %d из 17"%[lv,souls,kills,collected]
 	for b in shortcuts:b.visible=pause_art.visible
 	if confirm_menu and not pause_art.visible:
 		confirm_menu=false
@@ -1558,9 +1568,7 @@ func _process(dt):
 		model.animate(dt,0,0,0)
 		if model.rogue:blade.pose(dt)
 		else:gun.tick(dt,false,model)
-		cam.position=hero.position+Vector3(-1.21,.97,2.45)
-		cam.look_at(hero.position+Vector3(-1.02,.88,.12))
-		hero.rotation.y=(-.54 if model.mage else -.78)+.05*sin(clock*.54)
+		selector.preview(self,dt)
 		if model.mage:wired_fx.tick(dt)
 		rain.position=hero.position+UP*7
 		return
@@ -1587,6 +1595,7 @@ func _process(dt):
 	if not guest and calls.freeze<=0:director(dt)
 	if not inactive and not won:
 		field.tick(dt)
+		if not start and hp>0 and not won and not linked:loop_seconds+=dt
 		radio.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
@@ -2314,7 +2323,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.43\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.45\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

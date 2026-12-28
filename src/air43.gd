@@ -26,6 +26,8 @@ var cursor=0
 var chain=0
 var window=0.
 var best=0
+var awarded=false
+var bonus_left=0.
 var flash=0.
 var caption=""
 var last_mouse
@@ -48,6 +50,8 @@ func reset():
 	chain=0
 	window=0.
 	best=0
+	awarded=false
+	bonus_left=0.
 	flash=0.
 	caption=""
 
@@ -65,6 +69,7 @@ func places():
 func tick(dt):
 	if g.linked:return
 	safe=minf(6.,safe+dt)
+	bonus_left=maxf(0.,bonus_left-dt)
 	flash=maxf(0.,flash-dt)
 	window=maxf(0.,window-dt)
 	if window<=0.:chain=0
@@ -105,6 +110,11 @@ func defeat(e):
 	if picked[1]==3:g.hp=minf(g.maxhp,g.hp+8.)
 	chain+=1
 	best=maxi(best,chain)
+	if chain>=6 and not awarded:
+		awarded=true
+		bonus_left=3.5
+		g.kits+=1
+		g.soundbank.sound("fork",-12,1.3)
 	window=12.
 	return 18 if chain%3==0 else 0
 

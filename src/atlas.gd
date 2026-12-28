@@ -226,6 +226,19 @@ func mark(raw,k,done=false):
   draw_circle(p,2,WHITE)
  symbol(self,best,k,s,done)
 
+func contact_marks():
+ # Short range only. Walls and closed rooms block a contact.
+ for e in g.enemies:
+  var offset=e.node.position-g.hero.position
+  if e.hp<=0 or offset.length_squared()>100. or absf(offset.y)>2.25: continue
+  if not g.city.clear(g.hero.position,e.node.position): continue
+  var v=Vector2(offset.x,offset.z)
+  if v.length_squared()<.0001:continue
+  var pos=hero+v.normalized()*maxf(17.,v.length()*unit)
+  draw_circle(pos,5.5,BASE,true,-1,true)
+  draw_circle(pos,3.8,Color("ff745c") if not e.big else GOLD,true,-1,true)
+  if e.big:draw_arc(pos,6.8,0,TAU,18,GOLD,1.3,true)
+
 func markers():
  var q = g.circuit
  var ev = g.courier.events
@@ -332,9 +345,17 @@ func _draw():
  draw_colored_polygon(cone,Color("71fff940"))
  if dest!=null: draw_route()
  else: next_turn = null
- venue_signs()
- markers()
+ if small and g.quiet.focus:
+  # Active objective, rescues and nearby medicine stay visible during combat.
+  for i in 3:
+   if g.courier.pending[i]:mark(g.courier.people[i].position,"sos")
+  for i in g.alarms.cars.size():
+   if g.alarms.medical(i) and not (g.alarms.taken&(1<<i)):mark(g.alarms.cars[i].position,"med")
+ else:
+  venue_signs()
+  markers()
  target()
+ if small and g.quiet.focus:contact_marks()
  draw_circle(hero,11 if small else 15,BASE,true,-1,true)
  draw_circle(hero,12 if small else 16,CYAN,false,1.6,true)
  arrow(self,hero,0.78 if small else 1.07,angle)

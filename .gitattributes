@@ -1,6 +1,8 @@
 *.exe binary
 *.pck binary
+*.patch binary
+*.bin binary
 *.gd -text
-Night0317-041/*.txt -text
 README.md text eol=lf
-Night0317-043/*.txt -text
+Night0317/*.txt -text
+*.svg text eol=lf
