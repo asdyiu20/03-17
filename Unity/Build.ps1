@@ -1,7 +1,14 @@
 param([string]$Editor)
 $ErrorActionPreference = 'Stop'
+if (-not $Editor) { $Editor = $env:UNITY_EDITOR_PATH }
 if (-not $Editor) {
     $Editor = Join-Path $env:ProgramFiles 'Unity\Hub\Editor\6000.6.12f1\Editor\Unity.exe'
+    $LocalEditor = Join-Path $PSScriptRoot '..\..\Editor52\Editor\Unity.exe'
+    if (!(Test-Path -LiteralPath (Join-Path (Split-Path $Editor) 'Data\Resources\Licensing\Client\Unity.Licensing.Client.exe')) -and
+        (Test-Path -LiteralPath $LocalEditor) -and
+        (Get-FileHash -LiteralPath $LocalEditor).Hash -eq '4A3A05B0095CCC85AD38A8AC001C634BEB263DDCD6AEC3E8069DD8047FA45A3D') {
+        $Editor = $LocalEditor
+    }
 }
 $Editor = (Resolve-Path -LiteralPath $Editor).Path
 $Data = Join-Path (Split-Path -Parent $Editor) 'Data'

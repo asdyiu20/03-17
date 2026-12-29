@@ -214,7 +214,7 @@ func next_task(g):
  if g.kits<=0:
   var med = nearest(g,g.aid_bags)
   if med!=null:
-   return task("supply","Аптечка",med,"Аптечки закончились. Собери запас перед боем.","Подойди к сумке медслужбы.   H   Перевязка","Подбери аптечку")
+   return task("supply","Аптечка",med,"Аптечки закончились. Собери запас перед боем.","Подойди к сумке медслужбы.   H   Аптечка","Подбери аптечку")
  if not guardian:
   var i = 0 if (q.flags&1)==0 else 1
   if (q.flags&3)==0 and g.hero.position.distance_to(q.STOPS[1])<g.hero.position.distance_to(q.STOPS[0]): i=1
@@ -257,7 +257,7 @@ func observe(g):
  if g.hero.position.distance_to(Vector3(0,0,4))>1.5: first_steps = false
  manual = g.grid_run.active or g.courier.events.selected>=0 or g.map_view.jobs.tracked>0
  if g.courier.step==4 and last_tape==3:
-  acknowledge("Сторона А завершена. Плеер Рэна добавляет 5 ОЗ к каждой перевязке.",5)
+  acknowledge("Сторона А завершена. Плеер Рэна добавляет 5 ОЗ к каждой аптечке.",5)
  last_tape = g.courier.step
  if g.trials.drowned and not bell_awarded:
   bell_awarded = true

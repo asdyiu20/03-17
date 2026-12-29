@@ -151,7 +151,7 @@ func display(n):
 				skin.content_margin_left=120.
 				skin.border_width_left=4
 			active.append(item)
-		heal_btn=btn("H    Перевязка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),127,374,457,38,heal)
+		heal_btn=btn("H    Аптечка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),127,374,457,38,heal)
 		txt("НАХОДКИ    /    ПРОКРУТКА КОЛЕСОМ МЫШИ",128,424,14,accent)
 		var scroll=ScrollContainer.new()
 		scroll.position=Vector2(128,448)
@@ -182,7 +182,7 @@ func display(n):
 				if g.stories.owns(k):items.append(g.stories.ITEM[k])
 			txt("N   /   Архив района   •   Предметы %d из 6"%items.size(),650,488,14,GOLD)
 			for k in items.size():txt(items[k],650+230*(k%2),516+22*floori(k/2.),14)
-		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Z   Цепь +50% по метке     •     X   Стазис     •     C   +30 ОЗ и ускорение" if g.model.mage else "1 / 2   Сменить оружие      •      H   Перевязка      •      T   Выбрать кассету для эха      •      4   Эхо в бою",127,631,14,DIM)
+		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Z   Цепь +50% по метке     •     X   Стазис     •     C   +30 ОЗ и ускорение" if g.model.mage else "1 / 2   Сменить оружие      •      H   Аптечка      •      T   Выбрать кассету для эха      •      4   Эхо в бою",127,631,14,DIM)
 	refresh()
 func select(i):
 	if page!=1:return
@@ -225,7 +225,7 @@ func benefit(i):
 	return notes[i]
 func refresh():
 	if page not in [1,2]:return
-	account.text=("АКАМЕ" if g.model.rogue else "ЛЕЙН" if g.model.mage else "КУРИСУ")+"    /    УР. %d       •       %d ДУШ       •       ПЕРЕВЯЗКИ  %d"%[g.lv,g.souls,g.kits]
+	account.text=("АКАМЕ" if g.model.rogue else "ЛЕЙН" if g.model.mage else "КУРИСУ")+"    /    УР. %d       •       %d ДУШ       •       АПТЕЧКИ  %d"%[g.lv,g.souls,g.kits]
 	if page==1:
 		for i in 6:
 			var row=rows[i]

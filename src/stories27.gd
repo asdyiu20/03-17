@@ -116,11 +116,16 @@ func where():
 func in_reach(i,j):
 	if j==2 and owns(i):return false
 	var point=at(i,j)
-	return point.distance_to(g.hero.position+Vector3.UP)<1.94 and g.city.clear(g.hero.position+Vector3.UP*1.22,point+Vector3.UP*.23)
+	var eye=g.hero.position+Vector3.UP*1.48
+	if j==2:return point.distance_to(g.hero.position+Vector3.UP)<1.94 and g.city.clear(eye,point+Vector3.UP*.23)
+	if where()!=i or absf(g.hero.position.y+1.-point.y)>.93:return false
+	if Vector2(point.x-eye.x,point.z-eye.z).length()>2.18:return false
+	# Trace over the desk, keeping the wall and floor between rooms solid.
+	return g.city.bullet_limit(eye,point+Vector3.UP*.60).distance_to(point+Vector3.UP*.60)<.02
 
 func near(i):
 	var which=-1
-	var dist=1.94
+	var dist=2.4
 	for j in 3:
 		if not in_reach(i,j):continue
 		var d=at(i,j).distance_to(g.hero.position+Vector3.UP)

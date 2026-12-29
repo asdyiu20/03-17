@@ -13,7 +13,8 @@ public partial class Night52 : MonoBehaviour {
     GameObject avatar,weapon,turret,echo;
     CharacterController body;
     Transform rig;
-    bool torch;
+    bool torch,mapHeld,showTasks;
+    float sensitivity=1f;
     GameObject rain;
     void SetUpRain(){
         var seeds=new System.Random(317);
@@ -80,7 +81,7 @@ public partial class Night52 : MonoBehaviour {
     void Sound(string id,float gain=.4f){if(arc.audio.TryGetValue(id,out var clip))sounds.PlayOneShot(clip,gain);}
     void Tell(string s){notice=s;signalTime=2.7f;}
     void Menu(Page next){
-        page=next;returnConfirm=false;
+        page=next;returnConfirm=false;mapHeld=false;showTasks=false;
         Cursor.lockState=next==Page.Play?CursorLockMode.Locked:CursorLockMode.None;
         Cursor.visible=next!=Page.Play;
     }
@@ -117,6 +118,16 @@ public partial class Night52 : MonoBehaviour {
         if(arc==null||!avatar)return;
         AudioListener.volume=volume;
         float dt=Min(.05f,Time.deltaTime);
+        if(page==Page.Play){
+            bool held=Input.GetKey(KeyCode.M)&&!depot;
+            if(held!=mapHeld){
+                mapHeld=held;showTasks=false;
+                Cursor.lockState=held?CursorLockMode.None:CursorLockMode.Locked;
+                Cursor.visible=held;
+                return;
+            }
+            if(mapHeld){if(Key(KeyCode.Tab))showTasks=!showTasks;return;}
+        }
         if(page==Page.Select){
             if(Key(KeyCode.LeftArrow))Select((hero+2)%3);
             if(Key(KeyCode.RightArrow))Select((hero+1)%3);
@@ -203,7 +214,7 @@ public partial class Night52 : MonoBehaviour {
         weapon.transform.localRotation=hero==2?Quaternion.Euler(slash>0?0:115,slash>0?Lerp(82,-80,slash/.43f):10,0):Quaternion.Euler(raise>0?0:50,0,0);
     }
     void Move(float dt){
-        yaw+=Input.GetAxisRaw("Mouse X")*2.5f;pitch=Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2,-36,58);
+        yaw+=Input.GetAxisRaw("Mouse X")*2.5f*sensitivity;pitch=Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2*sensitivity,-36,58);
         var heading=Quaternion.Euler(0,yaw,0);
         Vector3 input=new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),0,(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)).normalized;
         bool moving=input.sqrMagnitude>.01f,aim=Input.GetMouseButton(1)&&hero!=2;
@@ -223,7 +234,31 @@ public partial class Night52 : MonoBehaviour {
         var view=Quaternion.Euler(pitch,yaw,0);
         Vector3 arm=view*new Vector3(aim?.43f:.56f,.2f,aim?-1.65f:-3.35f);
         if(Physics.SphereCast(pivot,.14f,arm.normalized,out var wall,arm.magnitude,1))arm=arm.normalized*Max(.14f,wall.distance-.07f);
-        cam.transform.SetPositionAndRotation(pivot+arm,view);cam.fieldOfView=aim?48:64;
+        Vector3 cameraPoint=pivot+arm;
+        cameraPoint.y=Max(.28f,cameraPoint.y);
+        if(depot){cameraPoint.x=Clamp(cameraPoint.x,69.4f,90.6f);cameraPoint.z=Clamp(cameraPoint.z,-13.47f,13.47f);}
+        else{
+            cameraPoint.x=Clamp(cameraPoint.x,-85.37f,89.75f);
+            cameraPoint.z=Clamp(cameraPoint.z,-33.34f,84.74f);
+            // The low shop canopy and lintel are decorative, outside the walking colliders.
+            var bounds=new Bounds();
+            for(int i=0;i<5;i++){
+                float z=-13+9*i;
+                if(Abs(z-pos.z)>9||Abs(Abs(pos.x)-11)>8)continue;
+                float x=Sign(pos.x)*11;
+                var dir=(cameraPoint-pivot).normalized;
+                var line=new Ray(pivot,dir);
+                for(int part=-1;part<=1;part++){
+                    bounds.center=new Vector3(x+part*4.08f,part==0?3.5f:3.05f,z);
+                    bounds.size=part==0?new Vector3(8.32f,.92f,9.32f):new Vector3(1.16f,1.38f,2.66f);
+                    if(!bounds.Contains(pivot)&&bounds.IntersectRay(line,out float at)&&at<(cameraPoint-pivot).magnitude)
+                        cameraPoint=line.GetPoint(Max(0,at-.015f));
+                }
+            }
+        }
+        bool close=Vector3.Distance(cameraPoint,pivot)<.87f;
+        avatar.SetActive(!close);
+        cam.transform.SetPositionAndRotation(close?pivot:cameraPoint,view);cam.fieldOfView=aim?48:64;
         if(moving&&body.isGrounded&&(step-=dt)<=0){step=sprint?.27f:.41f;Sound("wet"+rng.Next(5),.18f);}
         int clip=slash>0&&hero==2?272+32*combo:!body.isGrounded?240:aim||raise>0||blocked?moving?120:88:sprint?176:moving?32:0;
         Pose(avatar,clip,clip>=272?Clamp((.43f-slash)*72,0,30.99f):clock*(sprint?44:moving?29:12),32,true);

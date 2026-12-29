@@ -98,6 +98,15 @@ func target(g):
 	if row[2]:tracked=-1
 	return row[1]
 
+func card_rect(i):
+	return Rect2(354 if i==8 else 61+(i%2)*586,128+floori(i/2.)*96,572,88)
+
+func click(g,p):
+	for i in NAMES.size():
+		if card_rect(i).has_point(p):
+			select(g,i)
+			return
+
 func draw(m):
 	var g=m.scene
 	Ink.backdrop(m)
@@ -107,11 +116,12 @@ func draw(m):
 	m.label_at(Vector2(1089,94),"Tab    /    К карте",Ink.JADE,18,240)
 	for i in NAMES.size():
 		var row=entry(g,i)
-		var x=354 if i==8 else 61+(i%2)*586
-		var y=128+floori(i/2.)*96
+		var slot=card_rect(i)
+		var x=slot.position.x
+		var y=slot.position.y
 		var on=tracked==i
 		var tint=Ink.JADE if on or row[2] else (Ink.ORANGE if i==0 else Ink.GOLD)
-		Ink.ticket(m,x,y,572,88,Color("1a333a") if on else Color("14202a"),tint,14)
+		Ink.ticket(m,x,y,572,88,Color("1a333a") if on or slot.has_point(m.get_local_mouse_position()) else Color("14202a"),tint,14)
 		m.draw_rect(Rect2(x+18,y+16,31,31),tint)
 		if row[2]:
 			m.draw_polyline(PackedVector2Array([Vector2(x+24,y+31),Vector2(x+30,y+37),Vector2(x+43,y+24)]),Ink.INK,3,true)
@@ -122,4 +132,4 @@ func draw(m):
 		m.draw_string(Ink.typeface(),Vector2(x+360,y+38),state,HORIZONTAL_ALIGNMENT_RIGHT,189,17,tint)
 		m.draw_string(Ink.typeface(),Vector2(x+19,y+71),row[0],HORIZONTAL_ALIGNMENT_LEFT,538,16,Ink.MUTED)
 	m.draw_rect(Rect2(61,611,1158,1),Ink.LINE)
-	m.label_at(Vector2(640,651),"1 – 9    Выбрать цель или снять метку        /        Tab    Карта        /        Отпусти M для возврата в город",Ink.PAPER,17,1140)
+	m.label_at(Vector2(640,651),"ЛКМ или 1 – 9    Отследить цель / снять метку        /        Tab    Карта        /        Отпусти M для возврата в город",Ink.PAPER,17,1140)

@@ -38,11 +38,17 @@ func setup(game):
 		var mesh=MultiMesh.new()
 		mesh.transform_format=MultiMesh.TRANSFORM_3D
 		mesh.mesh=g.city.cube
-		mesh.instance_count=32
+		mesh.instance_count=32+8*3
 		for i in 32:
 			var rot=Basis(Vector3.UP,i*TAU/32.)
 			var part=rot*Basis.from_scale(Vector3(.28,.023,.09 if i%4 else .23))
 			mesh.set_instance_transform(i,Transform3D(part,rot*Vector3(0,.063,RADIUS)))
+		# Non-solid light posts share the ring's draw call and disappear with it.
+		for i in 8:
+			var rot=Basis(Vector3.UP,i*TAU/8.)
+			for k in 3:
+				var dims=[Vector3(.17,.05,.17),Vector3(.04,.44,.04),Vector3(.14,.11,.14)][k]
+				mesh.set_instance_transform(32+3*i+k,Transform3D(rot*Basis.from_scale(dims),rot*Vector3(0,[.08,.29,.55][k],RADIUS)))
 		ring.multimesh=mesh
 		ring.material_override=lamp
 		ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -156,7 +162,7 @@ func tick(dt):
 				if s.flash>0.:
 					s.flash=maxf(0.,s.flash-dt)
 					var f=s.flash/.26
-					s.ring.scale=Vector3(1.15-.15*f,1.+10.*f,1.15-.15*f)
+					s.ring.scale=Vector3(1.15-.15*f,1.+.25*f,1.15-.15*f)
 					s.ring.position.y=.23*f
 					s.lamp.albedo_color=JADE.lerp(PAPER,f)
 					s.ring.visible=s.flash>0.
@@ -182,12 +188,12 @@ func _draw():
 	if s.state==SPENT:return
 	var live=s.state==LIVE
 	var tint=ORANGE if live else GOLD
-	var hint="Обойди круг или отключи жёлтый щиток"
+	var hint="Выйди за огни.  E у щитка   +35 душ"
 	if live:
 		hint="Выйди из круга или прыгни   /   %.1f с"%s.left if inside(g.hero.position,s) else "До разряда   /   %.1f с"%s.left
 	elif g.replay.wait<=0. and g.replay.remaining<=0.:
-		hint="4   Заманить врагов    /    E у щитка   Отключить"
+		hint="4   Заманить в круг   +90     /     E у щитка   +35"
 	ticket(self,415,159,450,58,GLASS,tint)
-	text_at("КРАСНАЯ ЛИНИЯ",440,180,13,tint)
+	text_at("РАЗРЯД    /    УРОН ВРАГАМ 110    •    ТЕБЕ 18",440,180,13,tint)
 	draw_string(typeface(),Vector2(440,203),hint,HORIZONTAL_ALIGNMENT_LEFT,405,16,PAPER)
 	if live:box(440,210,398*s.left/DELAY,3,tint)

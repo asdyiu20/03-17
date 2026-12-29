@@ -72,7 +72,7 @@ func defeated(e):
 	clear_target()
 	stage+=1
 	if stage==3:
-		finish("+210 душ    /    +1 перевязка    /    Умения готовы",true)
+		finish("+210 душ    /    +1 аптечка    /    Умения готовы",true)
 		return
 	remaining=LIMIT[stage]
 	decision=5.

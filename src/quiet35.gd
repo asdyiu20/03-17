@@ -213,7 +213,7 @@ func _draw():
 		var al=smoothstep(0.,.42,radio.bonus_left)
 		cut(30,172,323,39,Color(GLASS,.96*al),9)
 		glyph(0,52,191,Color(JADE,al))
-		text_at("Чистая серия    /    +1 перевязка",77,197,16,Color(JADE,al))
+		text_at("Чистая серия    /    +1 аптечка",77,197,16,Color(JADE,al))
 	elif radio.flash>0. and not g.linked and g.grace<=0.:
 		var al=smoothstep(0.,.5,radio.flash)
 		cut(30,172,297,38,Color(GLASS,.95*al),9)

@@ -5,6 +5,7 @@ const NAMES=["КУРИСУ","ЛЕЙН","АКАМЕ"]
 const ROLES=["Инженер","Маг сети","Ловкач"]
 const MOVES=[["Турель","Импульс","Форсаж"],["Цепь","Стазис","Резонанс"],["Вихрь","Тень","Азарт"]]
 const TECH=["Поставь турель рядом с врагом и ударь двойным импульсом.","Пометь врагов лучом, затем бей «Цепью» по группе.","Блокируй перед ударом и отвечай усиленной атакой."]
+var timed=false
 var yaw=0.
 var zoom=0.
 var target=0.
@@ -181,20 +182,23 @@ func _draw():
 		text_at(MOVES[who][j],x+33,467,16)
 	var hover=Rect2(80,540,257,56).has_point(mouse)
 	var hunt=Rect2(349,540,247,56).has_point(mouse)
-	text_at(TECH[who] if hover else ("Перехват   /   3 цели на время. До 210 душ." if hunt else "4   Эхо отвлекает врагов. Нажми ещё раз для взрыва."),99,504,16,MUTED if hover else GOLD)
+	text_at(TECH[who] if hover else ("Перехват   /   Убей 3 цели на время. До 210 душ." if hunt or timed else "Сюжет   /   Исследуй город без ограничения времени."),99,504,16,MUTED if hover else GOLD)
 	var hot=Rect2(80,540,257,56).has_point(mouse)
 	cut(80,540,257,56,ac if hot else Color("25323b"),9)
 	box(80,540,5,56,ac)
 	text_at("В ГОРОД",101,577,22,INK if hot else PAPER,true)
 	text_at("ENTER   ›",240,575,17,INK if hot else PAPER)
-	cut(349,540,247,56,GOLD if hunt else Color("30261c"),9)
+	cut(349,540,247,56,GOLD if hunt or timed else Color("30261c"),9)
 	box(349,540,247,2,GOLD)
-	text_at("ПЕРЕХВАТ",365,575,21,INK if hunt else GOLD,true)
-	text_at("ПРОБЕЛ",518,574,15,INK if hunt else PAPER)
+	box(362,560,16,16,INK if hunt or timed else GOLD)
+	box(364,562,12,12,GOLD if hunt or timed else Color("30261c"))
+	if timed:box(367,565,6,6,INK)
+	text_at("Перехват",388,575,18,INK if hunt or timed else GOLD,true)
+	text_at("ПРОБЕЛ",508,574,15,INK if hunt or timed else PAPER)
 	text_at("←  →   Выбор       F8   Эффекты       Esc   Выход",81,677,15,MUTED)
 	if not obstructed:
 		cut(725,637,474,41,Color(GLASS,.85),10)
 		glyph([6,7,3][who],749,657,ac)
 		text_at("ЛКМ   Вращать      Колесо   Зум      ПКМ   Сброс",776,663,15,PAPER)
 		box(725,676,474*clampf(zoom,0.,1.),2,ac)
-	text_at("0.52",1204,666,14,MUTED)
+	text_at("0.53",1204,666,14,MUTED)

@@ -12,7 +12,7 @@ const WOOD=Color("714636")
 const RED=Color("b33732")
 const TEAL=Color("286866")
 const HIDE=[Vector3(-2.44,1.08,-3.22),Vector3(2.42,.97,3.22),Vector3(2.4,.95,-3.22),Vector3(-2.42,1.03,3.22),Vector3(-2.44,1.04,-3.22),Vector3(2.42,1.03,3.22)]
-const LETTER=[Vector3(.32,1.02,-3.21),Vector3(-.32,1.02,3.21)]
+const LETTER=[Vector3(.32,1.02,-3.10),Vector3(-.32,1.02,3.21)]
 var c
 var p
 var tint
@@ -43,7 +43,8 @@ static func surface(pos):
 static func spot(i,j):
 	if j==0:return POS[i]+LETTER[0]
 	var upper=i%2==0
-	var loc=desk(i)+Vector3.FORWARD*.47 if j==1 else HIDE[i]
+	var loc=desk(i)+Vector3.FORWARD*.59 if j==1 else HIDE[i]
+	if not upper and j==1:loc=desk(i)+Vector3.RIGHT*(.75 if i!=3 else -.75)
 	if upper:loc.y+=H
 	return POS[i]+loc
 func volume(x,y,z,w,h,d):

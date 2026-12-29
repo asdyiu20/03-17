@@ -112,7 +112,7 @@ func heal():
 	kits-=1
 	soundbank.sound("mag",-14,.91)
 	hp=minf(maxhp,hp+alarms.healing()+(5 if courier.step==4 else 0)+(10 if stories.owns(1) else 0))
-	notify("Перевязка   /   Осталось %d"%kits)
+	notify("Аптечка   /   Осталось %d"%kits)
 const MAX_RANK=10
 func upgrade(i):
 	if i<0 or i>=ranks.size() or hp<=0 or won or ranks[i]>=MAX_RANK or souls<price(i):return
@@ -715,6 +715,10 @@ var intercept=preload("res://intercept47.gd").new()
 var exit_result=Button.new()
 const MENU_TEXT="Меню   /   Сменить героиню"
 
+func start_route():
+	if selector.timed:launch_intercept()
+	else:play_now()
+
 func launch_intercept():
 	if not start or joining or net_panel.visible or mixer.visible:return
 	play_now()
@@ -1168,6 +1172,15 @@ func _input(e):
 		get_viewport().set_input_as_handled()
 		return
 	if map_view and map_view.visible and not linked and not start and not paused:
+		if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT:
+			var tab=Rect2(969,70,240,48) if map_view.journal else Rect2(1072,12,190,49)
+			if not tab.has_point(e.position):
+				if map_view.journal:map_view.jobs.click(self,e.position)
+				return
+			map_view.journal=not map_view.journal
+			map_view.queue_redraw()
+			get_viewport().set_input_as_handled()
+			return
 		if map_view.journal and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode>=KEY_1 and e.physical_keycode<=KEY_9:
 			map_view.jobs.select(self,e.physical_keycode-KEY_1)
 			map_view.queue_redraw()
@@ -1192,11 +1205,11 @@ func _input(e):
 	if mixer.visible:return
 	if start:
 		if not net_panel.visible and not joining:
-			if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_SPACE:
-				launch_intercept()
+			if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_SPACE and not address.has_focus():
+				selector.timed=not selector.timed
 				return
 			if e is InputEventMouseButton and e.pressed and e.button_index==1 and Rect2(349,540,247,56).has_point(e.position):
-				launch_intercept()
+				selector.timed=not selector.timed
 				return
 		if not net_panel.visible and not joining:selector.inspect(e)
 		if e is InputEventMouseButton and e.pressed and e.button_index==1:
@@ -1211,8 +1224,8 @@ func _input(e):
 				if joining:net_fail()
 				else:get_tree().quit()
 			elif e.keycode in [KEY_1,KEY_2,KEY_3] and not address.has_focus():choose(e.keycode==KEY_2,e.keycode==KEY_3)
-			elif e.keycode==KEY_ENTER and not address.has_focus() and not joining:play_now()
-		if e is InputEventMouseButton and e.pressed and e.button_index==1 and not joining and Rect2(80,540,257,56).has_point(e.position):play_now()
+			elif e.keycode==KEY_ENTER and not address.has_focus() and not joining:start_route()
+		if e is InputEventMouseButton and e.pressed and e.button_index==1 and not joining and Rect2(80,540,257,56).has_point(e.position):start_route()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and hp>0 and not won:
 		var key=e.physical_keycode
@@ -1428,7 +1441,14 @@ func draw_sight():
 	reticle.draw_circle(center,3.,Color(.02,.02,.02,.8))
 	reticle.draw_circle(center,1.7,c)
 
-func trace_round(a,b):
+func aim_from_player(eye,dir,reach,muzzle):
+	# A target between the shoulder camera and the shooter is behind the gun.
+	var start=eye+dir*maxf(0.,(hero.position-eye).dot(dir))
+	var mark=trace_round(start,eye+dir*reach,true)[0]
+	if (mark-muzzle).dot(dir)<.03:return muzzle+dir*reach
+	return mark
+
+func trace_round(a,b,from_player=false):
 	var stop=city.bullet_limit(a,b)
 	if stop.y<0 and a.y>0:stop=a.lerp(stop,a.y/(a.y-stop.y))
 	var who=null
@@ -1437,6 +1457,7 @@ func trace_round(a,b):
 		if e.rise>.26:continue
 		var k=e.node.scale.x
 		var base=e.node.position
+		if from_player and (base-hero.position).dot(Vector3.FORWARD.rotated(UP,yaw))<=0.:continue
 		var wide=.305 if e.big or e.kind==2 else .26
 		for h in [false,true]:
 			var r=.168 if h else wide
@@ -1459,9 +1480,9 @@ func beam_hit(deal):
 	var tilt=remote_pitch if firing_remote else pitch
 	var dir=Vector3(0,-sin(tilt),-cos(tilt)).rotated(UP,yaw)
 	var muzzle=gun.muzzle()
-	var mark=trace_round(eye,eye+dir*21.)[0]
+	var mark=aim_from_player(eye,dir,21.,muzzle)
 	var stop=city.bullet_limit(hero.position+UP*1.22,muzzle)
-	var result=trace_round(muzzle,muzzle+muzzle.direction_to(mark)*15.) if stop.distance_to(muzzle)<.015 else [stop,null,false]
+	var result=trace_round(muzzle,muzzle+muzzle.direction_to(mark)*15.,true) if stop.distance_to(muzzle)<.015 else [stop,null,false]
 	if not firing_remote:ray_local.render(muzzle,result[0],eye,boost>0)
 	if not deal:return
 	debris.shot(muzzle,result[0])
@@ -1486,7 +1507,7 @@ func manual_shot():
 	var tilt=remote_pitch if firing_remote else pitch
 	var dir=Vector3(0,-sin(tilt),-cos(tilt)).rotated(UP,yaw)
 	var dist=9. if gun.short else 15.
-	var mark=trace_round(eye,eye+dir*(dist+6.))[0]
+	var mark=aim_from_player(eye,dir,dist+6.,muzzle)
 	var aim=muzzle.direction_to(mark)
 	var start_point=hero.position+UP*1.22
 	var block_point=city.bullet_limit(start_point,muzzle)
@@ -1503,7 +1524,7 @@ func manual_shot():
 			var t=TAU*(i-1)/14.
 			var spread=(.25-.082*zoom)*(1. if i%2 else .56)
 			ray=(aim+spread*(side*cos(t)+vertical*sin(t)*.67)).normalized()
-		var result=trace_round(muzzle,muzzle+ray*dist) if not blocked else [block_point,null,false]
+		var result=trace_round(muzzle,muzzle+ray*dist,true) if not blocked else [block_point,null,false]
 		var point=result[0]
 		var victim=result[1]
 		if victim!=null:
@@ -1614,7 +1635,14 @@ var test_fire=false
 func _process(dt):
 	dt=minf(dt,.05)
 	team_frame(dt)
-	map_view.visible=not (start or boss or won or hp<=0 or paused or sheet.page or stories.opened or film.held or mixer.visible) and Input.is_physical_key_pressed(KEY_M)
+	var had_map=map_view.visible
+	map_view.visible=not (linked or start or boss or won or hp<=0 or paused or sheet.page or stories.opened or film.held or mixer.visible) and Input.is_physical_key_pressed(KEY_M)
+	if map_view.visible!=had_map:
+		if map_view.visible:
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			get_viewport().warp_mouse(Vector2(640,360))
+		elif not (start or paused or won or hp<=0 or sheet.page or stories.opened or mixer.visible):
+			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if map_view.visible or paused or won or hp<=0 or start or film.held:
 		grid_run.hide()
 		replay.hide()
@@ -1656,7 +1684,7 @@ func _process(dt):
 	else:result_art.modulate.a=0.
 	pause_art.visible=paused and not linked and sheet.page==0 and hp>0 and not won and not mixer.visible and not start
 	if pause_art.visible:
-		radio_button.text="O    Ночной эфир     /     "+("Выбрать" if radio.pending()>=0 else "%d из 3"%[3-radio.picked.count(-1)])
+		radio_button.text="O    Ночной эфир" if radio.pending()>=0 else "O    Ночной эфир     /     %d из 3"%[3-radio.picked.count(-1)]
 	for b in shortcuts:b.visible=pause_art.visible
 	if confirm_menu and not pause_art.visible and not result_art.visible:
 		confirm_menu=false
@@ -2434,7 +2462,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.52\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.53\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

@@ -91,7 +91,7 @@ public partial class Night52 {
         TextAt("03:17   /   "+Names[hero]+"    •    УР. "+Level+"    •    "+souls+" ДУШ",226,88,22,Ink);
         if(page==Page.End){
             TextAt(won?"ПОЕЗД ОСТАНОВЛЕН":"ПЕТЛЯ ЗАМКНУЛАСЬ",225,183,43,Ink);
-            TextAt("Противники   "+kills+"    /    Тайники   "+looted.Count+"    /    Засады   "+wins,225,279,20,Ink);
+            TextAt("Убийства   "+kills+"    /    Тайники   "+looted.Count+"    /    Засады   "+wins,225,279,20,Ink);
             if(Button(won?"Новая игра":"К переходу   /   сохранить прокачку",226,431,433))Begin(won);
             if(Button("К выбору героини",674,431,349))Main();
             return;
@@ -100,6 +100,9 @@ public partial class Night52 {
             TextAt("ГРОМКОСТЬ",228,181,30,Ink);
             volume=GUI.HorizontalSlider(new Rect(232,270,553,32),volume,0,1);
             TextAt(RoundToInt(volume*100)+"%",821,254,22,Ink);
+            TextAt("ЧУВСТВИТЕЛЬНОСТЬ МЫШИ",228,338,24,Ink);
+            sensitivity=GUI.HorizontalSlider(new Rect(232,414,553,32),sensitivity,.25f,2f);
+            TextAt(RoundToInt(sensitivity*100)+"%",821,398,22,Ink);
             if(Button("Назад",228,532,255))Menu(fromStart?Page.Select:Page.Pause);
             return;
         }
@@ -110,7 +113,7 @@ public partial class Night52 {
         if(page==Page.Pause){
             TextAt(Objective(),230,243,24,Ink);
             TextAt("E   Осмотр    /    Q   Стоп-кадр    /    4   Эхо    /    M   Карта",230,300,18,Ink);
-            TextAt("Shift   Бег    /    Пробел   Прыжок    /    V   Удар    /    H   Лечение",230,338,18,Ink);
+            TextAt("Shift   Бег    /    Пробел   Прыжок    /    V   Удар    /    H   Аптечка",230,338,18,Ink);
             if(Button("Настройки",230,425,270)){fromStart=false;Menu(Page.Options);}
             if(Button(returnConfirm?"Подтверди сброс прогресса":"К выбору героини",512,425,505)){
                 if(returnConfirm)Main();else returnConfirm=true;
@@ -121,7 +124,7 @@ public partial class Night52 {
             for(int j=0;j<3;j++)TextAt("ZXC"[j]+"   "+Moves[hero,j],230+j*248,359,20,Ink);
             for(int j=0;j<3;j++)if(photos[j])GUI.DrawTexture(new Rect(232+j*142,511,128,72),photos[j]);
             TextAt(route[courier],230,406,17,Ink);
-            if(Button("Перевязка   ×"+meds,230,456,304))Heal();
+            if(Button("Аптечка   ×"+meds,230,456,304))Heal();
             if(hero!=2&&Button("Сменить оружие",552,456,315)){shortGun=!shortGun;Equip();}
         }else if(page==Page.Stats){
             for(int j=0;j<6;j++){
@@ -144,7 +147,7 @@ public partial class Night52 {
     }
     bool fromStart;
     void Hud(){
-        if(cameraOn){Viewfinder();return;}
+        if(cameraOn&&!mapHeld){Viewfinder();return;}
         Paper(27,25,287,68,true);
         TextAt(CeilToInt(hp)+"  /  "+baseHealth+"     •    H   ×"+meds+"     •    "+souls,43,29,17,Cream);
         RectInk(43,60,243,8,Ink);RectInk(43,60,243*hp/baseHealth,8,Red);
@@ -173,11 +176,28 @@ public partial class Night52 {
         if(echoWait>0||echoLife>0)TextAt("4    Эхо   "+CeilToInt(Max(echoLife,echoWait)),494,648,17,Jade);
         foreach(var s in nodes)if(!s.done&&s.type==3&&(s.p-pos).magnitude<5){
             Paper(412,116,458,41,true);
-            TextAt(s.fuse<0?"4   Приманка   /   E у щитка":"Выйди из круга!   "+s.fuse.ToString("F1")+" с",444,122,18,Gold);
+            TextAt(s.fuse<0?"4   Заманить   +90   /   E у щитка   +35":"Выйди из круга!   "+s.fuse.ToString("F1")+" с",444,122,18,Gold);
         }
-        if(!depot&&Input.GetKey(KeyCode.M)){
+        if(mapHeld){
             FilePage(256,40,773,645);
-            TextAt(Objective(),291,61,23,Ink);
+            TextAt(Objective(),291,61,21,Ink);
+            if(Button(showTasks?"Tab    Карта":"Tab    Задания",825,54,170,false,38))showTasks=!showTasks;
+            if(showTasks){
+                string[] titles={"Запитать два узла западного порта","Победить Смотрителя","Открыть камеру 12","Убить 6 врагов    /    "+kills,"Ответить на три звонка","Собрать фотоплёнку","Прочитать записку у перехода"};
+                bool[] done={(flags&3)==3,(flags&8)!=0,(flags&4)!=0,kills>=6,phones==7,fullRoll,read};
+                for(int i=0;i<titles.Length;i++){
+                    int y=123+63*i;
+                    RectInk(294,y,29,29,Ink);
+                    if(done[i]){
+                        var old=GUI.matrix;
+                        GUIUtility.RotateAroundPivot(45,new Vector2(307,y+19));RectInk(297,y+17,12,4,Jade);GUI.matrix=old;
+                        GUIUtility.RotateAroundPivot(-48,new Vector2(307,y+19));RectInk(306,y+17,17,4,Jade);GUI.matrix=old;
+                    }
+                    TextAt(titles[i],345,y-2,20,Ink);
+                }
+                TextAt("Отпусти M, чтобы продолжить",291,598,17,Ink);
+                return;
+            }
             foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3){
                 float x=620+s.p.x*3.48f,y=438-s.p.z*3.48f;
                 RectInk(x,y,10,10,Ink);TextAt(new[]{"","Будка","Щиток","","Житель","Депо","Записка"}[s.type],x+12,y-8,14,Ink);

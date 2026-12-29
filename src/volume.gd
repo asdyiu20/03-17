@@ -31,6 +31,8 @@ func setup(scene):
 		bar.min_value=0 if i<5 else 25
 		bar.max_value=100 if i<5 else 200
 		bar.step=1
+		bar.focus_mode=Control.FOCUS_CLICK
+		bar.scrollable=false
 		bar.value=g.soundbank.levels[i] if i<5 else sensitivity*100
 		add_child(bar)
 		sliders.append(bar)
@@ -61,5 +63,5 @@ func toggle():
 		Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 		g.queued_shot=false
 		show()
-		sliders[0].grab_focus()
+		sliders[0].release_focus()
 

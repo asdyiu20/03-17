@@ -132,6 +132,7 @@ public partial class Night52 {
         foreach(var m in mobs){
             if(m.hp<=0)continue;
             var center=m.pos+Vector3.up*(m.big?1.28f:.93f);
+            if(Vector3.Dot(Flat(ray.direction),Flat(m.pos-pos))<=0)continue;
             float t=Vector3.Dot(center-ray.origin,ray.direction);
             if(t<=0||t>distance||!Clear(pos,m.pos))continue;
             var delta=center-ray.GetPoint(t);delta.y*=.56f;
@@ -146,8 +147,8 @@ public partial class Night52 {
     }
     void Cut(float reach,float power){
         if(energy<9)return;
-        combo=(combo+1)%3;energy-=9;slash=.43f;fire=boost>0?.27f:.46f;
-        foreach(var m in mobs)if((m.pos-pos).magnitude<reach&&Vector3.Dot(rig.forward,(m.pos-pos).normalized)>-.14f&&Clear(pos,m.pos))Damage(m,power,.19f);
+        rig.rotation=Quaternion.Euler(0,yaw,0);combo=(combo+1)%3;energy-=9;slash=.43f;fire=boost>0?.27f:.46f;
+        foreach(var m in mobs)if((m.pos-pos).magnitude<reach&&Vector3.Dot(Flat(cam.transform.forward).normalized,Flat(m.pos-pos).normalized)>.18f&&Clear(pos,m.pos))Damage(m,power,.19f);
         Sound("bash",.3f);
     }
     void Combat(float dt){

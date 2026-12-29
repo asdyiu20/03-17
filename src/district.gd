@@ -137,11 +137,16 @@ func shrine_camera(a,b):
 		if at!=null:b=at.move_toward(a,.09)
 	return b
 
+var overhead:Array[AABB]=[]
 func safe_camera(origin,desired,depot):
 	var low=Vector3(69.4,.24,-13.47) if depot else Vector3(-85.37,.24,-84.74)
 	var high=Vector3(90.6,7.15,13.47) if depot else Vector3(89.75,16.,33.34)
 	var stop=limit(origin,desired.clamp(low,high),.19)
 	if room_at(origin)!="":stop=room_camera(origin,stop)
+	for slab in overhead:
+		if absf(origin.x-slab.position.x)>14. or absf(origin.z-slab.position.z)>15.:continue
+		var contact=slab.grow(.16).intersects_segment(origin,stop)
+		if contact!=null:stop=contact.move_toward(origin,.02)
 	return stop
 
 func room_camera(a,b):
@@ -189,6 +194,11 @@ func room(s,z,id):
 	var title=STORES.TITLES[id-4] if id>=4 else ["Аптека","Автомастерская","Кофейня","Бюро станции"][id]
 	var jp=STORES.JP[id-4] if id>=4 else ["小川薬局","丸山整備","珈琲・夜","駅務室"][id]
 	interiors.append({"area":Rect2(x-4,z-4.5,8,9),"title":title})
+	var top=3.20 if id<4 or id%2==1 else 6.39
+	overhead.append(AABB(Vector3(x-4,top,z-4.5),Vector3(8,1.,9)))
+	for side in [-1,1]:
+		# Lintel and canopy are above walking height but can block the camera.
+		overhead.append(AABB(Vector3(x+side*4.08-.42,2.52,z-1.17),Vector3(.84,1.06,2.34)))
 	if id<4:caches.append(Vector3(x+1.9*s,.58,z-2.27))
 	if id<4 or id%2==1:box(Vector3(x,5.7,z),Vector3(8,5,8.98),stone)
 	box(Vector3(x,.011,z),Vector3(8,.022,9),Color("867b67") if id==2 else Color("707674"))

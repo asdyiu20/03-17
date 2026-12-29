@@ -39,7 +39,20 @@ public partial class Night52 {
             s.obj.transform.position=at+Vector3.up*(type==5?2.45f:size.y/2+.1f);
             s.obj.GetComponent<Renderer>().sharedMaterial=Signal(type==1?Red:type==3||type==6?Gold:Jade);
             if(type==2)s.obj.transform.localScale=new Vector3(1.9f,.24f,1.05f);
-            if(type==3)s.ring=Ring(s.p,1.95f,Red,0);
+            if(type==3){
+                s.ring=Ring(s.p,1.95f,Red,0);
+                for(int k=0;k<8;k++){
+                    var pin=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    pin.name="Сигнальный столбик";
+                    pin.layer=2;
+                    pin.GetComponent<Collider>().enabled=false;
+                    Destroy(pin.GetComponent<Collider>());
+                    pin.transform.SetParent(s.ring.transform,false);
+                    pin.transform.position=s.p+Quaternion.Euler(0,45*k,0)*Vector3.forward*1.95f+Vector3.up*.29f;
+                    pin.transform.localScale=new Vector3(.078f,.58f,.078f);
+                    pin.GetComponent<Renderer>().sharedMaterial=Signal(Red);
+                }
+            }
         }
         nodes.Add(s);temporary.Add(s.obj);
     }
@@ -95,7 +108,7 @@ public partial class Night52 {
         if(kills<6)return "Зачисти путь к депо   "+kills+" / 6";
         return "Войди в северное депо";
     }
-    void Arm(Site s){s.fuse=3.25f;Reinforce(s.p,6.4f,1);Sound("alarm",.16f);}
+    void Arm(Site s){s.fuse=3.25f;Tell("Разряд за огнями безопасен    /    Врагам 110 урона, тебе 18");Reinforce(s.p,6.4f,1);Sound("alarm",.16f);}
     void PlayEcho(){
         if(echoLife>0){Burst();return;}
         if(echoWait>0)return;
@@ -135,6 +148,7 @@ public partial class Night52 {
                 if(s.fuse<0&&dist<=1.95f&&pos.y<.36f)Arm(s);
                 if(s.fuse>=0){
                     if(stasis<=0)s.fuse-=dt;
+                    s.ring.GetComponent<LineRenderer>().sharedMaterial=Signal(Repeat(s.fuse,.42f)<.21f?Gold:Red);
                     if(s.fuse<=0){
                         if(Blast(s.p,1.95f,110,2,true)>0){wins++;souls+=90;Tell(wins==2?"Контактор   /   Откат эха −3 с":"Засада   /   +90 душ");}
                         if(dist<=1.95f&&pos.y<.36f)Hurt(18);

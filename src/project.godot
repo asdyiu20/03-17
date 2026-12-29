@@ -9,7 +9,7 @@
 config_version=5
 
 [application]
-config/version="0.52"
+config/version="0.53"
 
 config/name="03-17 | Последний поезд"
 run/main_scene="res://street.tscn"

@@ -182,7 +182,7 @@ func finish(success):
 	g.souls+=90
 	if choice==0:
 		g.kits+=2
-		outcome="«Палата снова дышит».  +90 душ   /   +2 перевязки"
+		outcome="«Палата снова дышит».  +90 душ   /   +2 аптечки"
 	else:
 		outcome="«Стрелки переведены».  +90 душ   /   Пробой в депо ×1,5"
 	g.soundbank.sound("fork",-12,1.45)
