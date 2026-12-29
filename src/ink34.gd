@@ -229,6 +229,7 @@ static func backdrop(c):
 		c.draw_line(corner-Vector2(10,0),corner+Vector2(10,0),Color("7e999e"),1.)
 		c.draw_line(corner-Vector2(0,10),corner+Vector2(0,10),Color("7e999e"),1.)
 
+var relay_wins=0
 var sheet_art
 var sheet_color=ORANGE
 var chosen_row=0
@@ -259,7 +260,13 @@ func sheet_base():
 	text_at("КИСАРАГИ    /    03:17",215,87,14,ac)
 	text_at("РАЗВИТИЕ" if mode==2 else "ИНВЕНТАРЬ",214,129,32,PAPER,true)
 	for j in 17:box(428,61+j*7,1,3,Color(ac,.32))
-	for j in 23:box(807+j*5.4,148,1+(j*13)%3,13 if j%4 else 19,Color(MUTED,.63))
+	if relay_wins>0:
+		var tone=JADE if relay_wins>=2 else GOLD
+		cut(798,141,134,30,Color(tone,.12),8)
+		glyph(1,815,156,tone)
+		text_at("ЭХО   −3 с" if relay_wins>=2 else "ЗАСАДЫ   1/2",833,161,13,tone)
+	else:
+		for j in 23:box(807+j*5.4,148,1+(j*13)%3,13 if j%4 else 19,Color(MUTED,.63))
 	box(451,132,688,1,LINE)
 	stripe(1126,639,6,ac)
 	if mode==2:

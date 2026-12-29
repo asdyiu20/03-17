@@ -79,6 +79,7 @@ func display(n):
 	else:board=Ink.mount(self,page+1)
 	accent=g.selector.ACCENTS[id]
 	board.sheet_color=accent
+	board.relay_wins=g.traps.wins
 	if not portrait_cache.has(id):
 		var photo=Image.new()
 		var path="res://pass_"+["kurisu","lain","akame"][id]+".bin"
@@ -269,6 +270,7 @@ func refresh():
 			active[i].text="%s %d   %s    %d/%d   •   %d м"%["◆" if chosen else "◇",i+1,(["Луч","Веер"] if g.model.mage else ["Пистолет .45","Обрез 12К"])[i],g.ammo if chosen else g.magazines[i],[100 if g.model.mage else 8,2][i],[15,9][i]]
 			active[i].disabled=not chosen and ((g.linked and g.cooldown>.03) or g.reload_time>0 or g.stab>.01 or g.jump_left>0)
 		var found=[]
+		if g.traps.wins>0:found.append("Контактор   /   Откат эха −3 с" if g.traps.wins>=2 else "Контактор   /   Засады 1 из 2")
 		if g.calls.answered_self:found.append("Линия 00   /   Стоп-кадр ×%d"%(0 if g.calls.spent else 2 if g.calls.extra else 1))
 		if g.grid_run.reward>=0:found.append(g.grid_run.bonus())
 		if g.tuner.power>0:found.append("Частоты   /   −%.1f с отката за убийство"%(g.tuner.power*.5))

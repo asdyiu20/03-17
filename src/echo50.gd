@@ -26,6 +26,7 @@ var prompted=false
 var doubles=0
 var hits=0
 var caught=0
+var relay_anchor=null
 
 func setup(game):
 	g=game
@@ -44,6 +45,7 @@ func setup(game):
 	reset_loop()
 
 func reset_loop():
+	relay_anchor=null
 	history.clear()
 	tape.clear()
 	remaining=0.
@@ -78,6 +80,7 @@ func playback(t):
 	var b=tape[mini(cursor+1,tape.size()-1)]
 	var weight=clampf((t-a[0])/maxf(.001,b[0]-a[0]),0.,1.)
 	ghost.global_transform=a[1].interpolate_with(b[1],weight)
+	if relay_anchor!=null:ghost.position=relay_anchor
 	for j in POSE.size():
 		if a[2][j]!=null:ghost.material_override.set_shader_parameter(POSE[j],a[2][j])
 	field.position=ghost.position
@@ -92,6 +95,7 @@ func trigger():
 	if wait>0.:
 		g.notify("Эхо   /   Перемотка %d с"%ceili(wait))
 		return
+	relay_anchor=g.traps.project()
 	tape=history.duplicate()
 	tape.append(capture())
 	cursor=0
@@ -117,10 +121,13 @@ func lure(e,target):
 	if remaining<=0. or e.wind>0. or not near(e,14.):return target
 	return ghost.position
 
+func recharge(i):
+	return RELOAD[i]-(3. if g.traps.wins>=2 else 0.)
+
 func burst():
 	if tape.is_empty():return
 	remaining=0.
-	wait=RELOAD[track]
+	wait=recharge(track)
 	ring=.32
 	ghost.hide()
 	tape.clear()
@@ -147,6 +154,7 @@ func tick(dt):
 	if not available():
 		if remaining>0. or ring>0. or not history.is_empty():reset_loop()
 		return
+	if relay_anchor!=null and remaining>0. and g.calls.freeze>0.:return
 	clock+=dt
 	ttl=maxf(0.,ttl-dt)
 	if history.is_empty() or clock-history.back()[0]>=.046:
@@ -181,7 +189,9 @@ func _draw():
 	if remaining>0.:
 		var tint=GOLD if caught>=2 else color
 		ticket(self,442,462,396,54,GLASS,tint)
-		text_at("4   Подрыв     /     В круге %d     /     %.1f с"%[caught,remaining],468,494,17,tint)
+		var action="4   Подрыв"
+		if relay_anchor!=null:action="Приманка"
+		text_at("%s     /     В круге %d     /     %.1f с"%[action,caught,remaining],468,494,17,tint)
 		box(463,504,350*remaining/LENGTH,3,tint)
 	elif ttl>0.:
 		ticket(self,398,466,484,46,GLASS,color)

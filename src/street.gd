@@ -226,6 +226,8 @@ func enter_depot():
 	intercept.finish()
 	grid_run.active=false
 	grid_run.world.hide()
+	traps.world.hide()
+	traps.hide()
 	replay.reset_loop()
 	grid_run.hide()
 	boss=true
@@ -705,6 +707,7 @@ var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
 var replay=preload("res://echo50.gd").new()
+var traps=preload("res://ambush51.gd").new()
 var grid_run=preload("res://blackout49.gd").new()
 var tuner=preload("res://tuner48.gd").new()
 var signal_fx=preload("res://signal47.gd").new()
@@ -898,6 +901,8 @@ void fragment(){
 	grid_run.setup(self)
 	hud.add_child(replay)
 	replay.setup(self)
+	hud.add_child(traps)
+	traps.setup(self)
 	hud.add_child(intercept)
 	intercept.setup(self)
 	ui.add_child(tuner)
@@ -918,6 +923,7 @@ void fragment(){
 func reset():
 	interaction.clear()
 	grid_run.clear_loop()
+	traps.reset_loop()
 	replay.reset_loop()
 	if intercept.g:intercept.finish()
 	loop_seconds=0.
@@ -1609,6 +1615,7 @@ func _process(dt):
 	if map_view.visible or paused or won or hp<=0 or start or film.held:
 		grid_run.hide()
 		replay.hide()
+		traps.hide()
 		if (won or hp<=0 or start) and replay.remaining>0.:replay.reset_loop()
 	if not map_view.visible:map_view.journal=false
 	if map_view.visible:
@@ -1695,6 +1702,7 @@ func _process(dt):
 		radio.tick(dt)
 		intercept.tick(dt)
 		grid_run.tick(dt)
+		traps.tick(dt)
 		replay.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
@@ -2425,7 +2433,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50.2\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.51\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()
@@ -2466,6 +2474,7 @@ func play_now():
 	if not model.rogue:gun.tick(.016,false,model)
 	selector.clear_lens(self)
 	start=false
+	traps.enabled=true
 	menu.hide()
 	hud.show()
 	hero.rotation.y=PI

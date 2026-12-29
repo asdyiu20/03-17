@@ -20,7 +20,7 @@ func _draw():
 	stamp(139,119,1.52,ac,INK)
 	text_at("ПОЛЕВАЯ ЗАПИСЬ    /    03:17",194,103,14,ac)
 	text_at("КАССЕТЫ",192,145,35,PAPER,true)
-	text_at("4   Копия повторит последние 3 с пути и отвлечёт врагов. Нажми 4 ещё раз для подрыва.",455,158,15)
+	text_at("4   Эхо повторяет путь за 3 с. У ловушки приманивает врагов в круг. Ещё раз 4 — подрыв.",455,158,14)
 	for i in 3:
 		var x=95+i*370
 		var sel=i==deck.track
@@ -33,7 +33,7 @@ func _draw():
 		text_at(deck.INFO[i][0],x+24,y+270,20,PAPER)
 		text_at(deck.INFO[i][1],x+24,y+296,17,col)
 		for j in 23:box(x+22+j*13,y+313,8,1,LINE)
-		text_at("%.1f м   /   %d с"%[deck.REACH[i],int(deck.RELOAD[i])],x+24,y+351,16,MUTED)
+		text_at("%.1f м   /   %d с"%[deck.REACH[i],int(deck.recharge(i))],x+24,y+351,16,MUTED)
 		var tab=col if sel else (PAPER if hover==i else LINE)
 		cut(x+175,y+327,146,34,tab,10)
 		text_at("ИГРАЕТ" if sel else "%d   Выбрать"%(i+1),x+195,y+350,16,INK if sel or hover==i else PAPER)
@@ -43,6 +43,20 @@ func _draw():
 	elif deck.remaining>0.:status="Идёт запись. Смена кассеты доступна после подрыва."
 	text_at(status,109,647,17,ac)
 	text_at("Цепных реакций    %02d"%deck.doubles,947,647,16,PAPER)
+	var traps=deck.g.traps
+	if traps.enabled and not deck.g.linked:
+		var col=JADE if traps.wins>=2 else GOLD
+		var label="Контактор   /   Откат −3 с" if traps.wins>=2 else "Поймай врагов в двух засадах"
+		if traps.wins+traps.remaining_sites()<2:label="До следующей петли"
+		box(548,626,1,25,LINE)
+		box(927,626,1,25,LINE)
+		box(575,639,45,2,LINE)
+		for j in 2:
+			var pin=Vector2(580+j*34,640)
+			draw_circle(pin,11.,INK)
+			draw_circle(pin,8.,col,false,1.5,true)
+			if traps.wins>j:draw_circle(pin,5.,col)
+		text_at(label,642,646,16,col)
 
 func cassette(x,y,i,col,sel):
 	draw_set_transform(Vector2(x+150,y+94),-.04 if sel else .014,Vector2.ONE)

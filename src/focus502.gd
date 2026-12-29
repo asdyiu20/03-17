@@ -100,6 +100,8 @@ func local_actions(g,p,eye):
 		offer("relay",i,"Замкнуть цепь",m.RELAYS[i]+Vector3.UP,eye)
 	i=g.field.near_box()
 	if i>=0:offer("supply",i,"Вскрыть портовый резерв",g.field.parcels[i].position+Vector3.UP,eye)
+	i=g.traps.near_box(p)
+	if i>=0:offer("breaker",i,"Обесточить   /   +35 душ",g.traps.sites[i].box+Vector3.UP*.6,eye)
 	i=g.tuner.nearby()
 	if i>=0:offer("tuner",i,"Настроить приёмник",g.tuner.SITES[i]+Vector3.UP*1.22,eye)
 
@@ -125,4 +127,5 @@ func use(g,e):
 		"paper","flowers","relay":g.paper.use(active.kind)
 		"supply":g.field.loot()
 		"tuner":g.tuner.begin()
+		"breaker":g.traps.disarm(i)
 	clear()
