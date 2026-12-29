@@ -130,13 +130,13 @@ func show_note(title,lines):
 	head.text=title
 	body.text=lines
 	note.show()
-func use():
+func use(kind):
 	if g.map_view.visible or g.film.held or g.linked or g.boss or g.paused or g.hp<=0 or g.won or g.start:return
 	var relay=station_near()
-	if relay>=0:
+	if kind=="relay" and relay>=0:
 		connect_relay(relay)
 		return
-	if near_flowers() and not farewell:
+	if kind=="flowers" and near_flowers() and not farewell:
 		ttl=6.
 		if has(3):
 			farewell=true

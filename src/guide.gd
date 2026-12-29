@@ -314,7 +314,7 @@ func tick(g,dt):
  if not pair.is_empty():
   present(pair[0],pair[1],dt)
   return
- if manual:
+ if manual or g.quiet.quick!="":
   hide()
   return
  if book.new_quest>0 and book.selected>0:

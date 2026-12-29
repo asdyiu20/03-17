@@ -199,29 +199,30 @@ func alert(item):
 func point(item):
 	if item.kind==4 and item.started:return item.gate.global_position
 	return item.root.position+(item.actor.position if item.actor else Vector3.ZERO)
-func interact():
-	if not active():return false
-	for item in list:
-		if item.done or not item.seen:continue
-		var p=point(item)
-		if g.hero.position.distance_to(p)>2.25 or not g.city.clear(g.hero.position,p):continue
-		match item.kind:
-			4:
-				if not item.started:start_race(item)
-			0:
-				if not item.started:
-					item.started=true
-					alert(item)
-			1:finish(item,25,1)
-			2:
-				if not danger(p):finish(item,55,1)
-			3:
-				if not item.started:
-					item.started=true
-					alert(item)
-				elif not danger(p) and item.value>=3.:finish(item,60,0)
-		return true
-	return false
+func action_for(item):
+	match item.kind:
+		0:return "" if item.started else "Передать координаты"
+		1:return "Забрать аптечку"
+		2:return "" if danger(point(item)) else "Помочь уйти с улицы"
+		3:
+			if not item.started:return "Снять блокировку   /   Шум"
+			if item.value>=3. and not danger(point(item)):return "Запустить генератор   /   +35 ОЗ"
+		4:return "" if item.started else "Старт   /   5 ворот за 15 с"
+	return ""
+
+func interact(i):
+	if not active():return
+	var item=list[i]
+	match item.kind:
+		4:start_race(item)
+		0,3:
+			if not item.started:
+				item.started=true
+				alert(item)
+			elif item.kind==3:finish(item,60,0)
+		1:finish(item,25,1)
+		2:finish(item,55,1)
+
 func finish(item,amount,kits):
 	if item.done:return
 	item.done=true

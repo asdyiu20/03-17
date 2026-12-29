@@ -51,11 +51,12 @@ func restart():
 	old_cd=[0.,0.,0.]
 	cd_flash=[0.,0.,0.]
 	prompts.clear()
+	quick=""
 	pin_state=[]
 	focus=false
 	reference=false
 
-func prompt(node,signature,dt,important=false,duration=3.3,action=""):
+func prompt(node,signature,dt,important=false,duration=3.3):
 	# A held prompt expires once. A changed action or returning to the
 	# object creates a new prompt. Gameplay nodes retain their own visibility.
 	if not node.visible or signature=="":
@@ -68,32 +69,32 @@ func prompt(node,signature,dt,important=false,duration=3.3,action=""):
 	state[1]=maxf(0.,state[1]-dt)
 	var fade=smoothstep(0.,.55,state[1])
 	node.modulate.a=1. if important else (0. if reference else fade)
-	if important:return
-	if action!="":
-		node.modulate.a=0.
-		if quick=="" and (fade>0. or reference):
-			quick=action.strip_edges()
-			quick_alpha=1. if reference else fade
-	elif focus:node.modulate.a=0.
+	if not important and focus:node.modulate.a=0.
 
 func prompts_tick(dt):
 	var c=g.courier
 	var ev=c.events
-	quick=""
-	quick_alpha=0.
+	var state=g.interaction
+	state.scan(g,dt)
+	var target=state.active
+	var show_action=not target.is_empty() and target.kind!="relay"
+	quick_alpha=1. if reference else 1.-smoothstep(3.35,4.,state.age)
+	quick="E   "+target.label if show_action and quick_alpha>0. else ""
 	var speech=c.card.visible and c.time>0. and c.previous==c.near()
-	var say=c.body.text if c.body.text.begins_with("E ") else ""
-	prompt(c.card,c.title.text+c.body.text,dt,speech,4.,say)
+	prompt(c.card,c.title.text+c.body.text,dt,speech,4.)
+	if not speech and (show_action or c.body.text.begins_with("E ")):c.card.modulate.a=0.
 	var book=g.stories.tip.text
 	var receipt=g.stories.receipt_time>0. or g.stories.loot_time>0.
-	prompt(g.stories.badge,book,dt,receipt,3.3,book.get_slice("\n",1) if book.contains("\nE ") else "")
+	prompt(g.stories.badge,book,dt,receipt)
+	if book.contains("\nE "):g.stories.badge.modulate.a=0.
 	var m=g.paper
-	var clue=m.head.text
-	prompt(m.note,clue,dt,m.ttl>0. or m.gauge.visible,3.5,clue if clue.begins_with("E ") else "")
-	prompt(g.calls.prompt,g.calls.prompt.text,dt,false,3.3,g.calls.prompt.text)
-	prompt(g.circuit.prompt,g.circuit.prompt.text,dt,g.circuit.stripe.visible,3.3,g.circuit.prompt.text)
+	prompt(m.note,m.head.text,dt,m.ttl>0. or m.gauge.visible,3.5)
+	if m.head.text.begins_with("E "):m.note.modulate.a=0.
+	g.calls.prompt.modulate.a=0.
+	g.circuit.prompt.modulate.a=0.
 	prompt(g.alarms.hint,g.alarms.hint.text,dt)
-	prompt(ev.info,ev.hint_id,dt,ev.urgent,3.5,ev.prompt.text if ev.prompt.text.begins_with("E ") else "")
+	prompt(ev.info,ev.hint_id,dt,ev.urgent,3.5)
+	if ev.prompt.text.begins_with("E "):ev.info.modulate.a=0.
 	if quick!="":intro=0.
 	if reference and not speech:
 		g.hint.text=quick if quick!="" else "F1  Помощь     M  Карта     C  Фото     L  Развитие     I  Инвентарь     H  Лечение"
@@ -268,18 +269,39 @@ func _draw():
 		draw_string(typeface(),Vector2(x+11,672),["Q","СКМ","F"][i],HORIZONTAL_ALIGNMENT_CENTER,24,10 if i==1 else 16,c)
 		text_at(g.talents[i].text,x+44,672,15,Color(JADE if active or ready else PAPER,alpha))
 		col+=1
-	if quick!="" and not (g.courier.card.visible and g.courier.card.modulate.a>.1):
-		var hotkey=quick.get_slice(" ",0)
-		var split=hotkey.length()==1
-		var line=quick.substr(1).strip_edges() if split else quick
-		var w=minf(720.,typeface().get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+(74. if split else 42.))
-		var x=640-w*.5
-		cut(x,588,w,42,Color(GLASS,.95*quick_alpha),7)
-		if split:
-			box(x+8,595,28,28,Color(ac,quick_alpha))
-			text_at(hotkey,x+18,615,17,Color(INK,quick_alpha))
-		text_at(line,x+(48 if split else 20),615,17,Color(PAPER,quick_alpha))
+	if quick!="" and not g.interaction.active.is_empty():
+		draw_focus(ac)
 	if intro>0. and not focus and quick=="" and not g.message.visible:
 		var alpha=smoothstep(0.,.8,intro)
 		cut(423,653,434,34,Color(GLASS,.85*alpha),7)
 		text_at("M   Карта      /      O   Ночной эфир      /      F1   Управление",440,676,15,Color(PAPER,alpha))
+
+func draw_focus(ac):
+	var state=g.interaction
+	var target=state.active
+	var many=state.options.size()>1
+	var text=target.label
+	var font=typeface()
+	var w=clampf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+154.,330.,640.)
+	var x=640.-w*.5
+	var y=536 if many else 559
+	var alpha=quick_alpha
+	var ink=Color(ac,alpha)
+	draw_set_transform(Vector2(0,6.*(1.-smoothstep(0.,.14,state.age))))
+	cut(x,y,w,47 if not many else 70,Color(GLASS,.95*alpha),12)
+	box(x+1,y,51,2,ink)
+	cut(x+11,y+9,33,30,ink,6)
+	text_at("E",x+22,y+31,17,Color(INK,alpha))
+	draw_string(font,Vector2(x+56,y+31),text,HORIZONTAL_ALIGNMENT_LEFT,w-139,17,Color(PAPER,alpha))
+	draw_string(font,Vector2(x+w-80,y+31),"%.1f м"%target.distance,HORIZONTAL_ALIGNMENT_RIGHT,62,15,ink)
+	if many:
+		text_at("Колесо   /   Выбрать рядом",x+55,y+55,14,Color(MUTED,alpha))
+		for j in state.options.size():
+			draw_circle(Vector2(x+w-25-13*(state.options.size()-j-1),y+51),3.,ink if state.options[j].key==target.key else Color(LINE,alpha))
+	draw_set_transform(Vector2.ZERO)
+	if g.cam.is_position_behind(target.point):return
+	var pos=g.cam.unproject_position(target.point)*Vector2(1280,720)/g.cam.get_viewport().get_visible_rect().size
+	if not Rect2(22,28,1236,494).has_point(pos) or pos.distance_to(Vector2(640,360))<28:return
+	var poly=PackedVector2Array([pos+Vector2(-7,-8),pos,pos+Vector2(7,-8)])
+	draw_polyline(poly,Color(INK,alpha),6,true)
+	draw_polyline(poly,ink,2.4,true)

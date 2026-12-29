@@ -113,16 +113,20 @@ func read_note(i,j):return (read_bits&(1<<(i*2+j)))!=0
 func count(i):return int(read_note(i,0))+int(read_note(i,1))
 func where():
 	return S.TITLES.find(g.city.room_at(g.hero.position))
+func in_reach(i,j):
+	if j==2 and owns(i):return false
+	var point=at(i,j)
+	return point.distance_to(g.hero.position+Vector3.UP)<1.94 and g.city.clear(g.hero.position+Vector3.UP*1.22,point+Vector3.UP*.23)
+
 func near(i):
 	var which=-1
 	var dist=1.94
 	for j in 3:
-		if j==2 and owns(i):continue
-		var point=at(i,j)
-		var d=point.distance_to(g.hero.position+Vector3.UP)
-		if d<dist and g.city.clear(g.hero.position+Vector3.UP*1.22,point+Vector3.UP*.23):
-			dist=d;which=j
+		if not in_reach(i,j):continue
+		var d=at(i,j).distance_to(g.hero.position+Vector3.UP)
+		if d<dist:dist=d;which=j
 	return which
+
 func display(i):
 	page=posmod(i,6)
 	opened=true;g.paused=true;g.queued_shot=false;card.show();badge.hide()
@@ -147,14 +151,9 @@ func handle(e):
 	if e.physical_keycode==KEY_N:
 		display(i if i>=0 else maxi(page,0))
 		return true
-	if e.physical_keycode!=KEY_E:return false
-	var bag=near_bag()
-	if bag>=0:
-		inspect(bag)
-		return true
-	if i<0:return false
-	var j=near(i)
-	if j<0:return false
+	return false
+
+func read_at(i,j):
 	if j==2:
 		taken|=1<<i
 		if i==3:g.energy=minf(g.energy+12,g.endurance())

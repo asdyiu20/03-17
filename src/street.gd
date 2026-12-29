@@ -916,6 +916,7 @@ void fragment(){
 	
 
 func reset():
+	interaction.clear()
 	grid_run.clear_loop()
 	replay.reset_loop()
 	if intercept.g:intercept.finish()
@@ -1139,29 +1140,7 @@ func studio_frame(dt):
 	if studio_shot>0.:motion_label.text="Пистолет   /   .45"
 	rate_label.text=("Кадр %02d / 32"%(1+int(model.idle if pose_index==0 else model.clock))) if held_frame else ("× 0.35" if slow_view else "× 1.00")
 
-# Only one world action can consume a physical E press.
-func interact_world(e):
-	if boss:return false
-	if hero.position.distance_to(GATE)<3.4:
-		if guest:notify("Вход в депо открывает хост")
-		else:enter_depot()
-		return true
-	var phone=calls.nearest(hero.position)
-	if phone>=0:
-		var npc=courier.near()
-		if npc<0 or hero.position.distance_squared_to(calls.PLACES[phone])<=hero.position.distance_squared_to(courier.people[npc].position):
-			calls.press(phone)
-			return true
-	if not linked:
-		if map_view.guide.book.interact() or courier.handle(e) or stories.handle(e):return true
-		if field.loot():return true
-		if paper.station_near()>=0 or (not paper.farewell and paper.near_flowers()) or paper.nearby()>=0:
-			paper.use()
-			return true
-	if circuit.nearest(hero.position)>=0:
-		circuit.use()
-		return true
-	return tuner.begin()
+var interaction=preload("res://focus502.gd").new()
 
 func use_skill():
 	if model.rogue:
@@ -1273,6 +1252,9 @@ func _input(e):
 			msg_timer=0
 		if e.physical_keycode==KEY_R and (hp<=0 or won):reset();paused=false;msg_timer=0;Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;return
 	if start or paused or won or hp<=0:return
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		if not guidance.visible:interaction.scan(self,0.,1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+		return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_MIDDLE and e.pressed:
 		if not film.held and not guidance.visible:use_skill()
 		return
@@ -1289,7 +1271,7 @@ func _input(e):
 			get_viewport().set_input_as_handled()
 			return
 		if e.physical_keycode==KEY_E:
-			if not film.held and not guidance.visible:interact_world(e)
+			if not film.held and not guidance.visible:interaction.use(self,e)
 			get_viewport().set_input_as_handled()
 			return
 		if e.physical_keycode==KEY_P and intercept.active:
@@ -2443,7 +2425,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50.1\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50.2\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

@@ -84,7 +84,7 @@ func unsafe(i):
 func handle(e):
 	if not (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E):return false
 	var i=near()
-	if i<0:return events.interact()
+	if i<0:return false
 	if unsafe(i):return false
 	if pending[i]:
 		pending[i]=false

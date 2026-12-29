@@ -32,7 +32,9 @@ func entry(g,i):
 			return ["Войди в депо на севере по E. Вернуться уже не получится.",g.GATE,false]
 		1:
 			var c=g.calls
-			if c.flags==7:return ["Стоп-кадр использован." if c.spent else "X   Останови врагов на четыре секунды. Один заряд.",null,true]
+			if c.flags==7:
+				if c.callback_ready():return ["X   Стоп-кадр. У перехода снова звонит телефон.",null,true]
+				return ["Заряды потрачены." if c.spent else "X   Стоп-кадр на 4 с. Зарядов %d."%(2 if c.extra else 1),null,true]
 			var left=[]
 			for k in 3:
 				if c.ready_at(k):left.append(c.PLACES[k])

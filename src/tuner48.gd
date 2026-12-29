@@ -163,17 +163,10 @@ func _process(dt):
 	for i in units.size():
 		units[i].visible=world
 		if world and not spent[i]:lights[i].albedo_color=GOLD*(1.+.45*sin(g.clock*5.))
-	station=nearby()
-	visible=station>=0
-	if visible:queue_redraw()
+	visible=false
 
 func _draw():
-	if not visible or station<0:return
-	if not playing:
-		cut(456,535,368,39,GLASS)
-		box(456,535,3,39,GOLD)
-		text_at("E    /    Настроить приёмник",477,561,18,GOLD)
-		return
+	if not playing or station<0:return
 	backdrop(self)
 	ticket(self,231,140,818,443,Color("101c23"),GOLD,33)
 	stamp(281,191,.92,GOLD,INK)

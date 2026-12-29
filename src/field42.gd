@@ -7,7 +7,6 @@ var flight=0.
 var props=[]
 var parcels=[]
 var claimed={}
-var last=-1
 
 func setup(game):
 	g=game
@@ -29,7 +28,6 @@ func reset():
 	delay=0.
 	if is_instance_valid(plane):plane.queue_free()
 	plane=null
-	last=-1
 
 func near_box():
 	if g.boss or g.linked:return -1
@@ -69,9 +67,6 @@ func throw_stars():
 		stars.append({"node":n,"dir":palm.direction_to(target).rotated(Vector3.UP,k*.105),"left":17.})
 
 func tick(dt):
-	var index=near_box()
-	if index>=0 and last!=index:g.notify("E   /   Вскрыть портовый резерв")
-	last=index
 	delay=maxf(0.,delay-dt)
 	for i in range(stars.size()-1,-1,-1):
 		var s=stars[i]

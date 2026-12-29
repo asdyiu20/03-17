@@ -176,14 +176,21 @@ func interact():
    open(npc)
    return true
   return false
- for i in 2:
-  if errands[i]!=1 or g.city.room_at(g.hero.position)!=SHOPS[i]: continue
-  if g.hero.position.distance_to(parcels[i].position)>1.9: continue
-  errands[i] = 2
-  parcels[i].hide()
-  g.notify(CARGO[i]+"   /   Предмет получен")
-  return true
  return false
+
+func npc_action(i):
+ var c=g.courier
+ if c.pending[i]:return "Помочь подняться   /   +35 душ"
+ var tape=c.step>0 and c.step<4 and c.ROUTE[c.step]==i
+ if i>0 and errands[i-1]==2 and (selected==i+1 or not tape):return "Передать предмет"
+ if tape:return "Передать кассету"
+ if available(i):return "Спросить о поручении"
+ return ""
+
+func take_parcel(i):
+ errands[i] = 2
+ parcels[i].hide()
+ g.notify(CARGO[i]+"   /   Предмет получен")
 
 func open(npc=-1):
  if visible or get_tree().paused or guide.contact.active: return
