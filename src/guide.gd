@@ -273,7 +273,7 @@ func acknowledge(text,seconds):
 
 func opening(g):
  # Only defer future spawns. Existing enemies, scripted encounters and damage stay intact.
- if manual or g.circuit.flags!=0 or g.hero.position.distance_to(Vector3(0,0,4))>9 or g.calls.flags!=0 or book.selected>0 or g.paper.has(0):
+ if g.replay.clock>4.5 or manual or g.circuit.flags!=0 or g.hero.position.distance_to(Vector3(0,0,4))>9 or g.calls.flags!=0 or book.selected>0 or g.paper.has(0):
   quiet_start = false
  if manual or g.circuit.flags!=0: return
  if quiet_start or g.calls.ttl>0 or g.paper.ttl>0 or (g.courier.card.visible and g.courier.time>0):

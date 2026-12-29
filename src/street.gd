@@ -226,6 +226,7 @@ func enter_depot():
 	intercept.finish()
 	grid_run.active=false
 	grid_run.world.hide()
+	replay.reset_loop()
 	grid_run.hide()
 	boss=true
 	field.reset()
@@ -703,6 +704,7 @@ var alarms=preload("res://alarm23.gd").new()
 var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
+var replay=preload("res://echo50.gd").new()
 var grid_run=preload("res://blackout49.gd").new()
 var tuner=preload("res://tuner48.gd").new()
 var signal_fx=preload("res://signal47.gd").new()
@@ -894,6 +896,8 @@ void fragment(){
 		shortcuts.append(b)
 	hud.add_child(grid_run)
 	grid_run.setup(self)
+	hud.add_child(replay)
+	replay.setup(self)
 	hud.add_child(intercept)
 	intercept.setup(self)
 	ui.add_child(tuner)
@@ -913,6 +917,7 @@ void fragment(){
 
 func reset():
 	grid_run.clear_loop()
+	replay.reset_loop()
 	if intercept.g:intercept.finish()
 	loop_seconds=0.
 	radio.reset()
@@ -1199,12 +1204,16 @@ func _input(e):
 			radio.open_panel()
 			get_viewport().set_input_as_handled()
 			return
-		if key==KEY_L or key==KEY_I:
-			var page=1 if key==KEY_L else 2
+		if key==KEY_L or key==KEY_I or (key==KEY_T and sheet.page):
+			var page=1 if key==KEY_L else (2 if key==KEY_I else 3)
 			sheet.display(page if sheet.page!=page else 0)
 			get_viewport().set_input_as_handled()
 			return
 		if sheet.page:
+			if sheet.page==3 and key in [KEY_1,KEY_2,KEY_3]:
+				replay.change(key-KEY_1)
+			elif sheet.page==2 and key in [KEY_1,KEY_2] and not sheet.active[key-KEY_1].disabled:
+				sheet.equip(key-KEY_1)
 			match key:
 				KEY_ESCAPE:sheet.display(0)
 				KEY_UP:sheet.select(sheet.cursor-1)
@@ -1213,7 +1222,8 @@ func _input(e):
 					if sheet.page==1:sheet.track()
 				KEY_ENTER,KEY_KP_ENTER:
 					if sheet.page==1:sheet.purchase()
-				KEY_H:sheet.heal()
+				KEY_H:
+					if sheet.page!=3:sheet.heal()
 			get_viewport().set_input_as_handled()
 			return
 	if sheet.page:return
@@ -1243,6 +1253,9 @@ func _input(e):
 		yaw-=e.relative.x*.003*mixer.sensitivity
 		pitch=clamp(pitch+e.relative.y*.002*mixer.sensitivity,-.95,1.18)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.physical_keycode==KEY_4:
+			replay.trigger()
+			return
 		if grid_run.key(e.physical_keycode):
 			get_viewport().set_input_as_handled()
 			return
@@ -1592,7 +1605,10 @@ func _process(dt):
 	dt=minf(dt,.05)
 	team_frame(dt)
 	map_view.visible=not (start or boss or won or hp<=0 or paused or sheet.page or stories.opened or film.held or mixer.visible) and Input.is_physical_key_pressed(KEY_M)
-	if map_view.visible or paused or won or hp<=0 or start or film.held:grid_run.hide()
+	if map_view.visible or paused or won or hp<=0 or start or film.held:
+		grid_run.hide()
+		replay.hide()
+		if (won or hp<=0 or start) and replay.remaining>0.:replay.reset_loop()
 	if not map_view.visible:map_view.journal=false
 	if map_view.visible:
 		map_view.queue_redraw()
@@ -1678,6 +1694,7 @@ func _process(dt):
 		radio.tick(dt)
 		intercept.tick(dt)
 		grid_run.tick(dt)
+		replay.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
 	if grace>0:charm_label.text="ЗАЩИТА    %.1f с"%grace
@@ -1832,6 +1849,7 @@ func _process(dt):
 		var real_target=target_for(n.position)
 		var target=alarms.lure(e,real_target)
 		if target==real_target:target=courier.lure(e,target)
+		target=replay.lure(e,target)
 		var diff=target-n.position
 		diff.y=0.
 		var dist=diff.length()
@@ -2404,7 +2422,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.49\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

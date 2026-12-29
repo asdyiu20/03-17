@@ -4,6 +4,7 @@ var readouts=[]
 var board
 var accent
 var portrait_cache={}
+var weapons
 var selected_style
 var plain_style
 var heal_btn
@@ -68,7 +69,14 @@ func display(n):
 	rows.clear()
 	active.clear()
 	var id=g.hud_art.who
-	board=Ink.mount(self,page+1)
+	if page==3:
+		board=preload("res://deck50.gd").new()
+		board.deck=g.replay
+		board.size=Vector2(1280,720)
+		board.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		add_child(board)
+		board.set_process(true)
+	else:board=Ink.mount(self,page+1)
 	accent=g.selector.ACCENTS[id]
 	board.sheet_color=accent
 	if not portrait_cache.has(id):
@@ -77,9 +85,21 @@ func display(n):
 		if photo.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))==OK:
 			portrait_cache[id]=ImageTexture.create_from_image(photo)
 	board.sheet_art=portrait_cache.get(id)
-	btn("L    Развитие",452,77,182,43,display.bind(1),page==1)
-	btn("I    Инвентарь",641,77,186,43,display.bind(2),page==2)
-	btn("Esc    Закрыть",974,77,166,43,display.bind(0))
+	btn("L   Развитие",452,77,154,43,display.bind(1),page==1)
+	btn("I   Инвентарь",615,77,180,43,display.bind(2),page==2)
+	btn("T   Кассеты",804,77,153,43,display.bind(3),page==3)
+	btn("Esc   Закрыть",967,77,173,43,display.bind(0))
+	if page==3:
+		for i in 3:
+			var b=Button.new()
+			b.position=Vector2(95+i*370,202)
+			b.size=Vector2(348,393)
+			b.focus_mode=Control.FOCUS_NONE
+			b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+			for style in ["normal","pressed","hover","focus"]:b.add_theme_stylebox_override(style,StyleBoxEmpty.new())
+			add_child(b)
+			b.pressed.connect(g.replay.change.bind(i))
+		return
 
 	account=txt("",215,148,17)
 	txt("БОЙ ПРОДОЛЖАЕТСЯ" if g.linked else "II     ПАУЗА",958,149,15,RUST if g.linked else DIM)
@@ -120,12 +140,21 @@ func display(n):
 		txt("↑ ↓    Выбор     /     Enter    Повысить     /     G    Закрепить           •           Цена растёт с рангом",127,630,15,DIM)
 	else:
 		txt("СНАРЯЖЕНИЕ",141,209,15,DIM)
-		for i in 2:active.append(btn("",127,239+56*i,457,47,equip.bind(i)))
-		heal_btn=btn("H    Перевязка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),127,352,457,44,heal)
-		txt("НАХОДКИ    /    ПРОКРУТКА КОЛЕСОМ МЫШИ",128,417,14,accent)
+		txt("T    /    "+g.replay.NAMES[g.replay.track],369,209,15,g.replay.COLORS[g.replay.track])
+		for i in 2:
+			var item=btn("",127,237+68*i,457,62,equip.bind(i))
+			item.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			item.add_theme_font_size_override("font_size",16)
+			for state in ["normal","pressed","hover","disabled"]:
+				var skin=item.get_theme_stylebox(state)
+				skin.content_margin_left=120.
+				skin.border_width_left=4
+			active.append(item)
+		heal_btn=btn("H    Перевязка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),127,374,457,38,heal)
+		txt("НАХОДКИ    /    ПРОКРУТКА КОЛЕСОМ МЫШИ",128,424,14,accent)
 		var scroll=ScrollContainer.new()
-		scroll.position=Vector2(128,440)
-		scroll.size=Vector2(456,144)
+		scroll.position=Vector2(128,448)
+		scroll.size=Vector2(456,136)
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		add_child(scroll)
 		detail=txt("",0,0,14)
@@ -133,7 +162,9 @@ func display(n):
 		detail.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		detail.add_theme_constant_override("line_spacing",-3)
-		Ink.mount(self,5).who=2 if g.model.rogue else int(g.model.mage)
+		weapons=Ink.mount(self,5)
+		weapons.who=id
+		weapons.sheet_color=accent
 		txt("СОСТОЯНИЕ     /     "+("ЛОВКАЧ" if g.model.rogue else "МАГ СЕТИ" if g.model.mage else "ИНЖЕНЕР"),649,214,17,accent)
 		readouts.clear()
 		for j in 9:
@@ -150,7 +181,7 @@ func display(n):
 				if g.stories.owns(k):items.append(g.stories.ITEM[k])
 			txt("N   /   Архив района   •   Предметы %d из 6"%items.size(),650,488,14,GOLD)
 			for k in items.size():txt(items[k],650+230*(k%2),516+22*floori(k/2.),14)
-		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Q   Цепь +50% по метке     •     E   Стазис     •     F   +30 ОЗ и ускорение" if g.model.mage else "Выбери оружие мышью. Снаряжение и развитие сохраняются между петлями до выхода из игры.",127,631,14,DIM)
+		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Q   Цепь +50% по метке     •     E   Стазис     •     F   +30 ОЗ и ускорение" if g.model.mage else "1 / 2   Сменить оружие      •      H   Перевязка      •      T   Выбрать кассету для эха      •      4   Эхо в бою",127,631,14,DIM)
 	refresh()
 func select(i):
 	if page!=1:return
@@ -192,7 +223,7 @@ func benefit(i):
 			return "Пробой в депо     ×%.2f  →  ×%.2f"%[(1.+.065*r)*force,(1.+.065*(r+1))*force]
 	return notes[i]
 func refresh():
-	if not page:return
+	if page not in [1,2]:return
 	account.text=("АКАМЕ" if g.model.rogue else "ЛЕЙН" if g.model.mage else "КУРИСУ")+"    /    УР. %d       •       %d ДУШ       •       ПЕРЕВЯЗКИ  %d"%[g.lv,g.souls,g.kits]
 	if page==1:
 		for i in 6:
@@ -211,6 +242,7 @@ func refresh():
 		var cost=g.price(cursor)
 		var left=g.souls-cost
 		board.chosen_row=cursor
+		board.preview_rank=mini(g.MAX_RANK,r+1)
 		board.ranks=g.ranks
 		board.row_cost=1. if full else clampf(float(g.souls)/cost,0.,1.)
 		board.queue_redraw()
@@ -226,13 +258,15 @@ func refresh():
 		pin_button.disabled=full
 		pin_button.text="G   Снять цель" if pinned==cursor else "G   Закрепить"
 	else:
+		weapons.chosen_row=0 if g.model.rogue else int(g.gun.short)
+		weapons.queue_redraw()
 		for i in 2:
 			if g.model.rogue:
-				active[i].text=["◆   Катана   /   Алый шов","ПКМ   •   Парирование 0,18 с, затем блок"][i]
+				active[i].text=["◆   Катана   /   Алый шов","R   /   Сюрикены     •     ПКМ   Блок"][i]
 				active[i].disabled=true
 				continue
 			var chosen=i==int(g.gun.short)
-			active[i].text="%s    %s      %d/%d      •     %d м"%["◆" if chosen else "◇",(["Луч","Веер"] if g.model.mage else ["Пистолет .45","Обрез 12К"])[i],g.ammo if chosen else g.magazines[i],[100 if g.model.mage else 8,2][i],[15,9][i]]
+			active[i].text="%s %d   %s    %d/%d   •   %d м"%["◆" if chosen else "◇",i+1,(["Луч","Веер"] if g.model.mage else ["Пистолет .45","Обрез 12К"])[i],g.ammo if chosen else g.magazines[i],[100 if g.model.mage else 8,2][i],[15,9][i]]
 			active[i].disabled=not chosen and ((g.linked and g.cooldown>.03) or g.reload_time>0 or g.stab>.01 or g.jump_left>0)
 		var found=[]
 		if g.grid_run.reward>=0:found.append(g.grid_run.bonus())

@@ -85,6 +85,7 @@ uniform sampler2D frames : filter_nearest;
 uniform sampler2D atlas : source_color, filter_nearest;
 uniform sampler2D face_open : source_color, filter_linear_mipmap;
 uniform sampler2D face_closed : source_color, filter_linear_mipmap;
+uniform vec3 tape_tint = vec3(0.0);
 uniform float blink;
 uniform float showcase=0.;
 varying float fringe;
@@ -215,6 +216,11 @@ void fragment(){
   }
  }
  ALBEDO=mix(c*vec3(.97,.98,1.),vec3(1.,.38,.29),flash);
+ if(tape_tint.r>0.0){
+  float band=fract((FRAGCOORD.y+TIME*27.)*.2);
+  if(band<.37){discard;}
+  ALBEDO=tape_tint*(.55+dot(c,vec3(.34))+.32*band);
+ }
 }"""
 	mat.set_shader_parameter("face_open",expression(false))
 	mat.set_shader_parameter("face_closed",expression(true))

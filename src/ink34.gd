@@ -131,9 +131,42 @@ func _draw():
 	elif mode==4:
 		for i in 6:glyph(i,165,265+i*59,GOLD)
 	elif mode==5:
-		glyph([6,7,3][who],166,263,GOLD)
-		glyph([2,4,5][who],166,319,GOLD)
-		glyph(0,166,374,JADE)
+		for slot in 2:
+			var y=268+slot*68
+			var ac=sheet_color if slot==chosen_row else MUTED
+			var offset=Vector2(184,y)
+			cut(137,y-24,98,48,Color("08151d"),9)
+			draw_set_transform(offset,-.12)
+			if who==0:
+				if slot==0:
+					cut(-27,-10,57,9,ac,3)
+					box(-25,-1,42,5,ac)
+					path([Vector2(-14,0),Vector2(-20,17)],ac,11)
+					path([Vector2(2,1),Vector2(0,9),Vector2(-13,9)],ac,2)
+					for j in 4:box(-25+j*3,-9,1,6,INK)
+				else:
+					box(-14,-7,51,4,ac)
+					box(-14,-2,51,3,ac)
+					cut(-20,-6,16,12,ac,3)
+					path([Vector2(-16,1),Vector2(-38,9)],ac,10)
+					box(2,1,22,4,GOLD)
+			elif who==1:
+				for k in range(-2,3):
+					var tip=Vector2(37,k*7 if slot else k*1.6)
+					draw_line(Vector2(-28,0),tip,Color(ac,.85),1.6,true)
+				draw_circle(Vector2(-26,0),8,ac)
+				draw_circle(Vector2(-26,0),4,INK)
+			elif slot==0:
+				path([Vector2(-38,0),Vector2(-14,0)],ORANGE,6)
+				box(-16,-9,3,18,GOLD)
+				path([Vector2(-12,0),Vector2(22,0),Vector2(36,-4)],ac,4)
+			else:
+				for k in 4:
+					var v=Vector2.RIGHT.rotated(k*PI*.5)
+					draw_colored_polygon(PackedVector2Array([v*20,v.orthogonal()*7,-v*7]),ac)
+				draw_circle(Vector2.ZERO,3,INK)
+			draw_set_transform(Vector2.ZERO)
+		glyph(0,165,393,JADE)
 	elif mode in [7,8]:
 		var color=ORANGE if mode==7 else JADE
 		backdrop(self)
@@ -199,6 +232,7 @@ static func backdrop(c):
 var sheet_art
 var sheet_color=ORANGE
 var chosen_row=0
+var preview_rank=0
 var ranks=[]
 var row_cost=0.
 var health=1.
@@ -225,7 +259,7 @@ func sheet_base():
 	text_at("КИСАРАГИ    /    03:17",215,87,14,ac)
 	text_at("РАЗВИТИЕ" if mode==2 else "ИНВЕНТАРЬ",214,129,32,PAPER,true)
 	for j in 17:box(428,61+j*7,1,3,Color(ac,.32))
-	for j in 31:box(837+j*3.6,80,1+(j*13)%3,20 if j%4 else 29,Color(MUTED,.72))
+	for j in 23:box(807+j*5.4,148,1+(j*13)%3,13 if j%4 else 19,Color(MUTED,.63))
 	box(451,132,688,1,LINE)
 	stripe(1126,639,6,ac)
 	if mode==2:
@@ -242,11 +276,19 @@ func sheet_base():
 				draw_line(hub,hub+axis*56,ac if chosen_row==i else LINE,1.,true)
 				area.append(hub+axis*(5.+5.1*ranks[i]))
 				draw_circle(hub+axis*56.,3. if chosen_row==i else 2.,ac if chosen_row==i else MUTED)
+			var step=Vector2.UP.rotated(chosen_row*TAU/6.)
+			if preview_rank>ranks[chosen_row]:
+				var next=hub+step*(5.+5.1*preview_rank)
+				draw_circle(next,5.,ac)
+				draw_circle(next,2.,INK)
 			draw_colored_polygon(area,Color(ac,.31))
 			area.append(area[0])
 			draw_polyline(area,ac,1.7,true)
-		box(647,456,494,4,LINE)
-		box(647,456,494*row_cost,4,JADE if row_cost>=1. else ac)
+		for j in 38:
+			var f=clampf(row_cost*38.-j,0.,1.)
+			var x=647+j*13
+			box(x,455,10,7,LINE)
+			if f>0.:box(x,455,10*f,7,JADE if row_cost>=1. else ac)
 	else:
 		for i in 2:
 			var power=health if i==0 else stamina
