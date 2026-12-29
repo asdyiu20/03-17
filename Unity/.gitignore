@@ -1,0 +1,12 @@
+/Library/
+/Logs/
+/Temp/
+/Builds/
+/UserSettings/
+/obj/
+*.csproj
+*.sln*
+/Assets/StreamingAssets/Kisaragi.bin
+/*.log
+/MemoryCaptures/
+/Assets/StreamingAssets/Kisaragi.tmp

@@ -675,7 +675,7 @@ func layout():
 	guidance.hide()
 	for i in 3:
 		var x=30+i*177
-		var keycap=label(detail_hud,["Q","СКМ","F"][i],x+9,619,11 if i==1 else 18,Ink.INK,28)
+		var keycap=label(detail_hud,["Z","X","C"][i],x+9,619,18,Ink.INK,28)
 		keycap.add_theme_constant_override("shadow_offset_y",0)
 		skill_names.append(label(detail_hud,["Турель","Импульс","Форсаж"][i],x+46,621,16))
 		talents.append(label(detail_hud,"",x+119,621,15,Ink.JADE,43))
@@ -916,7 +916,9 @@ void fragment(){
 	exit_result.pressed.connect(return_menu)
 	menu_caption()
 	if "--test-host" in OS.get_cmdline_user_args() or "--test-guest" in OS.get_cmdline_user_args():pair_test()
-	if "--check" in OS.get_cmdline_user_args():self_test()
+	if "--convert52" in OS.get_cmdline_user_args() and DisplayServer.get_name()=="headless":
+		add_child(load("res://export52.gd").new())
+	elif "--check" in OS.get_cmdline_user_args():self_test()
 	
 	
 
@@ -1262,7 +1264,7 @@ func _input(e):
 		if not guidance.visible:interaction.scan(self,0.,1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 		return
 	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_MIDDLE and e.pressed:
-		if not film.held and not guidance.visible:use_skill()
+		if linked and not film.held and not guidance.visible:calls.mark()
 		return
 	if model.rogue and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and jump_left<=0 and not film.held:
 		blade.tap=true
@@ -1284,10 +1286,11 @@ func _input(e):
 			intercept.cash()
 			return
 		if circuit.answer(e.physical_keycode):return
+		if e.physical_keycode in [KEY_Z,KEY_X,KEY_C] and (film.held or guidance.visible):return
 		if model.rogue and blade.skill(e.physical_keycode):return
 		match e.physical_keycode:
-			KEY_X:calls.press(-1)
-			KEY_Z:calls.mark()
+			KEY_Q:calls.press(-1)
+			KEY_X:use_skill()
 			KEY_R:
 				if model.rogue:field.throw_stars()
 			KEY_T:
@@ -1299,12 +1302,12 @@ func _input(e):
 					begin_jump()
 					energy-=18
 					raised=0
-			KEY_Q:
+			KEY_Z:
 				if turret<=0:
 					if model.mage:raised=.56;gun.kick=.67;hero.rotation.y=PI+yaw
 					if guest:send_action(2);turret=12
 					else:deploy()
-			KEY_F:
+			KEY_C:
 				if surge<=0:
 					surge=18;boost=6.0 if stories.owns(2) else 5.0
 					if guest:send_action(4)
@@ -1958,10 +1961,10 @@ func _process(dt):
 	task.text="Уничтожь Машиниста" if boss else circuit.task()
 	guidance.visible=Input.is_physical_key_pressed(KEY_F1) and not sheet.page and not Input.is_physical_key_pressed(KEY_M) and calls.ttl<=0
 	if guidance.visible:
-		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV   Удар     СКМ   Навык\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
-		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nСКМ    Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"
-	if linked and guidance.visible:controls.text=controls.text.replace("M + Tab    Журнал заданий","Z         Метка напарнику")
-	hint.text="F1  Помощь      M  Карта      C  Фото      L  Развитие      I  Инвентарь      H  Лечение"
+		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV   Удар     Z X C   Навыки\nQ   Стоп-кадр     F   Фото\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
+		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nX    Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"
+	if linked and guidance.visible:controls.text=controls.text.replace("M + Tab    Журнал заданий","СКМ         Метка напарнику")
+	hint.text="F1  Помощь      M  Карта      F  Фото      L  Развитие      I  Инвентарь      H  Лечение"
 	for i in 3:
 		skill_lines[i].color=Ink.JADE if [turret,emp,surge][i]<=0 else Color("754a39")
 	for i in 3:talents[i].text=[timer(turret),timer(emp),(("%.1f с"%boost if model.rogue else ("×2 %d"%ceili(boost) if model.mage else "×2")) if boost>0 else timer(surge))][i]
@@ -2074,13 +2077,11 @@ func self_test():
 		gadgets[0].node.tick(.016)
 	shot(gadgets[0].node,true)
 	assert(dummy.hp<62)
-	var wheel=InputEventMouseButton.new()
-	wheel.button_index=MOUSE_BUTTON_MIDDLE
-	wheel.pressed=true
-	_input(wheel)
+	testkey.physical_keycode=KEY_X
+	_input(testkey)
 	print("TURRET + EMP ",dummy.hp," stun ",dummy.stun)
 	assert(dummy.stun>0)
-	testkey.physical_keycode=KEY_F
+	testkey.physical_keycode=KEY_C
 	_input(testkey)
 	assert(boost>0)
 	gadgets[0].cd=0
@@ -2254,7 +2255,7 @@ func self_test():
 		if tick%120==0:await get_tree().process_frame
 		if hp<maxhp-44 and kits>0:heal()
 		if surge<=0:
-			testkey.physical_keycode=KEY_F
+			testkey.physical_keycode=KEY_C
 			_input(testkey)
 		var engine=enemies[0]
 		# Respond to the telegraphs instead of tanking area hits in the test run.
@@ -2433,7 +2434,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.51\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.52\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

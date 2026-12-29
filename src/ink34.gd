@@ -1,4 +1,5 @@
 extends Control
+const Stock=preload("res://stock52.gd")
 const PAPER=Color("f7efdf")
 const JADE=Color("8ce1ca")
 const ORANGE=Color("ff6846")
@@ -220,14 +221,7 @@ static func panel_at(parent,x,y,w,h,body,accent):
 
 static func backdrop(c):
 	c.draw_rect(Rect2(0,0,1280,720),Color("040b14dc"))
-	for i in 12:
-		var x=i*122.
-		c.draw_line(Vector2(x+130,0),Vector2(x-144,720),Color("80ccd50b"),1.5)
-	for i in 7:
-		c.draw_line(Vector2(0,79+i*94),Vector2(1280,79+i*94),Color("80ccd509"),1.)
-	for corner in [Vector2(42,40),Vector2(1238,680)]:
-		c.draw_line(corner-Vector2(10,0),corner+Vector2(10,0),Color("7e999e"),1.)
-		c.draw_line(corner-Vector2(0,10),corner+Vector2(0,10),Color("7e999e"),1.)
+	Stock.dossier(c)
 
 var relay_wins=0
 var sheet_art

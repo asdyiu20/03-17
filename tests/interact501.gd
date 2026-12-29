@@ -32,6 +32,8 @@ func run():
 		g._process(.05)
 		assert(g.stab==0. and g.emp==0. and not g.tuner.playing)
 		g._input(mouse)
+		assert(g.emp==0.)
+		key(KEY_X)
 		assert(g.emp>0.)
 		await process_frame
 	g.reset()

@@ -97,7 +97,7 @@ func prompts_tick(dt):
 	if ev.prompt.text.begins_with("E "):ev.info.modulate.a=0.
 	if quick!="":intro=0.
 	if reference and not speech:
-		g.hint.text=quick if quick!="" else "F1  Помощь     M  Карта     C  Фото     L  Развитие     I  Инвентарь     H  Лечение"
+		g.hint.text=quick if quick!="" else "F1  Помощь     M  Карта     F  Фото     L  Развитие     I  Инвентарь     H  Лечение"
 	if reference:
 		m.note.modulate.a=0.
 		g.stories.badge.modulate.a=0.
@@ -173,7 +173,8 @@ func _draw():
 		var red=Color("ff785d")
 		var urgent=hp<.36
 		if urgent:red=Color("f34040").lerp(Color("ffb779"),.32+.25*sin(warning_phase))
-		cut(30,28,264,65,Color(GLASS,.93*life),12)
+		Stock.scrap(self,25,26,275,72,Color(1.,1.,1.,life),-.019)
+		Stock.scrap(self,30,27,265,66,Color("172835",life),.004)
 		for j in 6:box(208,33+j*10,1,5,Color(LINE,life))
 		for y in [28,93]:draw_circle(Vector2(208,y),3.2,Color(INK,life))
 		box(30,28,171,2,Color(ac,life))
@@ -244,7 +245,8 @@ func _draw():
 			if g.ammo<=0:caption="R    Перезарядить"
 		var w=251 if g.model.rogue else 197
 		var x=1250-w
-		cut(x,634,w,55,Color(GLASS,.91*ammo_alpha),10)
+		Stock.scrap(self,x-3,631,w+7,62,Color(1.,1.,1.,ammo_alpha),-.014)
+		Stock.scrap(self,x,633,w,56,Color("172835",ammo_alpha),.004)
 		box(x,634,37,2,Color(tint,ammo_alpha))
 		for j in 4:box(x+40,639+j*7,1,4,Color(LINE,ammo_alpha))
 		glyph([6,7,3][g.hud_art.who],x+24,655,Color(tint,ammo_alpha))
@@ -260,13 +262,13 @@ func _draw():
 		var alpha=smoothstep(0.,.36,cd_flash[i]) if ready else 1.
 		if alpha<=0.:continue
 		var x=30+col*99
-		cut(x,643,93,46,Color(GLASS,.91*alpha),7)
+		Stock.scrap(self,x,643,93,46,Color("172835",alpha),-.024)
 		var center=Vector2(x+23,666)
 		var charge=clampf(1.-old_cd[i]/maxf(.01,lengths[i]),0.,1.)
 		var c=Color(JADE if active or ready else ac,alpha)
 		draw_arc(center,14,0,TAU,32,Color(LINE,alpha),2.,true)
 		if charge>.001:draw_arc(center,14,-PI*.5,TAU*charge-PI*.5,32,c,2.4,true)
-		draw_string(typeface(),Vector2(x+11,672),["Q","СКМ","F"][i],HORIZONTAL_ALIGNMENT_CENTER,24,10 if i==1 else 16,c)
+		draw_string(typeface(),Vector2(x+11,672),["Z","X","C"][i],HORIZONTAL_ALIGNMENT_CENTER,24,16,c)
 		text_at(g.talents[i].text,x+44,672,15,Color(JADE if active or ready else PAPER,alpha))
 		col+=1
 	if quick!="" and not g.interaction.active.is_empty():

@@ -1,0 +1,150 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public partial class Night52 {
+    sealed class Site {
+        public int type,id;
+        public Vector3 p;
+        public GameObject obj,ring;
+        public float fuse=-1;
+        public bool done;
+    }
+    readonly List<Site> nodes=new List<Site>();
+    readonly HashSet<int> looted=new HashSet<int>();
+    readonly string[] actions={"Забрать","Снять трубку","Подать питание","Отключить","Поговорить","Войти в депо","Прочитать записку"};
+    bool west,east,read;
+    Site near;
+    float sample;
+    void Populate(){
+        west=east=read=cameraOn=false;courier=0;near=null;
+        for(int i=0;i<5;i++)for(int j=0;j<arc.stops[i].Length;j++){
+            if(i==0&&looted.Contains(j))continue;
+            AddSite(i,j,arc.stops[i][j]);
+        }
+        AddSite(5,0,new Vector3(0,0,60));
+        AddSite(6,0,new Vector3(-1,0,1));
+    }
+    void AddSite(int type,int id,Vector3 p){
+        var s=new Site{type=type,id=id,p=Flat(p)};
+        if(type==4){
+            s.obj=arc.cast[9+id%3].Spawn("Житель");s.obj.transform.position=p;
+        }else{
+            s.obj=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            s.obj.layer=2;
+            Destroy(s.obj.GetComponent<BoxCollider>());
+            var at=type==3?s.p+Vector3.left*2.35f:s.p;
+            var size=new[]{new Vector3(.66f,.36f,.42f),new Vector3(.55f,1.9f,.55f),new Vector3(.68f,1.22f,.31f),new Vector3(.5f,.84f,.32f),Vector3.one,new Vector3(2,.21f,.31f),new Vector3(.55f,.08f,.42f)}[type];
+            s.obj.transform.localScale=size;
+            s.obj.transform.position=at+Vector3.up*(type==5?2.45f:size.y/2+.1f);
+            s.obj.GetComponent<Renderer>().sharedMaterial=Signal(type==1?Red:type==3||type==6?Gold:Jade);
+            if(type==2)s.obj.transform.localScale=new Vector3(1.9f,.24f,1.05f);
+            if(type==3)s.ring=Ring(s.p,1.95f,Red,0);
+        }
+        nodes.Add(s);temporary.Add(s.obj);
+    }
+    void Finish(Site site){
+        site.done=true;site.obj.SetActive(false);if(site.ring)site.ring.SetActive(false);
+        if(near==site)near=null;
+    }
+    bool Reach(Site s){
+        Vector3 p=Flat(s.obj.transform.position);
+        if(Flat(pos-p).magnitude>(s.type==3?1.65f:2.2f))return false;
+        // A switch inside a cabinet can have that cabinet as its last hit.
+        Vector3 goal=p+Vector3.up;
+        return !Physics.Linecast(pos+Vector3.up,goal,out var hit,1)
+               || ((s.type==1||s.type==2||s.type==5)&&hit.collider.bounds.Contains(goal));
+    }
+    void Interact(){
+        if(near==null||near.done||!Reach(near))return;
+        var s=near;
+        switch(s.type){
+            case 0:
+                looted.Add(s.id);Tell(arc.rewards[s.id]);
+                int add=new[]{25,0,0,0,0,15,0,0,20,0,0,0,0,0,20,0,0}[s.id];
+                baseHealth+=add;hp+=add;
+                damage+=s.id==1?8:s.id==7?4:s.id==15?6:0;
+                souls+=new[]{0,0,55,36,36,0,75,0,0,85,90,50,50,70,0,0,95}[s.id];break;
+            case 1:
+                phones|=1<<s.id;
+                Tell(phones==7?"Q   Стоп-кадр готов. Четыре секунды тишины.":"В трубке шумит поезд. Найди остальные будки.");Sound("phone");break;
+            case 2:
+                if(s.id==2&&(flags&8)==0){Tell("Сначала запитай оба узла и одолей Смотрителя.");return;}
+                flags|=1<<s.id;souls+=55;
+                if((flags&3)==3&&!west){west=true;Spawn(4,new Vector3(-66,0,12));Tell("Смотритель вышел на причал.");}
+                else Tell(s.id==2?"Камера 12 открыта. Возвращайся к депо.":"Питание включено. Остался второй узел.");break;
+            case 3:if(s.fuse>=0)return;souls+=35;Tell("Цепь разомкнута   /   +35 душ");break;
+            case 4:
+                if(Closest(s.p,6)!=null){Tell("Сначала отгони тех, кто за мной.");return;}
+                Talk(s);return;
+            case 5:
+                if(kills<6||(flags&4)==0){Tell(Objective());return;}
+                foreach(var m in mobs)Destroy(m.obj);
+                mobs.Clear();foreach(var site in nodes)Finish(site);
+                if(echo)Destroy(echo);if(turret)Destroy(turret);
+                echoLife=0;depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
+            case 6:read=true;Tell("«Если читаешь это, я на причале. Найди два зелёных щитка». Удерживай M.");break;
+        }
+        Sound("click");Finish(s);
+    }
+    string Objective(){
+        if(depot)return "Машинист";
+        if((flags&3)!=3)return "Запитай узлы западного порта   "+((flags&3)==0?"0":"1")+" / 2";
+        if((flags&8)==0)return "Одолей Смотрителя у причала";
+        if((flags&4)==0)return "Открой камеру 12";
+        if(kills<6)return "Зачисти путь к депо   "+kills+" / 6";
+        return "Войди в северное депо";
+    }
+    void Arm(Site s){s.fuse=3.25f;Reinforce(s.p,6.4f,1);Sound("alarm",.16f);}
+    void PlayEcho(){
+        if(echoLife>0){Burst();return;}
+        if(echoWait>0)return;
+        echoLife=4;echoIndex=0;anchor=null;
+        foreach(var s in nodes)if(s.type==3&&!s.done&&Vector3.Distance(pos,s.p)<4.5f&&Clear(pos,s.p)){
+            if(s.fuse<0)Arm(s);anchor=s.p;break;
+        }
+        recording=record.Count>0?record.ToArray():new[]{pos};
+        echo=arc.cast[hero].Spawn("Эхо");echo.transform.position=anchor??recording[0];
+        echo.transform.rotation=rig.rotation;Tint(echo,new Color(.25f,1.6f,1.6f));Sound("fork");
+    }
+    void Burst(){
+        int n=Blast(echo.transform.position,new[]{3.7f,4,5.6f}[tape],new[]{72,28,16}[tape],new[]{.7f,1,3.5f}[tape]);
+        if(tape==1)hp=Min(baseHealth,hp+Min(42,14*n));
+        echoLife=0;echoWait=new[]{17,20,14}[tape]-(wins>=2?3:0)-(n>=2?5:0);
+        if(n>=2)souls+=25;
+        Destroy(echo);Sound("spark");
+    }
+    void UpdateWorld(float dt){
+        if(depot)return;
+        if((sample-=dt)<=0){sample=.05f;record.Add(pos);if(record.Count>60)record.RemoveAt(0);}
+        echoWait=Max(0,echoWait-dt);
+        if(echoLife>0&&(stasis<=0||anchor==null)){
+            echoIndex+=dt*20;echoLife-=dt;
+            echo.transform.position=anchor??recording[Min(recording.Length-1,(int)echoIndex)];
+            Pose(echo,anchor==null?32:0,clock*24,32);
+            if(echoLife<=0)Burst();
+        }
+        if(!east&&Vector3.Distance(pos,new Vector3(76,0,68))<16){east=true;Spawn(5,new Vector3(76,0,68));Tell("Вода пошла вспять. Утопленник рядом.");}
+        if(stasis<=0&&(spawnIn-=dt)<=0){spawnIn=4.8f;Reinforce(pos,13,rng.Next(3));}
+        near=null;float nearest=2.2f;
+        foreach(var s in nodes){
+            if(s.done)continue;
+            if(s.type==4)Pose(s.obj,0,clock*13,24);
+            if(s.type==3){
+                var dist=Flat(pos-s.p).magnitude;
+                if(s.fuse<0&&dist<=1.95f&&pos.y<.36f)Arm(s);
+                if(s.fuse>=0){
+                    if(stasis<=0)s.fuse-=dt;
+                    if(s.fuse<=0){
+                        if(Blast(s.p,1.95f,110,2,true)>0){wins++;souls+=90;Tell(wins==2?"Контактор   /   Откат эха −3 с":"Засада   /   +90 душ");}
+                        if(dist<=1.95f&&pos.y<.36f)Hurt(18);
+                        Finish(s);Sound("spark");
+                    }
+                    continue;
+                }
+            }
+            float d=Flat(pos-s.obj.transform.position).magnitude;
+            if(d<nearest&&Reach(s)){near=s;nearest=d;}
+        }
+    }
+}

@@ -1,0 +1,198 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+public partial class Night52 {
+    sealed class Mob {
+        public GameObject obj;
+        public float hp,max,wind,delay,stun,hurt,dead;
+        public int kind;
+        public Vector3 pos=>obj.transform.position;
+        public bool big=>kind>=3;
+    }
+    readonly List<Mob> mobs=new List<Mob>();
+    static readonly Color Jade=new Color(.53f,.91f,.8f), Red=new Color(1,.34f,.23f), Gold=new Color(.96f,.75f,.39f);
+    readonly Dictionary<Color,Material> signals = new Dictionary<Color,Material>();
+    Material Signal(Color col){
+        if(signals.TryGetValue(col,out var cached))return cached;
+        var m=new Material(arc.paint);m.SetFloat("_Mode",5);m.SetColor("_Tint",col);signals.Add(col,m);return m;
+    }
+    GameObject Trace(Vector3 start,Vector3 end,Color c,float width=.04f,float duration=.14f,float radius=0){
+        var o=new GameObject("Сигнал");
+        var line=o.AddComponent<LineRenderer>();
+        line.sharedMaterial=Signal(c);line.startWidth=line.endWidth=width;line.positionCount=radius>0?36:2;
+        if(radius>0){
+            line.loop=true;
+            for(int j=0;j<36;j++)line.SetPosition(j,start+Vector3.up*.07f+Quaternion.Euler(0,10*j,0)*Vector3.forward*radius);
+        }else{line.SetPosition(0,start);line.SetPosition(1,end);}
+        if(duration>0)Destroy(o,duration);
+        else temporary.Add(o);
+        return o;
+    }
+    GameObject Ring(Vector3 p,float r,Color color,float duration=.35f)=>Trace(p,p,color,.055f,duration,r);
+    Mob Spawn(int kind,Vector3 p){
+        var o=arc.cast[kind+3].Spawn(new[]{"Бродяга","Бегун","Громила","Машинист","Смотритель","Утопленник"}[kind]);
+        temporary.Add(o);o.transform.position=p;
+        o.transform.localScale=Vector3.one*new[]{1,.96f,1.08f,1.48f,1.32f,1.33f}[kind];
+        float lifePoints=new[]{62,46,136,2600,1690,1460}[kind];
+        var m=new Mob{obj=o,kind=kind,hp=lifePoints,max=lifePoints,delay=.65f};
+        mobs.Add(m);return m;
+    }
+    int Cap=>Min(6,3+(Level-1)/2);
+    void Reinforce(Vector3 center,float radius,int type){
+        if(mobs.FindAll(m=>!m.big&&m.hp>0).Count>=Cap)return;
+        for(int i=0;i<20;i++){
+            Vector3 p=Flat(center)+Quaternion.Euler(0,rng.Next(360),0)*Vector3.forward*radius;
+            if(p.x< -84||p.x>88||p.z< -31||p.z>83||p.x>67&&p.z<17)continue;
+            if(Physics.CheckSphere(p+Vector3.up*.8f,.42f,1)||!Clear(center,p))continue;
+            Spawn(type,p);return;
+        }
+    }
+    bool Clear(Vector3 a,Vector3 b)=>!Physics.Linecast(a+Vector3.up,b+Vector3.up,1);
+    Mob Closest(Vector3 at,float range,HashSet<Mob> skip=null){
+        Mob selected=null;
+        foreach(var m in mobs){
+            float d=Vector3.Distance(at,m.pos);
+            if(m.hp<=0||d>=range||skip!=null&&skip.Contains(m)||!Clear(at,m.pos))continue;
+            selected=m;range=d;
+        }
+        return selected;
+    }
+    void Damage(Mob m,float power,float stun=0){
+        if(m==null||m.hp<=0)return;
+        m.hp-=power*(m.big&&m.wind>0?.66f:1);
+        m.hurt=.16f;m.stun=Max(m.stun,m.big?Min(stun,.45f):stun);
+        if(m.stun>0)m.wind=0;
+        if(m.hp>0)return;
+        kills++;souls+=new[]{18,21,30,500,260,225}[m.kind];
+        Sound("fall",.26f);m.dead=1.6f;
+        if(m.kind==4){flags|=8;Tell("Смотритель повержен. Открой камеру 12 на западе.");}
+        if(m.kind==5){damage+=8;Tell("Медный звон   /   +8 урона");}
+        if(m.kind==3)won=true;
+    }
+    int Blast(Vector3 p,float radius,float power,float stun,bool ordinary=false){
+        int count=0;Ring(p,radius,ordinary?Red:Jade);
+        foreach(var m in mobs)if(m.hp>0&&(!ordinary||!m.big)&&Vector3.Distance(p,m.pos)<radius&&Clear(p,m.pos)){
+            Damage(m,power,stun);count++;
+        }
+        return count;
+    }
+    void Hurt(float amount,Mob source=null){
+        if(safe>0)return;
+        if(blocked&&source!=null&&energy>=12){
+            if(guard<.18f){Damage(source,Power*2,.95f);safe=.45f;Sound("seal");Tell("Парирование");return;}
+            amount*=.24f;energy-=12;
+        }
+        hp=Max(0,hp-amount*Max(.45f,1-.045f*ranks[5]));safe=.43f;Sound("pain");
+    }
+    void Skill(int i){
+        if(cd[i]>0)return;
+        float tech=1+.12f*ranks[4];
+        if(i==2){
+            boost=5;cd[2]=18;
+            if(hero==1){hp=Min(baseHealth,hp+30);ammo=MaxAmmo;reload=0;}
+        }else if(i==1){
+            cd[1]=8;
+            if(hero==2){safe=.85f;energy=Min(MaxEnergy,energy+30);Ring(pos,1.5f,Jade);}
+            else{
+                Blast(pos,6,Power*tech*(hero==0?1.6f:.94f),hero==0?1.2f:3.8f);
+                if(hero==0&&turret)Blast(turret.transform.position,6,Power*tech*1.6f,1.2f);
+            }
+        }else if(hero==0){
+            var p=Flat(pos)+rig.forward*1.4f+rig.right*.75f;
+            if(!Clear(pos,p))p=Flat(pos);
+            if(turret)Destroy(turret);
+            turret=Prop(0);turret.transform.position=p;life=9;gunClock=0;cd[0]=12;
+        }else if(hero==1){
+            var skip=new HashSet<Mob>();var from=pos;
+            for(int j=0;j<4;j++){
+                var m=Closest(from,j==0?14:7,skip);if(m==null)break;
+                Trace(from+Vector3.up,m.pos+Vector3.up,Jade,.1f,.32f);skip.Add(m);from=m.pos;
+                Damage(m,Power*tech*2.15f*Pow(.8f,j));
+            }
+            if(skip.Count==0){Tell("Нет цели в пределах 14 м");return;}
+            cd[0]=12;
+        }else{
+            if(energy<21)return;
+            energy-=21;slash=fire=.43f;combo=2;cd[0]=6;
+            Blast(pos,3.3f,Power*tech*2.8f,.6f);
+        }
+        Sound(i==0?"fork":"spark");Tell(Moves[hero,i]);
+    }
+    void Shoot(){
+        if(hero!=2&&ammo<=0){Reload();return;}
+        bool beam=hero==1,wide=shortGun&&hero!=2;
+        fire=(hero==2?.58f:wide?.56f:beam?.08f:.27f)*(boost>0?.62f:1);raise=.46f;
+        if(hero!=2)ammo=Max(0,ammo-(beam?wide?12:3:1));
+        var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
+        float distance=wide?11:32;
+        if(Physics.Raycast(ray,out var wall,distance,1))distance=wall.distance;
+        Vector3 end=ray.GetPoint(distance);
+        Mob best=null;
+        foreach(var m in mobs){
+            if(m.hp<=0)continue;
+            var center=m.pos+Vector3.up*(m.big?1.28f:.93f);
+            float t=Vector3.Dot(center-ray.origin,ray.direction);
+            if(t<=0||t>distance||!Clear(pos,m.pos))continue;
+            var delta=center-ray.GetPoint(t);delta.y*=.56f;
+            if(delta.magnitude>(wide?.65f+.2f*t:m.big?.88f:.55f))continue;
+            if(wide)Damage(m,Power*(beam?1.3f:2.6f));
+            else{best=m;distance=t;end=center;}
+        }
+        if(best!=null)Damage(best,Power*(beam?.34f:hero==2?1.35f:1));
+        var origin=pos+Vector3.up*1.3f+rig.right*.3f;
+        Trace(origin,beam?end:Vector3.Lerp(origin,end,.19f),beam?Jade:Gold,beam?.055f:.018f,beam?.095f:.05f);
+        Sound(beam?"spark":hero==2?"fork":wide?"blast":"gun",beam?.08f:.38f);
+    }
+    void Cut(float reach,float power){
+        if(energy<9)return;
+        combo=(combo+1)%3;energy-=9;slash=.43f;fire=boost>0?.27f:.46f;
+        foreach(var m in mobs)if((m.pos-pos).magnitude<reach&&Vector3.Dot(rig.forward,(m.pos-pos).normalized)>-.14f&&Clear(pos,m.pos))Damage(m,power,.19f);
+        Sound("bash",.3f);
+    }
+    void Combat(float dt){
+        if(turret){
+            if((life-=dt)<=0)Destroy(turret);
+            else if((gunClock-=dt)<=0){
+                var p=turret.transform.position;var m=Closest(p,15);
+                if(m!=null){
+                    turret.transform.forward=Flat(m.pos-p).normalized;
+                    Trace(p+Vector3.up,m.pos+Vector3.up,Gold,.022f,.06f);
+                    Damage(m,Power*.61f*(1+.12f*ranks[4]));Sound("sentry",.24f);gunClock=boost>0?.13f:.25f;
+                }
+            }
+        }
+        for(int i=mobs.Count-1;i>=0;i--){
+            var m=mobs[i];
+            if(m.hp<=0){
+                Pose(m.obj,120,Min(22.9f,(1.6f-m.dead)*21),24);
+                if((m.dead-=dt)<=0){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);}continue;
+            }
+            m.hurt-=dt;
+            Tint(m.obj,m.hurt>0?Red:stasis>0||m.stun>0?Jade:Color.white);
+            if(stasis>0||(m.stun-=dt)>0)continue;
+            var target=echo&&echoLife>0&&!m.big&&(echo.transform.position-m.pos).magnitude<14&&Clear(m.pos,echo.transform.position)?echo.transform.position:pos;
+            var delta=Flat(target-m.pos);var d=delta.magnitude;
+            if(m.big&&d>21)continue;
+            if(!m.big&&d>32){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);continue;}
+            if(d>.15f)m.obj.transform.forward=delta.normalized;
+            float radius=m.big?(m.hp<m.max*.5f?3.9f:3.2f):1.55f;
+            bool walking=false;
+            m.delay-=dt;
+            if(m.wind>0){
+                m.wind-=dt;
+                if(m.wind<=0){
+                    if(Flat(pos-m.pos).magnitude<radius&&pos.y<.56f&&Clear(pos,m.pos))Hurt(m.big?34:12,m);
+                    m.delay=m.big?.75f:1.13f;
+                }
+            }else if(d<radius*.85f&&m.delay<=0&&target==pos){
+                m.wind=m.big?.91f:.46f;Ring(m.pos,radius,Red,m.wind);
+            }else if(d>.94f){
+                var dir=delta.normalized;float speed=m.big?2.95f:m.kind==1?4.15f:m.kind==2?1.46f:2.15f;
+                if(Physics.SphereCast(m.pos+Vector3.up,.22f,dir,out var obstacle,.23f,1))dir=Vector3.ProjectOnPlane(dir,obstacle.normal).normalized;
+                m.obj.transform.position+=Flat(dir)*speed*dt;walking=true;
+            }
+            Pose(m.obj,m.hurt>0?72:m.wind>0?48:walking?24:0,m.hurt>0?( .16f-m.hurt)*96:m.wind>0?22*(1-m.wind/(m.big?.91f:.46f)):clock*(walking?28:10),24);
+        }
+    }
+}

@@ -33,8 +33,8 @@ func entry(g,i):
 		1:
 			var c=g.calls
 			if c.flags==7:
-				if c.callback_ready():return ["X   Стоп-кадр. У перехода снова звонит телефон.",null,true]
-				return ["Заряды потрачены." if c.spent else "X   Стоп-кадр на 4 с. Зарядов %d."%(2 if c.extra else 1),null,true]
+				if c.callback_ready():return ["Q   Стоп-кадр. У перехода снова звонит телефон.",null,true]
+				return ["Заряды потрачены." if c.spent else "Q   Стоп-кадр на 4 с. Зарядов %d."%(2 if c.extra else 1),null,true]
 			var left=[]
 			for k in 3:
 				if c.ready_at(k):left.append(c.PLACES[k])
@@ -72,7 +72,7 @@ func entry(g,i):
 				if g.film.album[k]==null:left.append(g.film.SPOTS[k])
 			if left.is_empty():return ["Альбом собран. Бег расходует на 25% меньше сил.",null,true]
 			var p=nearest(g,left)
-			return ["C   /   Сними объект «%s». Кадры %d из 3."%[g.film.SUBJECTS[g.film.SPOTS.find(p)],g.film.total],p,false]
+			return ["F   /   Сними объект «%s». Кадры %d из 3."%[g.film.SUBJECTS[g.film.SPOTS.find(p)],g.film.total],p,false]
 		7:
 			var c=g.courier
 			var left=[]

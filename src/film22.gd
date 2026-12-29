@@ -35,7 +35,7 @@ func detect():
 	return -1
 func tick(dt):
 	var active=not g.start and not g.paused and not g.boss and g.hp>0 and not g.won and not g.sheet.page and not Input.is_physical_key_pressed(KEY_M) and not g.mixer.visible
-	var down=Input.is_physical_key_pressed(KEY_C) and active
+	var down=Input.is_physical_key_pressed(KEY_F) and active
 	if held and not down and active and selected>=0:capture(selected)
 	held=down
 	flash=maxf(0.,flash-dt)
@@ -82,7 +82,7 @@ func _draw():
 	var help="М   /   Ищи точки съёмки на карте"
 	for i in 3:
 		if inside(i):help="Наведи центр кадра на объект    /    "+SUBJECTS[i]
-	if selected>=0:help="Отпусти C    /    "+SUBJECTS[selected]
+	if selected>=0:help="Отпусти F    /    "+SUBJECTS[selected]
 	text_at(Vector2(326,566),help,tint,19)
 	for i in 3:
 		var box=Rect2(326+i*214,581,200,112)

@@ -219,9 +219,9 @@ func shadow_step():
 
 func skill(code):
 	match code:
-		KEY_Q:
+		KEY_Z:
 			if g.turret<=0 and strike(0,true):g.turret=6.
-		KEY_F:
+		KEY_C:
 			if g.surge<=0:
 				g.surge=18.
 				g.boost=6. if g.stories.owns(2) else 5.

@@ -1,0 +1,156 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// Asset conversion is offline. The player reads only native mesh/texture data.
+public sealed class Archive52 : IDisposable {
+    readonly BinaryReader r;
+    public readonly Material paint;
+    public readonly Vector3[][] stops=new Vector3[5][];
+    public readonly string[] rewards;
+    public readonly Model[] cast=new Model[12];
+    public readonly GameObject[] props=new GameObject[4];
+    public readonly Dictionary<string,AudioClip> audio=new Dictionary<string,AudioClip>();
+    public readonly Texture2D paper;
+    public readonly Font font;
+    public readonly GameObject city;
+    public class Model {
+        public Mesh mesh;
+        public Material mat;
+        public Vector3[] hand;
+        public GameObject Spawn(string name) {
+            var o=new GameObject(name);
+            o.AddComponent<MeshFilter>().sharedMesh=mesh;
+            o.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            return o;
+        }
+    }
+    int Int()=>r.ReadInt32();
+    Vector3 Raw()=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+    Vector3 Point(){var v=Raw();v.z=-v.z;return v;}
+    byte[] Blob()=>r.ReadBytes(Int());
+    string Str()=>Encoding.UTF8.GetString(Blob());
+    Color32 Ink(){uint b=r.ReadUInt32();return new Color32((byte)(b>>24),(byte)(b>>16),(byte)(b>>8),(byte)b);}
+    int[] Indices(){
+        int n=Int();var a=new int[n];
+        Buffer.BlockCopy(r.ReadBytes(n*4),0,a,0,n*4);return a;
+    }
+    Texture2D Png(){
+        var t=new Texture2D(2,2,TextureFormat.RGBA32,false);
+        if(!t.LoadImage(Blob()))throw new InvalidDataException("Invalid atlas");
+        t.wrapMode=TextureWrapMode.Clamp;t.filterMode=FilterMode.Bilinear;return t;
+    }
+    public Archive52(){
+        r=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Kisaragi.bin")));
+        using(r){
+            if(Int()!=31752)throw new InvalidDataException("Wrong district version");
+            paint=new Material(Resources.Load<Shader>("Night"));
+            font=Font.CreateDynamicFontFromOSFont(new[]{"Yu Gothic","Meiryo","Arial"},48);
+            city=Group("Кисараги",true);
+            for(int j=0;j<4;j++){props[j]=Group(new[]{"Турель","Пистолет","Обрез","Катана"}[j],false);props[j].SetActive(false);}
+            var walls=new GameObject("Коллизии");
+            walls.transform.SetParent(city.transform,false);
+            int nw=Int();
+            for(int j=0;j<nw;j++){
+                var part=new GameObject("Стена "+j);part.transform.SetParent(walls.transform,false);
+                var b=part.AddComponent<BoxCollider>();b.center=Point();b.size=Raw();
+            }
+            for(int k=0;k<5;k++){
+                stops[k]=new Vector3[Int()];
+                for(int j=0;j<stops[k].Length;j++)stops[k][j]=Point();
+            }
+            rewards=new string[stops[0].Length];
+            for(int j=0;j<rewards.Length;j++)rewards[j]=Str();
+            for(int j=0;j<cast.Length;j++)cast[j]=ReadModel(j);
+            int ns=Int();
+            for(int i=0;i<ns;i++){
+                string name=Str();byte[] raw=Blob();
+                var pcm=new float[raw.Length/2];
+                for(int j=0;j<pcm.Length;j++)pcm[j]=BitConverter.ToInt16(raw,j*2)/32768f;
+                var clip=AudioClip.Create(name,pcm.Length,1,24000,false);
+                clip.SetData(pcm,0);audio[name]=clip;
+            }
+            paper=Png();
+            if(Int()!=52317||r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("Truncated district");
+            Debug.Log("KISARAGI / 12 animated actors, "+nw+" walls, "+ns+" audio clips, "+rewards.Length+" caches");
+        }
+    }
+    public void Dispose()=>r.Dispose();
+    class Batch {
+        public List<Vector3> pos=new List<Vector3>();
+        public List<Color32> col=new List<Color32>();
+        public List<int> idx=new List<int>();
+    }
+    GameObject Group(string name,bool world){
+        var parent=new GameObject(name);
+        int n=Int();var shapes=new Batch[n];
+        for(int i=0;i<n;i++){
+            var shape=shapes[i]=new Batch();int nv=Int();
+            for(int j=0;j<nv;j++){shape.pos.Add(Raw());shape.col.Add(Ink());}
+            shape.idx.AddRange(Indices());
+            if(shape.idx.Count==0)for(int j=0;j<nv;j++)shape.idx.Add(j);
+        }
+        var batches=new Dictionary<Vector2Int,Batch>();
+        int count=Int();
+        for(int i=0;i<count;i++){
+            var s=shapes[Int()];
+            var x=world?Point():Raw();var y=world?Point():Raw();var z=world?Point():Raw();
+            var origin=world?Point():Raw();
+            Color tint=Ink();
+            var key=world?new Vector2Int(Mathf.FloorToInt(origin.x/14),Mathf.FloorToInt(origin.z/14)):Vector2Int.zero;
+            if(!batches.TryGetValue(key,out var b))batches.Add(key,b=new Batch());
+            int start=b.pos.Count;
+            for(int j=0;j<s.pos.Count;j++){
+                var p=s.pos[j];b.pos.Add(origin+p.x*x+p.y*y+p.z*z);b.col.Add((Color)s.col[j]*tint);
+            }
+            foreach(var k in s.idx)b.idx.Add(k+start);
+        }
+        foreach(var pair in batches){
+            var b=pair.Value;
+            var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
+            mesh.SetVertices(b.pos);mesh.SetColors(b.col);mesh.SetTriangles(b.idx,0);
+            mesh.UploadMeshData(true);
+            var obj=new GameObject(name+" "+pair.Key);
+            obj.transform.SetParent(parent.transform,false);
+            obj.AddComponent<MeshFilter>().sharedMesh=mesh;
+            obj.AddComponent<MeshRenderer>().sharedMaterial=paint;
+        }
+        int labels=Int();
+        for(int i=0;i<labels;i++){
+            string label=Str();var at=Point();var dir=Point();var col=Ink();float h=r.ReadSingle();
+            var obj=new GameObject(label);
+            obj.transform.SetParent(parent.transform,false);
+            obj.transform.position=at;obj.transform.forward=-dir;
+            var sign=obj.AddComponent<TextMesh>();
+            sign.font=font;sign.fontSize=48;sign.characterSize=h*10/48;
+            sign.anchor=TextAnchor.MiddleCenter;sign.alignment=TextAlignment.Center;
+            sign.color=col;sign.text=label;
+            obj.GetComponent<MeshRenderer>().sharedMaterial=font.material;
+        }
+        return parent;
+    }
+    Model ReadModel(int index){
+        var a=new Model();int n=Int();
+        var ids=new Vector2[n];var uv=new Vector2[n];var col=new Color32[n];
+        for(int i=0;i<n;i++){
+            ids[i]=new Vector2(Int(),0);col[i]=Ink();uv[i]=new Vector2(r.ReadSingle(),r.ReadSingle());
+        }
+        a.mesh=new Mesh{vertices=new Vector3[n],colors32=col,uv=uv,uv2=ids,triangles=Indices(),bounds=new Bounds(Vector3.up,Vector3.one*5)};
+        int w=Int(),h=Int();
+        byte[] raw=Blob(),rgba=new byte[8*w*h];
+        if(raw.Length!=6*w*h)throw new InvalidDataException("Bad pose track");
+        for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);
+        var poses=new Texture2D(w,h,TextureFormat.RGBAHalf,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
+        poses.LoadRawTextureData(rgba);poses.Apply(false,true);
+        a.mat=new Material(paint);
+        a.mat.SetTexture("_Frames",poses);a.mat.SetFloat("_Mode",Mathf.Min(index+1,4));
+        if(index<3){
+            a.mat.SetTexture("_Atlas",Png());a.mat.SetTexture("_Face",Png());
+            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Raw();
+        }
+        return a;
+    }
+}

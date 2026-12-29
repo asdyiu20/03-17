@@ -164,7 +164,7 @@ func bell(g):
     if e.state in ["aim","attack","recover","broken"]:
      tip = g.trials.label_for(e)
     elif g.calls.flags==7 and not g.calls.spent:
-     tip = "X   Останови время. Атакуй, пока Утопленник неподвижен."
+     tip = "Q   Останови время. Атакуй, пока Утопленник неподвижен."
     return task("drowned","Утопленник",at,"Утопленник охраняет Медный звон. Выходи из бирюзовых зон.",tip,"Победи Утопленника")
    break
  return task("bell","Утопленник",at,"На северо-востоке слышен колокол. Его охраняет Утопленник.",
@@ -286,7 +286,7 @@ func battle(g):
   return ["Ранение. Отойди за укрытие и перевяжись.","H   Использовать аптечку     Осталось %d"%g.kits]
  if current.id=="guard" and g.hero.position.distance_to(current.point)<17:
   if g.circuit.stripe.visible: return ["Смотритель идёт на таран.","Сойди с полосы. Атакуй после его рывка."]
-  if g.calls.flags==7 and not g.calls.spent: return [current.hint,"X   Остановить время на четыре секунды"]
+  if g.calls.flags==7 and not g.calls.spent: return [current.hint,"Q   Остановить время на четыре секунды"]
   return [current.story,current.hint]
  if g.kills!=0 or current.id in ["guard","drowned"]: return []
  for e in g.enemies:
@@ -332,7 +332,7 @@ func tick(g,dt):
   hint = "Удерживай M, чтобы увидеть путь к кофейне.   Shift   Бег"
  if current.id=="power0" or current.id=="power1":
   if g.calls.flags==7 and not g.calls.spent and (g.circuit.flags&3)==0:
-   hint = "E   Запитать узел     X   Стоп-кадр за три звонка. Прибереги его для боя."
+   hint = "E   Запитать узел     Q   Стоп-кадр за три звонка. Прибереги его для боя."
  present(current.story,hint,dt)
 
 func present(text,tip,dt):

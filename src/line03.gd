@@ -215,7 +215,7 @@ func apply_call(round_id,n):
 	if flags==7:
 		g.souls+=100
 		header.text="ЛИНИЯ 03   /   +100 ДУШ"
-		g.notify("X    /    Остановить врагов на 4 с")
+		g.notify("Q    /    Остановить врагов на 4 с")
 		if callback_ready():story.text+="\nСнова звонит телефон у перехода."
 	ring=1.2
 
@@ -255,7 +255,7 @@ func tick(dt):
 		card.queue_redraw()
 	var line="Линия 03    /    Звонок у перехода    •    E"
 	if flags>0:line="Линия 03    /    "+("Рынок + больница" if flags==1 else ("Больница" if flags==3 else "Рынок"))+"    •    M"
-	if flags==7:line="X    /    Стоп-кадр    •    1 заряд на двоих" if g.linked else ("X    /    Стоп-кадр    •    2 заряда" if extra else "X    /    Стоп-кадр    •    1 заряд")
+	if flags==7:line="Q    /    Стоп-кадр    •    1 заряд на двоих" if g.linked else ("Q    /    Стоп-кадр    •    2 заряда" if extra else "Q    /    Стоп-кадр    •    1 заряд")
 	if spent or (g.boss and flags!=7):line=""
 	if freeze>0:line="СТОП-КАДР     %.1f с"%freeze
 	status.text=line
