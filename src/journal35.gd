@@ -22,14 +22,14 @@ func entry(g,i):
 			var left=[]
 			for k in 2:
 				if not (q.flags&(1<<k)):left.append(q.STOPS[k])
-			if left.size()>0:return ["Подай питание на узлы 01 и 02 в порту. Нажми B у щитка.",nearest(g,left),false]
+			if left.size()>0:return ["Подай питание на узлы 01 и 02 в порту. Нажми E у щитка.",nearest(g,left),false]
 			if (q.flags&4)==0:
 				var p=q.CENTER
 				for e in g.enemies:
 					if e.elite:p=e.node.position
 				return ["Победи Смотрителя на площади западного порта.",p,false]
 			if g.kills<6:return ["Зачисти путь к станции. Побеждено %d из 6 врагов."%g.kills,null,false]
-			return ["Войди в депо на севере по G. Вернуться уже не получится.",g.GATE,false]
+			return ["Войди в депо на севере по E. Вернуться уже не получится.",g.GATE,false]
 		1:
 			var c=g.calls
 			if c.flags==7:return ["Стоп-кадр использован." if c.spent else "X   Останови врагов на четыре секунды. Один заряд.",null,true]
@@ -37,27 +37,27 @@ func entry(g,i):
 			for k in 3:
 				if c.ready_at(k):left.append(c.PLACES[k])
 			var p=nearest(g,left)
-			return ["B   /   Ответь на звонок. "+c.NAMES[c.PLACES.find(p)]+".",p,false]
+			return ["E   /   Ответь на звонок. "+c.NAMES[c.PLACES.find(p)]+".",p,false]
 		2:
 			var m=g.paper
 			if m.farewell:return ["Золотой журавль у перехода. Получено +8 выносливости.",null,true]
-			if m.has(3):return ["Привяжи золотого журавля у светофора по J.",m.CROSSING,false]
+			if m.has(3):return ["Привяжи золотого журавля у светофора по E.",m.CROSSING,false]
 			var left=[]
 			for k in 4:
 				if m.available(k):left.append(m.P[k])
 			var p=nearest(g,left)
-			return [["J   /   Прочти письмо в чемодане у перехода.","Забери красного журавля в кофейне.","Найди синего журавля в бюро станции.","Верни журавлей к табличкам у южного храма."][m.P.find(p)],p,false]
+			return [["E   /   Прочти письмо в чемодане у перехода.","Забери красного журавля в кофейне.","Найди синего журавля в бюро станции.","Верни журавлей к табличкам у южного храма."][m.P.find(p)],p,false]
 		3:
 			var c=g.courier
 			if c.step>=4:return [c.HINT[4],null,true]
-			return ["J   /   "+c.HINT[c.step],c.people[c.ROUTE[c.step]].position,false]
+			return ["E   /   "+c.HINT[c.step],c.people[c.ROUTE[c.step]].position,false]
 		4:
 			var m=g.paper
 			var left=[]
 			for k in 3:
 				if not (m.locks&(1<<k)):left.append(m.RELAYS[k])
 			if left.is_empty():return ["Три реле замкнуты. Пробой защиты боссов +20%.",null,true]
-			return ["Нажми J в зелёной зоне реле. Замкнуто %d из 3."%m.locks_count(),nearest(g,left),false]
+			return ["Нажми E в зелёной зоне реле. Замкнуто %d из 3."%m.locks_count(),nearest(g,left),false]
 		5:
 			if g.trials.drowned:return ["Утопленник повержен. Урон в депо +17%.",null,true]
 			var p=g.EAST.CENTER
@@ -78,7 +78,7 @@ func entry(g,i):
 				if c.pending[k]:left.append(c.people[k].position)
 			var n=c.paid.count(true)
 			if n==3:return ["Все трое в безопасности.",null,true]
-			return [("Отгони врагов и помоги по J." if left else "Ищи красный плюс на карте.")+" Спасено %d из 3."%n,nearest(g,left),false]
+			return [("Отгони врагов и помоги по E." if left else "Ищи красный плюс на карте.")+" Спасено %d из 3."%n,nearest(g,left),false]
 	return ["",null,true]
 
 func select(g,i):

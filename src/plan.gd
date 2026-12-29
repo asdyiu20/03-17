@@ -72,9 +72,6 @@ func _input(e):
    get_viewport().set_input_as_handled()
    guide.book.open()
    return
-  if e.physical_keycode==KEY_J and not scene.guidance.visible and guide.book.interact():
-   get_viewport().set_input_as_handled()
-   return
   if e.physical_keycode == KEY_F4: mini_on = not mini_on
   if not scene.guidance.visible: guide.key(e.physical_keycode)
 
@@ -203,7 +200,7 @@ func find_speaker():
 func draw_hud():
  if guide.running and not guide.book.discovered and not guide.contact.active and not guide.skills.panel and not scene.quiet.focus and guide.current.get("id","")=="letter" and scene.courier.step==0 and not guide.manual and not scene.courier.card.visible and scene.quiet.quick=="":
   overlay.draw_rect(Rect2(308,590,664,35),Color("08131dd9"))
-  write(overlay,318,613,"На карте «?» отмечает жителей с поручениями.   J   Поговорить",16,GOLD,644,HORIZONTAL_ALIGNMENT_CENTER)
+  write(overlay,318,613,"На карте «?» отмечает жителей с поручениями.   E   Поговорить",16,GOLD,644,HORIZONTAL_ALIGNMENT_CENTER)
  elif not guide.running and not scene.quiet.focus and scene.quiet.intro>0. and scene.turret<=0. and scene.surge<=0. and scene.emp<=0.:
   write(overlay,30,693,"U   Мои задания",15,GOLD,170)
  doorway()
@@ -284,7 +281,7 @@ func _draw():
   txt(1082,178,"Ур. %d     Души  %d"%[scene.lv,scene.souls],15,TEAL)
  else:
   txt(1082,129,["Западный порт","Площадь порта","Путь к станции","Станция 03"][phase],17)
-  txt(1082,151,["B   Включи оба узла","Убей Смотрителя","Победи 6 врагов","G   Войди в депо"][phase],15,MUTED)
+  txt(1082,151,["E   Включи оба узла","Убей Смотрителя","Победи 6 врагов","E   Войди в депо"][phase],15,MUTED)
   txt(1082,178,"Узлы   %d/2     Враги   %d/6" % [nodes,mini(scene.kills,6)],15,TEAL)
  draw_rect(Rect2(1082,196,166,1),RULE)
  txt(1082,223,"СИГНАЛЫ     %d / 3"%scene.radio.signals,16,GOLD)

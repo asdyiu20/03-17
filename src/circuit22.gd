@@ -220,7 +220,7 @@ func tick(dt):
 	card.visible=clock>0 and not g.paused and not g.map_view.visible and not g.sheet.page and g.hp>0
 	prompt.text=""
 	if i>=0 and not g.paused and not g.map_view.visible and g.hp>0:
-		prompt.text="B    /    "+(("Осмотреть камеру" if not claim else "Проверить камеру") if i==2 else ("Прочесть журнал" if flags&(1<<i) else "Подать питание"))
+		prompt.text="E    /    "+(("Осмотреть камеру" if not claim else "Проверить камеру") if i==2 else ("Прочесть журнал" if flags&(1<<i) else "Подать питание"))
 	for j in 3:
 		var active=claim if j==2 else flags&(1<<j)!=0
 		var color=TEAL if active else GOLD

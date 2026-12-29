@@ -85,6 +85,6 @@ func tick(dt,kills,dist):
 	shutter.visible=lifted<1.
 func objective(hero,yaw,guest):
 	var delta=(Vector3(0,0,-60)-hero).rotated(Vector3.UP,-yaw)
-	if delta.length()<3.4:return "Вход в депо   /   Ждём хоста" if guest else "G    /    Войти в депо"
+	if delta.length()<3.4:return "Вход в депо   /   Ждём хоста" if guest else "E    /    Войти в депо"
 	var arrow=["↑","↗","→","↘","↓","↙","←","↖"][posmod(roundi(atan2(delta.x,-delta.z)*4./PI),8)]
 	return "Станция открыта     %s   %d м"%[arrow,roundi(delta.length())]

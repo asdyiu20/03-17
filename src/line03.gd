@@ -200,9 +200,9 @@ func tick(dt):
 	meter.visible=freeze>0.
 	meter.size.x=340.*freeze/4.
 	var nearby=nearest(g.hero.position)
-	prompt.text="B    /    Снять трубку" if nearby>=0 and not g.paused and g.hp>0 else ""
+	prompt.text="E    /    Снять трубку" if nearby>=0 and not g.paused and g.hp>0 else ""
 	card.visible=ttl>0 and not g.paused and not g.won and not g.map_view.visible
-	var line="Линия 03    /    Звонок у перехода    •    B"
+	var line="Линия 03    /    Звонок у перехода    •    E"
 	if flags>0:line="Линия 03    /    "+("Рынок + больница" if flags==1 else ("Больница" if flags==3 else "Рынок"))+"    •    M"
 	if flags==7:line="X    /    Стоп-кадр    •    1 заряд на двоих" if g.linked else "X    /    Стоп-кадр    •    1 заряд"
 	if spent or (g.boss and flags!=7):line=""

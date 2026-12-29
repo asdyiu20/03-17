@@ -70,7 +70,7 @@ func throw_stars():
 
 func tick(dt):
 	var index=near_box()
-	if index>=0 and last!=index:g.notify("J   /   Вскрыть портовый резерв")
+	if index>=0 and last!=index:g.notify("E   /   Вскрыть портовый резерв")
 	last=index
 	delay=maxf(0.,delay-dt)
 	for i in range(stars.size()-1,-1,-1):

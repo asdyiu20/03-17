@@ -176,7 +176,7 @@ func _draw():
 	for j in 3:
 		var x=99+j*156
 		box(x,449,25,24,Color(ac,.16))
-		text_at(["Q","E","F"][j],x+7,467,16,ac)
+		text_at(["Q","СКМ","F"][j],x+(2 if j==1 else 7),467,10 if j==1 else 16,ac)
 		text_at(MOVES[who][j],x+33,467,16)
 	var hover=Rect2(80,540,257,56).has_point(mouse)
 	var hunt=Rect2(349,540,247,56).has_point(mouse)
@@ -196,4 +196,4 @@ func _draw():
 		glyph([6,7,3][who],749,657,ac)
 		text_at("ЛКМ   Вращать      Колесо   Зум      ПКМ   Сброс",776,663,15,PAPER)
 		box(725,676,474*clampf(zoom,0.,1.),2,ac)
-	text_at("0.50",1204,666,14,MUTED)
+	text_at("0.50.1",1204,666,14,MUTED)

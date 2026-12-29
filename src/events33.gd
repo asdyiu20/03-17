@@ -277,7 +277,7 @@ func tick(dt):
 					fraction=item.left/15.
 					text="Ворота %d/5   •   %.1f с   •   %d душ"%[item.index+1,item.left,110 if item.left>=4. else 80]
 					d=0.
-				else:text="J   Старт    /    5 ворот за 15 с" if nearby else "К старту   •   до 110 душ"
+				else:text="E   Старт    /    5 ворот за 15 с" if nearby else "К старту   •   до 110 душ"
 			0:
 				if item.started:
 					var contact=d<4. and g.city.clear(g.hero.position,p)
@@ -285,11 +285,11 @@ func tick(dt):
 					fraction=item.value/6.
 					text="Держись у рации   •   %d%%"%int(fraction*100) if contact else "Вернись к рации   /   радиус 4 м"
 					if item.value>=6.:finish(item,70,0)
-				elif nearby:text="J    Передать координаты"
+				elif nearby:text="E    Передать координаты"
 			1:
 				item.left-=dt
 				fraction=item.left/35.
-				text=("J    Забрать аптечку" if nearby else "Забери лекарства")+"   •   %d с"%ceili(item.left)
+				text=("E    Забрать аптечку" if nearby else "Забери лекарства")+"   •   %d с"%ceili(item.left)
 				if item.left<=0.:
 					item.failed=true
 					item.done=true
@@ -308,13 +308,13 @@ func tick(dt):
 				a.tick(dt*1.35,0.,false,moving)
 				if not moving:a.mat.set_shader_parameter("pose",Vector4(0.,6.,6.4,.95))
 				item.pin.position=a.position+Vector3.UP*1.73
-				text="Отгони нападающих" if threat else ("J    Помочь уйти с улицы" if nearby else "Подойди к раненому")
+				text="Отгони нападающих" if threat else ("E    Помочь уйти с улицы" if nearby else "Подойди к раненому")
 			3:
 				if item.started:
 					item.value+=dt
 					fraction=minf(1.,item.value/3.)
-					text="Защити генератор" if danger(p) else ("Прогрев генератора" if fraction<1. else ("J    Запустить   /   +35 ОЗ" if nearby else "Вернись к генератору"))
-				elif nearby:text="J    Снять блокировку   •   шум"
+					text="Защити генератор" if danger(p) else ("Прогрев генератора" if fraction<1. else ("E    Запустить   /   +35 ОЗ" if nearby else "Вернись к генератору"))
+				elif nearby:text="E    Снять блокировку   •   шум"
 		item.pin.modulate=GOLD.lerp(GREEN,.5+.5*sin(clock*4.))
 		if d>=closest or item.done:continue
 		closest=d

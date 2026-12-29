@@ -70,7 +70,7 @@ func available():
 func nearby():
 	if not available():return -1
 	for i in SITES.size():
-		if spent[i] or g.hero.position.distance_squared_to(SITES[i])>18.:continue
+		if spent[i] or g.hero.position.distance_squared_to(SITES[i])>4.:continue
 		var point=SITES[i]+Vector3.UP*1.22
 		if g.city.bullet_limit(g.hero.position+Vector3.UP*1.22,point).distance_to(point)<.025:return i
 	return -1
@@ -144,7 +144,7 @@ func _input(e):
 	if key and e.keycode==KEY_F8:return
 	get_viewport().set_input_as_handled()
 	var cash=(key and e.keycode==KEY_ESCAPE) or (click and e.button_index==MOUSE_BUTTON_RIGHT)
-	var press=(key and e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]) or (click and e.button_index==MOUSE_BUTTON_LEFT)
+	var press=(key and (e.physical_keycode==KEY_E or e.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER])) or (click and e.button_index==MOUSE_BUTTON_LEFT)
 	if ended:
 		if cash or (press and delay<=0.):close_panel()
 	elif cash:
@@ -172,7 +172,7 @@ func _draw():
 	if not playing:
 		cut(456,535,368,39,GLASS)
 		box(456,535,3,39,GOLD)
-		text_at("ENTER    /    Настроить приёмник",477,561,18,GOLD)
+		text_at("E    /    Настроить приёмник",477,561,18,GOLD)
 		return
 	backdrop(self)
 	ticket(self,231,140,818,443,Color("101c23"),GOLD,33)
@@ -206,9 +206,9 @@ func _draw():
 		box(x-7,282,15,7,GOLD)
 		text_at("Поймай стрелку в зелёной зоне" if not stage else "Промах сожжёт выигрыш. Рискнёшь ещё раз?",273,467,21,PAPER)
 		text_at("Три попадания   /   +80 душ и −0,5 с отката умений за убийство.",273,496,17,MUTED)
-		text_at("Пробел  /  ЛКМ     Поймать",273,548,18,JADE)
+		text_at("E  /  ЛКМ     Поймать",273,548,18,JADE)
 		text_at("Esc    "+("Забрать %d душ"%CASH[stage] if stage else "Отойти"),748,548,18,GOLD)
 	else:
 		text_at(message,273,469,22,JADE if stage==3 else GOLD)
 		text_at("«"+NEXT[station]+"»",273,502,19,MUTED)
-		text_at("Enter     Вернуться на улицу",273,548,18,PAPER)
+		text_at("E     Вернуться на улицу",273,548,18,PAPER)

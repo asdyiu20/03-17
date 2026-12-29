@@ -2,7 +2,7 @@ extends Node3D
 const S=preload("res://shops27.gd")
 const NAMES=["Последний кредит","Бирка № 8","Сторона Б","Красный шарф","Кадр 36","Седьмая миска"]
 const ITEM=["Жетон близнецов","Полевая сумка","Латунный медиатор","Шарф курьера","Тросик затвора","Талон ночной смены"]
-const EFFECT=["Перезарядка способности Q на 2 с короче","Аптечка восстанавливает ещё 10 ОЗ","Способность F действует на 1 с дольше","Максимум выносливости +12","Перезарядка способности E на 1 с короче","За обычного врага ещё 3 души"]
+const EFFECT=["Перезарядка способности Q на 2 с короче","Аптечка восстанавливает ещё 10 ОЗ","Способность F действует на 1 с дольше","Максимум выносливости +12","Перезарядка способности на СКМ на 1 с короче","За обычного врага ещё 3 души"]
 const OBJECT=["Крайний автомат","Клетка № 8","Проигрыватель","Барабан с шарфом","Ванночка с отпечатком","Остывшая миска"]
 const NOTES=[
 ["На обороте таблицы рекордов","Рэн, я снова выбил наши инициалы. Вдвоём было проще. Ты держал рычаг, я бил по кнопкам. Жетон спрятал наверху в крайнем автомате под фиолетовой вывеской, у левой стены."],
@@ -104,7 +104,7 @@ func setup(game):
 		n.add_theme_constant_override("line_spacing",4)
 	g.panel(card,35,337,830,1,Color("56515a"))
 	foot=g.label(card,"",35,355,18,Color("8ce1ca"))
-	g.label(card,"←  →    Листать места                    J  /  N  /  Esc    Закрыть",35,412,16,Color("c0bec0"))
+	g.label(card,"←  →    Листать места                    E  /  N  /  Esc    Закрыть",35,412,16,Color("c0bec0"))
 	card.hide()
 func at(i,j):
 	return S.spot(i,j)
@@ -136,7 +136,7 @@ func handle(e):
 	if opened:
 		if e is InputEventKey and e.pressed and not e.echo:
 			match e.physical_keycode:
-				KEY_N,KEY_ESCAPE,KEY_J:
+				KEY_N,KEY_ESCAPE,KEY_E:
 					opened=false;card.hide();g.paused=false;g.held_trigger=true
 				KEY_LEFT:display(page-1)
 				KEY_RIGHT:display(page+1)
@@ -147,14 +147,14 @@ func handle(e):
 	if e.physical_keycode==KEY_N:
 		display(i if i>=0 else maxi(page,0))
 		return true
-	if e.physical_keycode!=KEY_J:return false
+	if e.physical_keycode!=KEY_E:return false
 	var bag=near_bag()
 	if bag>=0:
 		inspect(bag)
 		return true
 	if i<0:return false
 	var j=near(i)
-	if j<0:return true
+	if j<0:return false
 	if j==2:
 		taken|=1<<i
 		if i==3:g.energy=minf(g.energy+12,g.endurance())
@@ -185,7 +185,7 @@ func tick(dt):
 		badge.show();tip.text="Багаж   •   %d / 8\n"%bag_count()+receipt
 		return
 	if near_bag()>=0:
-		badge.show();tip.text="Жёлтая бирка    /    Багаж\nJ   Обыскать"
+		badge.show();tip.text="Жёлтая бирка    /    Багаж\nE   Обыскать"
 		return
 	if loot_time>0. and (i==last or i<0):
 		badge.show();tip.text=ITEM[last]+"    /    Получено\n"+EFFECT[last]
@@ -194,6 +194,6 @@ func tick(dt):
 	badge.show()
 	var j=near(i)
 	var desc="Записки %d / 2    •    %s    •    N   Архив"%[count(i),"Предмет найден" if owns(i) else "Ищи предмет"]
-	if j>=0:desc="J    "+(OBJECT[i]+"   /   Обыскать" if j==2 else NOTES[2*i+j][0])
+	if j>=0:desc="E    "+(OBJECT[i]+"   /   Обыскать" if j==2 else NOTES[2*i+j][0])
 	var subtitle=S.UPPER[i] if (i%2==0 and g.hero.position.y>3.) or (i%2==1 and g.hero.position.z-S.POS[i].z>1.45) else ("2F  ↑  "+S.UPPER[i] if i%2==0 else "За дверью  •  "+S.UPPER[i])
 	tip.text=S.TITLES[i]+"    /    "+subtitle+"\n"+desc

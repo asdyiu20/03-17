@@ -673,7 +673,7 @@ func layout():
 	guidance.hide()
 	for i in 3:
 		var x=30+i*177
-		var keycap=label(detail_hud,["Q","E","F"][i],x+9,619,18,Ink.INK,28)
+		var keycap=label(detail_hud,["Q","СКМ","F"][i],x+9,619,11 if i==1 else 18,Ink.INK,28)
 		keycap.add_theme_constant_override("shadow_offset_y",0)
 		skill_names.append(label(detail_hud,["Турель","Импульс","Форсаж"][i],x+46,621,16))
 		talents.append(label(detail_hud,"",x+119,621,15,Ink.JADE,43))
@@ -1139,6 +1139,38 @@ func studio_frame(dt):
 	if studio_shot>0.:motion_label.text="Пистолет   /   .45"
 	rate_label.text=("Кадр %02d / 32"%(1+int(model.idle if pose_index==0 else model.clock))) if held_frame else ("× 0.35" if slow_view else "× 1.00")
 
+# Only one world action can consume a physical E press.
+func interact_world(e):
+	if boss:return false
+	if hero.position.distance_to(GATE)<3.4:
+		if guest:notify("Вход в депо открывает хост")
+		else:enter_depot()
+		return true
+	var phone=calls.nearest(hero.position)
+	if phone>=0:
+		var npc=courier.near()
+		if npc<0 or hero.position.distance_squared_to(calls.PLACES[phone])<=hero.position.distance_squared_to(courier.people[npc].position):
+			calls.press(phone)
+			return true
+	if not linked:
+		if map_view.guide.book.interact() or courier.handle(e) or stories.handle(e):return true
+		if field.loot():return true
+		if paper.station_near()>=0 or (not paper.farewell and paper.near_flowers()) or paper.nearby()>=0:
+			paper.use()
+			return true
+	if circuit.nearest(hero.position)>=0:
+		circuit.use()
+		return true
+	return tuner.begin()
+
+func use_skill():
+	if model.rogue:
+		blade.shadow_step()
+	elif emp<=0:
+		if model.mage:raised=.56;gun.kick=.67;hero.rotation.y=PI+yaw
+		if guest:send_action(3);emp=8
+		else:shock()
+
 func _input(e):
 	if (hp<=0 or won) and not linked and not start and e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_ESCAPE:
 		return_menu()
@@ -1155,10 +1187,7 @@ func _input(e):
 		elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_1,KEY_2,KEY_3]:
 			courier.events.mark(e.physical_keycode-KEY_1)
 		if not (e is InputEventKey and e.physical_keycode in [KEY_M,KEY_ESCAPE]):return
-	if courier.g and courier.handle(e):
-		get_viewport().set_input_as_handled()
-		return
-	if stories.g and stories.handle(e):
+	if stories.g and (stories.opened or (e is InputEventKey and e.physical_keycode==KEY_N)) and stories.handle(e):
 		get_viewport().set_input_as_handled()
 		return
 	if start and studio.visible:
@@ -1237,9 +1266,6 @@ func _input(e):
 					reset();paused=false;msg_timer=0;Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 					if linked:change_area()
 				return
-			if e.physical_keycode==KEY_G and guest:
-				notify("Вход в депо открывает хост")
-				return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_ESCAPE and not start and hp>0 and not won:
 			paused=not paused
@@ -1247,6 +1273,9 @@ func _input(e):
 			msg_timer=0
 		if e.physical_keycode==KEY_R and (hp<=0 or won):reset();paused=false;msg_timer=0;Input.mouse_mode=Input.MOUSE_MODE_CAPTURED;return
 	if start or paused or won or hp<=0:return
+	if e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_MIDDLE and e.pressed:
+		if not film.held and not guidance.visible:use_skill()
+		return
 	if model.rogue and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and jump_left<=0 and not film.held:
 		blade.tap=true
 	if e is InputEventMouseMotion:
@@ -1259,7 +1288,8 @@ func _input(e):
 		if grid_run.key(e.physical_keycode):
 			get_viewport().set_input_as_handled()
 			return
-		if e.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and tuner.begin():
+		if e.physical_keycode==KEY_E:
+			if not film.held and not guidance.visible:interact_world(e)
 			get_viewport().set_input_as_handled()
 			return
 		if e.physical_keycode==KEY_P and intercept.active:
@@ -1268,20 +1298,14 @@ func _input(e):
 		if circuit.answer(e.physical_keycode):return
 		if model.rogue and blade.skill(e.physical_keycode):return
 		match e.physical_keycode:
-			KEY_B:
-				if circuit.nearest(hero.position)>=0:circuit.use()
-				else:calls.press(calls.nearest(hero.position) if calls.nearest(hero.position)>=0 else -2)
 			KEY_X:calls.press(-1)
 			KEY_Z:calls.mark()
-			KEY_J:
-				if not field.loot():paper.use()
 			KEY_R:
 				if model.rogue:field.throw_stars()
 			KEY_T:
 				flashlight=not flashlight
 				city.torch(flashlight)
 			KEY_TAB:swap_weapon()
-			KEY_G:enter_depot()
 			KEY_SPACE:
 				if (not model.rogue or blade.duration<=0) and drop_speed==0 and energy>=18 and reload_time<=0 and jump_left<=0 and stab<=0:
 					begin_jump()
@@ -1292,11 +1316,6 @@ func _input(e):
 					if model.mage:raised=.56;gun.kick=.67;hero.rotation.y=PI+yaw
 					if guest:send_action(2);turret=12
 					else:deploy()
-			KEY_E:
-				if emp<=0:
-					if model.mage:raised=.56;gun.kick=.67;hero.rotation.y=PI+yaw
-					if guest:send_action(3);emp=8
-					else:shock()
 			KEY_F:
 				if surge<=0:
 					surge=18;boost=6.0 if stories.owns(2) else 5.0
@@ -1949,8 +1968,8 @@ func _process(dt):
 	task.text="Уничтожь Машиниста" if boss else circuit.task()
 	guidance.visible=Input.is_physical_key_pressed(KEY_F1) and not sheet.page and not Input.is_physical_key_pressed(KEY_M) and calls.ttl<=0
 	if guidance.visible:
-		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV         Ближний удар\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
-		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nE         Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nJ         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"
+		controls.text="ЛКМ    %s\nПКМ    Прицел\nTab      Смена %s\nR         Перезарядка\nV   Удар     СКМ   Навык\nShift    Бег\nПробел    Прыжок\nM + Tab    Журнал заданий\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"%[("Луч" if model.mage else "Огонь"),("чар" if model.mage else "оружия")]
+		if model.rogue:controls.text="ЛКМ    Серия из трёх ударов\nПКМ    Парирование 0,18 с / блок\nV   Раскол      R   Сюрикены\nQ         Вихрь вокруг себя\nСКМ    Тень и +30 сил\nF         Ускорить серию\nM + Tab    Журнал заданий\nShift    Бег\nПробел    Прыжок\nT         Фонарь\nE         Осмотр / Разговор\nN         Архив\nF2   Настройки    O   Эфир"
 	if linked and guidance.visible:controls.text=controls.text.replace("M + Tab    Журнал заданий","Z         Метка напарнику")
 	hint.text="F1  Помощь      M  Карта      C  Фото      L  Развитие      I  Инвентарь      H  Лечение"
 	for i in 3:
@@ -1962,7 +1981,7 @@ func _process(dt):
 		zone.text="ЮЖНЫЙ ХРАМ   /   ТАЙНИКИ  %d / 17     •     M   КАРТА"%collected
 	elif absf(hero.position.x)>21.:
 		zone.text=("%s   /   ТАЙНИКИ  %d / 17     •     M   КАРТА"%[("РЫНОК" if hero.position.x<0 else "БОЛЬНИЦА"),collected])
-	if hero.position.x< -45.:zone.text="ЗАПАДНЫЙ ПОРТ    •    B   Осмотр    •    M   Карта"
+	if hero.position.x< -45.:zone.text="ЗАПАДНЫЙ ПОРТ    •    E   Осмотр    •    M   Карта"
 	if hero.position.x>46.:zone.text="КАНАЛ   /   ТАЙНИКИ  %d / 17   •   M   КАРТА"%collected
 	if absf(hero.position.z+25.)<2.45 and hero.position.x>44. and hero.position.x<50.7:zone.text="ПРИЁМНЫЙ ПОКОЙ   •   M   КАРТА"
 	if boss:zone.text="ДЕПО   /   ПЛАТФОРМА 03"
@@ -2065,8 +2084,10 @@ func self_test():
 		gadgets[0].node.tick(.016)
 	shot(gadgets[0].node,true)
 	assert(dummy.hp<62)
-	testkey.physical_keycode=KEY_E
-	_input(testkey)
+	var wheel=InputEventMouseButton.new()
+	wheel.button_index=MOUSE_BUTTON_MIDDLE
+	wheel.pressed=true
+	_input(wheel)
 	print("TURRET + EMP ",dummy.hp," stun ",dummy.stun)
 	assert(dummy.stun>0)
 	testkey.physical_keycode=KEY_F
@@ -2214,7 +2235,7 @@ func self_test():
 	print("FARM ",souls," TYPES ",seen)
 	while ranks[2]<MAX_RANK and souls>=price(2):upgrade(2)
 	hero.position=GATE
-	testkey.physical_keycode=KEY_G
+	testkey.physical_keycode=KEY_E
 	_input(testkey)
 	assert(not boss)
 	circuit.activate(0,circuit.STOPS[0]+UP)
@@ -2422,7 +2443,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.50.1\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

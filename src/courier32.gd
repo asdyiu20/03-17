@@ -82,10 +82,10 @@ func unsafe(i):
 		if e.hp>0 and e.node.position.distance_to(people[i].position)<7.8 and g.city.clear(e.node.position,people[i].position):return true
 	return false
 func handle(e):
-	if not (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_J):return false
+	if not (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode==KEY_E):return false
 	var i=near()
 	if i<0:return events.interact()
-	if unsafe(i):return true
+	if unsafe(i):return false
 	if pending[i]:
 		pending[i]=false
 		paid[i]=true
@@ -142,7 +142,7 @@ func tick(dt):
 	time=0.
 	title.text=NAMES[i]+"     /     Сторона А"
 	if unsafe(i):body.text="Тише. Сначала разберись с теми, кто рядом."
-	elif pending[i]:body.text="J    Помочь подняться   /   +35 душ"
-	elif step<4 and i==ROUTE[step]:body.text="J    Поговорить"
+	elif pending[i]:body.text="E    Помочь подняться   /   +35 душ"
+	elif step<4 and i==ROUTE[step]:body.text="E    Поговорить"
 	elif step==4:body.text=["Слышал? Кто-то постучал два раза.","В палате уже не так тихо.","За мной скоро придут. Спасибо."][i]
 	else:body.text="Сторона А    /    "+HINT[step]

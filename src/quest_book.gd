@@ -76,14 +76,14 @@ func objective(id):
  if errands[i]==1:
   var at = parcels[i].position
   var story = ["Ае нужны бинты для раненых. Ищи упаковку в аптеке.","Исао забыл тетрадь с адресами в раменной."][i]
-  var hint = "Найди вход по метке.   J   Забрать предмет в помещении."
+  var hint = "Найди вход по метке.   E   Забрать предмет в помещении."
   if g.city.room_at(g.hero.position)==SHOPS[i]:
-   hint = "J   Забери предмет с меткой «"+CARGO[i]+"» у входа."
-  return guide.task("supply_run"+str(i),SHOPS[i],at,story,hint,"J   "+CARGO[i])
+   hint = "E   Забери предмет с меткой «"+CARGO[i]+"» у входа."
+  return guide.task("supply_run"+str(i),SHOPS[i],at,story,hint,"E   "+CARGO[i])
  var text = ["Вернись к Ае у приёмного покоя и передай ей бинты.","Отнеси тетрадь Исао на крытый рынок."][i]
- var action = "J   Передать предмет. Награда — "+PRIZES[npc]+"."
- if g.courier.unsafe(npc): action = "Сначала отгони нападающих. Затем подойди и нажми J."
- return guide.task("return"+str(npc),PEOPLE[npc],g.courier.people[npc].position,text,action,"J   Передать предмет")
+ var action = "E   Передать предмет. Награда — "+PRIZES[npc]+"."
+ if g.courier.unsafe(npc): action = "Сначала отгони нападающих. Затем подойди и нажми E."
+ return guide.task("return"+str(npc),PEOPLE[npc],g.courier.people[npc].position,text,action,"E   Передать предмет")
 
 func make_parcels():
  if not parcels.is_empty(): return
@@ -133,15 +133,15 @@ func sync():
  if npc<0 or c.time>0 or c.pending[npc] or c.unsafe(npc): return
  if selected==npc+1 and npc>0 and errands[npc-1]==2:
   c.title.text = TITLES[npc+1]
-  c.body.text = "J    Передать предмет"
+  c.body.text = "E    Передать предмет"
  elif c.step>0 and c.step<4 and c.ROUTE[c.step]==npc:
-  c.body.text = "J    Продолжить «Сторону А»"
+  c.body.text = "E    Продолжить «Сторону А»"
  elif available(npc):
   c.title.text = PEOPLE[npc]+"    /    Есть поручение"
-  c.body.text = "J    Спросить о задании «"+TITLES[npc+1]+"»"
+  c.body.text = "E    Спросить о задании «"+TITLES[npc+1]+"»"
  elif npc>0 and errands[npc-1]==2:
   c.title.text = TITLES[npc+1]
-  c.body.text = "J    Передать предмет"
+  c.body.text = "E    Передать предмет"
  elif npc>0 and errands[npc-1]==1:
   c.title.text = TITLES[npc+1]
   c.body.text = REQUESTS[npc]+"   U   Задания"
@@ -161,7 +161,7 @@ func interact():
    c.paid[npc] = true
    g.souls += 35
    g.energy = g.endurance()
-   g.notify("Рэн спасён   /   +35 душ     J   Узнать о поручении")
+   g.notify("Рэн спасён   /   +35 душ     E   Узнать о поручении")
    return true
   var tape = c.step>0 and c.step<4 and c.ROUTE[c.step]==npc
   if npc>0 and errands[npc-1]==2 and (selected==npc+1 or not tape):
@@ -216,7 +216,7 @@ func accept():
  close()
  if npc==0:
   var key = InputEventKey.new()
-  key.physical_keycode = KEY_J
+  key.physical_keycode = KEY_E
   key.pressed = true
   g.courier.handle(key)
   if g.courier.step!=1: return
@@ -243,7 +243,7 @@ func _input(e):
  var k = e.physical_keycode
  if k in [KEY_ESCAPE,KEY_U]:
   close()
- elif k in [KEY_ENTER,KEY_KP_ENTER]:
+ elif k in [KEY_E,KEY_ENTER,KEY_KP_ENTER]:
   accept()
  elif offer<0:
   if k in [KEY_UP,KEY_DOWN]:
@@ -271,7 +271,7 @@ func _draw():
   var button = Rect2(330,331,284,53)
   card_boxes.append(button)
   draw_rect(button,GOLD)
-  txt(352,365,"Enter    Взять задание",19,BG,248)
+  txt(352,365,"E    Взять задание",19,BG,248)
   txt(710,365,"Esc    Не сейчас",18,MUTED,210)
   return
  txt(330,164,"Мои задания",29,IVORY)
@@ -301,8 +301,8 @@ func _draw():
    if available(i): names.append(PEOPLE[i])
   if names.is_empty():
    txt(346,331,"Все поручения жителей выполнены.",18,IVORY)
-   txt(346,367,"Enter   Продолжить основное обучение",16,GOLD)
+   txt(346,367,"E   Продолжить основное обучение",16,GOLD)
   else:
    txt(346,331,"Ищи «?» на карте. Поручения предлагают   /   "+", ".join(names),18,IVORY)
-   txt(346,367,"J   Поговорить     Enter   Взять задание",16,GOLD)
- txt(330,bottom+34,"Цифры   Выбрать     ↑ ↓   Перейти     Enter   Отслеживать     U / Esc   Закрыть",16,MUTED,621)
+   txt(346,367,"E   Поговорить и взять задание",16,GOLD)
+ txt(330,bottom+34,"Цифры   Выбрать     ↑ ↓   Перейти     E   Отслеживать     U / Esc   Закрыть",16,MUTED,621)

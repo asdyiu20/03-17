@@ -82,18 +82,18 @@ func prompts_tick(dt):
 	quick=""
 	quick_alpha=0.
 	var speech=c.card.visible and c.time>0. and c.previous==c.near()
-	var say=c.body.text if c.body.text.begins_with("J ") else ""
+	var say=c.body.text if c.body.text.begins_with("E ") else ""
 	prompt(c.card,c.title.text+c.body.text,dt,speech,4.,say)
 	var book=g.stories.tip.text
 	var receipt=g.stories.receipt_time>0. or g.stories.loot_time>0.
-	prompt(g.stories.badge,book,dt,receipt,3.3,book.get_slice("\n",1) if book.contains("\nJ ") else "")
+	prompt(g.stories.badge,book,dt,receipt,3.3,book.get_slice("\n",1) if book.contains("\nE ") else "")
 	var m=g.paper
 	var clue=m.head.text
-	prompt(m.note,clue,dt,m.ttl>0. or m.gauge.visible,3.5,clue if clue.begins_with("J ") else "")
+	prompt(m.note,clue,dt,m.ttl>0. or m.gauge.visible,3.5,clue if clue.begins_with("E ") else "")
 	prompt(g.calls.prompt,g.calls.prompt.text,dt,false,3.3,g.calls.prompt.text)
 	prompt(g.circuit.prompt,g.circuit.prompt.text,dt,g.circuit.stripe.visible,3.3,g.circuit.prompt.text)
 	prompt(g.alarms.hint,g.alarms.hint.text,dt)
-	prompt(ev.info,ev.hint_id,dt,ev.urgent,3.5,ev.prompt.text if ev.prompt.text.begins_with("J ") else "")
+	prompt(ev.info,ev.hint_id,dt,ev.urgent,3.5,ev.prompt.text if ev.prompt.text.begins_with("E ") else "")
 	if quick!="":intro=0.
 	if reference and not speech:
 		g.hint.text=quick if quick!="" else "F1  Помощь     M  Карта     C  Фото     L  Развитие     I  Инвентарь     H  Лечение"
@@ -265,7 +265,7 @@ func _draw():
 		var c=Color(JADE if active or ready else ac,alpha)
 		draw_arc(center,14,0,TAU,32,Color(LINE,alpha),2.,true)
 		if charge>.001:draw_arc(center,14,-PI*.5,TAU*charge-PI*.5,32,c,2.4,true)
-		draw_string(typeface(),Vector2(x+11,672),["Q","E","F"][i],HORIZONTAL_ALIGNMENT_CENTER,24,16,c)
+		draw_string(typeface(),Vector2(x+11,672),["Q","СКМ","F"][i],HORIZONTAL_ALIGNMENT_CENTER,24,10 if i==1 else 16,c)
 		text_at(g.talents[i].text,x+44,672,15,Color(JADE if active or ready else PAPER,alpha))
 		col+=1
 	if quick!="" and not (g.courier.card.visible and g.courier.card.modulate.a>.1):

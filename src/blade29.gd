@@ -209,17 +209,18 @@ func strike(which,area=false):
 	g.raised=duration+.07
 	return true
 
+func shadow_step():
+	if g.emp<=0 and g.hp>0:
+		g.emp=9.
+		g.grace=maxf(g.grace,.85)
+		g.energy=minf(g.endurance(),g.energy+30.)
+		g.soundbank.sound("click",-9,.77)
+		g.notify("ТЕНЬ   /   +30 выносливости")
+
 func skill(code):
 	match code:
 		KEY_Q:
 			if g.turret<=0 and strike(0,true):g.turret=6.
-		KEY_E:
-			if g.emp<=0 and g.hp>0:
-				g.emp=9.
-				g.grace=maxf(g.grace,.85)
-				g.energy=minf(g.endurance(),g.energy+30.)
-				g.soundbank.sound("click",-9,.77)
-				g.notify("ТЕНЬ   /   +30 выносливости")
 		KEY_F:
 			if g.surge<=0:
 				g.surge=18.

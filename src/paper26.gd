@@ -210,13 +210,13 @@ func tick(dt):
 		note.show()
 		return
 	if near_flowers() and not farewell:
-		show_note("J    /    "+("Привязать золотого журавля" if has(3) else "Прочесть записку"),"Цветы у перехода    •    Письма Мио")
+		show_note("E    /    "+("Привязать золотого журавля" if has(3) else "Прочесть записку"),"Цветы у перехода    •    Письма Мио")
 		return
 	var i=nearby()
 	if i<0:return
 	if i>=4 and not g.flashlight:show_note("БЛИК В ТЕМНОТЕ","Что-то отражает свет у пола.\nT    Включить фонарик")
 	elif not available(i):show_note("БУМАЖНЫЙ ЗАМОК","На крышке два углубления для птиц." if has(0) else "На бирке адрес перекрёстка.\nИщи белую птицу у старта.")
-	else:show_note("J    /    "+WORDS[i],"Письма Мио    •    M  Карта" if i<4 else "Скрытый тайник")
+	else:show_note("E    /    "+WORDS[i],"Письма Мио    •    M  Карта" if i<4 else "Скрытый тайник")
 
 const RELAYS=[Vector3(63.3,0,-45.42),Vector3(66.7,0,-36.87),Vector3(64.4,0,-24.92)]
 var strings=[]
@@ -284,7 +284,7 @@ func network(dt):
 		phase=0.
 	if i<0:return false
 	if cooldown<=0.:phase=pingpong(clock*(.63+i*.13),1.)
-	show_note("КАНАЛ   /   Реле %02d    •    %d из 3"%[i+1,locks_count()],"J    Замкни цепь в зелёной зоне" if cooldown<=0. else "Помехи. Дождись нового импульса.")
+	show_note("КАНАЛ   /   Реле %02d    •    %d из 3"%[i+1,locks_count()],"E    Замкни цепь в зелёной зоне" if cooldown<=0. else "Помехи. Дождись нового импульса.")
 	gauge.show()
 	needle.position.x=phase*318.
 	band.position.x=(signal_at(i)-.114)*318.
@@ -323,7 +323,7 @@ func draw_plan(m):
 	m.draw_rect(Rect2(1022,213,240,4),JADE)
 	m.label_at(Vector2(1142,242),"МОСТЫ   /   %d из 3"%locks_count(),JADE,16,226)
 	m.label_at(Vector2(1142,275),"Реле на восточном канале",MILK,14,226)
-	m.label_at(Vector2(1142,304),"Пробой +20% активен" if locks==7 else "J   Поймай импульс",GOLD,14,226)
+	m.label_at(Vector2(1142,304),"Пробой +20% активен" if locks==7 else "E   Поймай импульс",GOLD,14,226)
 	var lines=["Письмо у перекрёстка","Белый журавль рядом со стартом."]
 	if has(0):lines=["Бумажные крылья   /   %d из 2"% (int(has(1))+int(has(2))),"Кофейня и бюро станции"]
 	if flags&6==6:lines=["Верни птиц к храму","Ищи таблички на востоке двора."]
@@ -331,10 +331,10 @@ func draw_plan(m):
 	m.draw_rect(Rect2(18,213,243,210),Color("15222b"))
 	m.draw_rect(Rect2(18,213,243,4),RED)
 	for i in 4:
-		if available(i):m.badge(m.pt(P[i]),"J",MILK)
+		if available(i):m.badge(m.pt(P[i]),"E",MILK)
 	m.label_at(Vector2(140,242),"ПИСЬМА МИО",GOLD,16,232)
 	m.label_at(Vector2(140,275),lines[0],MILK,14,230)
 	m.label_at(Vector2(140,299),lines[1],MILK,13,232)
-	m.label_at(Vector2(140,331),"J   Осмотреть у птицы",GOLD,14,230)
+	m.label_at(Vector2(140,331),"E   Осмотреть у птицы",GOLD,14,230)
 	m.label_at(Vector2(140,368),"Тайники   %d / 2   •   T  Фонарь"%(int(has(4))+int(has(5))),JADE,14,230)
 	m.label_at(Vector2(140,393),("Аптека   " if has(1) and not has(4) else "")+("СТО" if has(2) and not has(5) else ""),MILK,13,230)
