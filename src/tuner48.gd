@@ -174,9 +174,8 @@ func _draw():
 		box(456,535,3,39,GOLD)
 		text_at("ENTER    /    Настроить приёмник",477,561,18,GOLD)
 		return
-	box(0,0,1280,720,Color("03080dda"))
-	cut(231,140,818,443,Color("101c23"),28)
-	box(231,140,818,3,GOLD)
+	backdrop(self)
+	ticket(self,231,140,818,443,Color("101c23"),GOLD,33)
 	stamp(281,191,.92,GOLD,INK)
 	text_at("03:17   /   ПИРАТСКИЙ ЭФИР     •     "+NAMES[station].to_upper(),318,196,16,GOLD)
 	stripe(927,183,12,GOLD)

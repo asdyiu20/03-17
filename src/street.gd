@@ -211,6 +211,7 @@ func director(dt):
 	else:
 		spawn(p,false,pool.pop_back())
 	var interval=4.8-.38*(cap-3)+.36*maxi(0,enemies.size()-2)
+	if grid_run.active:interval*=.69
 	next_spawn=points_rng.randf_range(interval-.55,interval+.55)
 
 func enter_depot():
@@ -223,6 +224,9 @@ func enter_depot():
 	gadgets.clear();enemies.clear()
 	intercept.cash()
 	intercept.finish()
+	grid_run.active=false
+	grid_run.world.hide()
+	grid_run.hide()
 	boss=true
 	field.reset()
 	trials.reset()
@@ -439,7 +443,9 @@ func suffer(amount,origin=null,attacker=null):
 		energy-=12
 		amount*=.24
 		soundbank.sound("click",-6,.85)
-	hp=maxf(0,hp-wounds(amount*radio.incoming()))
+	var lost=wounds(amount*radio.incoming())
+	hp=maxf(0,hp-lost)
+	if lost>0:grid_run.damaged()
 	if hp==0 and not linked and radio.picked[2]==6 and not radio.spent:
 		radio.spent=true
 		hp=ceil(maxhp*.45)
@@ -659,7 +665,7 @@ func layout():
 	task=label(detail_hud,"",857,31,17,IVORY,371)
 	zone=label(detail_hud,"",825,60,14,Ink.GOLD,412)
 	hint=label(detail_hud,"",30,668,13,IVORY,525)
-	guidance=panel(hud,38,216,316,348,Color(.017,.03,.046,.95))
+	guidance=Ink.panel_at(hud,38,216,316,348,Color("09151ef5"),Ink.GOLD)
 	panel(guidance,0,0,3,348,MINT)
 	label(guidance,"УПРАВЛЕНИЕ",22,13,16,MINT)
 	controls=label(guidance,"",22,46,16)
@@ -697,6 +703,7 @@ var alarms=preload("res://alarm23.gd").new()
 var debris=preload("res://debris23.gd").new()
 var field=preload("res://field42.gd").new()
 var confirm_menu=false
+var grid_run=preload("res://blackout49.gd").new()
 var tuner=preload("res://tuner48.gd").new()
 var signal_fx=preload("res://signal47.gd").new()
 var intercept=preload("res://intercept47.gd").new()
@@ -885,6 +892,8 @@ void fragment(){
 		b.pressed.connect(return_menu if i==3 else (mixer.toggle if i==2 else sheet.display.bind(i+1)))
 		b.hide()
 		shortcuts.append(b)
+	hud.add_child(grid_run)
+	grid_run.setup(self)
 	hud.add_child(intercept)
 	intercept.setup(self)
 	ui.add_child(tuner)
@@ -903,6 +912,7 @@ void fragment(){
 	
 
 func reset():
+	grid_run.clear_loop()
 	if intercept.g:intercept.finish()
 	loop_seconds=0.
 	radio.reset()
@@ -1004,7 +1014,7 @@ func setup_studio():
 	btn.pressed.connect(show_studio)
 	ui.add_child(studio)
 	studio.hide()
-	panel(studio,46,43,331,148,Color(.02,.026,.037,.91))
+	Ink.panel_at(studio,46,43,331,148,Color("0c151df3"),Ink.JADE)
 	panel(studio,46,43,4,148,MINT)
 	label(studio,"03:17     /     ПРОСМОТР ДВИЖЕНИЙ",69,62,14,MINT)
 	actor_label=label(studio,"",68,87,28)
@@ -1134,7 +1144,7 @@ func _input(e):
 		get_viewport().set_input_as_handled()
 		return
 	if map_view and map_view.visible and not linked and not start and not paused:
-		if map_view.journal and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode>=KEY_1 and e.physical_keycode<=KEY_8:
+		if map_view.journal and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode>=KEY_1 and e.physical_keycode<=KEY_9:
 			map_view.jobs.select(self,e.physical_keycode-KEY_1)
 			map_view.queue_redraw()
 		elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_1,KEY_2,KEY_3]:
@@ -1233,6 +1243,9 @@ func _input(e):
 		yaw-=e.relative.x*.003*mixer.sensitivity
 		pitch=clamp(pitch+e.relative.y*.002*mixer.sensitivity,-.95,1.18)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if grid_run.key(e.physical_keycode):
+			get_viewport().set_input_as_handled()
+			return
 		if e.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and tuner.begin():
 			get_viewport().set_input_as_handled()
 			return
@@ -1550,6 +1563,7 @@ func hurt(who,amount,continuous=false,dir=Vector3.ZERO,point=null,sentry=false,m
 		tribute+=radio.defeat(who)
 		intercept.defeated(who)
 		tuner.on_kill()
+		grid_run.victim(who)
 		souls+=tribute
 		if paper.has(3) and hp>0 and not linked:hp=minf(hp+6,maxhp)
 		reward_time=1.65
@@ -1578,6 +1592,7 @@ func _process(dt):
 	dt=minf(dt,.05)
 	team_frame(dt)
 	map_view.visible=not (start or boss or won or hp<=0 or paused or sheet.page or stories.opened or film.held or mixer.visible) and Input.is_physical_key_pressed(KEY_M)
+	if map_view.visible or paused or won or hp<=0 or start or film.held:grid_run.hide()
 	if not map_view.visible:map_view.journal=false
 	if map_view.visible:
 		map_view.queue_redraw()
@@ -1662,6 +1677,7 @@ func _process(dt):
 		if not start and hp>0 and not won and not linked:loop_seconds+=dt
 		radio.tick(dt)
 		intercept.tick(dt)
+		grid_run.tick(dt)
 	grace=maxf(0,grace-dt)
 	charm_label.text="◇  ОМАМОРИ    /    1" if charm else ""
 	if grace>0:charm_label.text="ЗАЩИТА    %.1f с"%grace
@@ -2370,8 +2386,7 @@ func network_ui():
 		net_panel.visible=not net_panel.visible
 		net_toggle.text="Кооператив    −" if net_panel.visible else "Кооператив    +"
 		if not net_panel.visible:address.release_focus())
-	panel(net_panel,762,366,464,268,Ink.GLASS)
-	panel(net_panel,762,366,464,3,Ink.ORANGE)
+	Ink.panel_at(net_panel,762,366,464,268,Ink.GLASS,Ink.ORANGE)
 	label(net_panel,"02    /    КООПЕРАТИВ     •     2 ИГРОКА",788,392,17,Ink.JADE)
 	address=LineEdit.new()
 	net_panel.add_child(address)
@@ -2389,7 +2404,7 @@ func network_ui():
 		b.text=["Создать игру","Подключиться"][i]
 		b.pressed.connect(host_game if i==0 else connect_game)
 		net_buttons.append(b)
-	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.48.2\nEsc — отменить подключение",787,577,15)
+	net_info=label(net_panel,"UDP 30317    /    У обоих должна быть версия 0.49\nEsc — отменить подключение",787,577,15)
 	mate_status=label(hud,"",52,184,16,Color("89e4de"))
 	add_child(partner)
 	mate_model=Actor.new()

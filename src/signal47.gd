@@ -4,6 +4,7 @@ static var enabled=true
 var g
 var material=ShaderMaterial.new()
 var pulse=0.
+var beat=0.
 var state=-1
 var copy=BackBufferCopy.new()
 var glass=ColorRect.new()
@@ -34,9 +35,15 @@ void fragment(){
  vec2 px=SCREEN_PIXEL_SIZE;
  float t=floor(TIME*19.);
  float row=hash(vec2(floor(uv.y*42.),t));
- float line=step(.79,row)*glitch;
+ float line=step(.69,row)*glitch;
+ float head=fract(TIME*.19);
+ float band=1.-smoothstep(.0,.034,abs(uv.y-head));
+ float edge=smoothstep(.22,.48,abs(uv.x-.5));
+ line+=band*edge*.18*step(.63,row);
  vec2 d=vec2(px.x*(row-.91)*93.*line,0.);
- vec3 col=texture(screen,uv+d).rgb;
+ vec3 col=texture(screen,clamp(uv+d,vec2(.001),vec2(.999))).rgb;
+ col+=tint*band*(.015+.043*edge);
+ col+=tint*.074*edge*glitch;
  if(line>.01){
   col.r=texture(screen,uv+d+px*vec2(4.*glitch,0.)).r;
   col.b=texture(screen,uv+d-px*vec2(3.*glitch,0.)).b;
@@ -108,8 +115,11 @@ func _process(dt):
 		return
 	if current!=state:
 		state=current
-		pulse=.21
+		pulse=.28
+		beat=0.
 		var c=g.selector.ACCENTS[g.hud_art.who]
 		material.set_shader_parameter("tint",Vector3(c.r,c.g,c.b))
 	pulse=maxf(0.,pulse-dt)
-	material.set_shader_parameter("glitch",smoothstep(0.,.21,pulse))
+	beat=fposmod(beat+dt,5.7)
+	var flutter=.15*(1.-smoothstep(.0,.086,absf(beat-4.9)))
+	material.set_shader_parameter("glitch",maxf(flutter,smoothstep(0.,.28,pulse)))

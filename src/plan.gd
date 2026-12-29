@@ -123,6 +123,7 @@ func area():
  return "Главная улица"
 
 func destination():
+ if scene.grid_run.active:return [scene.grid_run.SITES[scene.grid_run.choice],scene.grid_run.NAMES[scene.grid_run.choice]]
  var ev = scene.courier.events
  if ev.selected >= 0 and ev.selected < ev.list.size():
   var item = ev.list[ev.selected]
@@ -224,8 +225,8 @@ func _draw():
   jobs.draw(self)
   return
  draw_rect(Rect2(0,0,1280,720),DARK)
- draw_rect(Rect2(18,70,194,580),PANEL)
- draw_rect(Rect2(1068,70,194,580),PANEL)
+ Ink.ticket(self,18,70,194,580,PANEL,Ink.ORANGE,15)
+ Ink.ticket(self,1068,70,194,580,PANEL,TEAL,15)
  draw_rect(Rect2(18,19,5,34),Ink.ORANGE)
  txt(35,45,"03:17",27,GOLD,82)
  txt(120,45,"КИСАРАГИ",26,WHITE,210)
@@ -262,10 +263,21 @@ func _draw():
   if guide.book.selected>1: chapter = guide.book.TITLES[guide.book.selected].to_upper()
   elif guide.current.id.begins_with("tape"): chapter = "СТОРОНА А    %d/4"%scene.courier.step
   elif guide.current.id in ["bell","drowned"]: chapter = "МЕДНЫЙ ЗВОН"
- txt(1082,100,chapter,15,GOLD,170)
+ var run = scene.grid_run
+ var priority = run.active or jobs.tracked==8
+ txt(1082,100,"ПОСЛЕДНИЙ ТОК" if priority else chapter,15,GOLD,170)
  var nodes = int((q.flags&1)!=0)+int((q.flags&2)!=0)
  var phase = 0 if nodes<2 else (1 if not (q.flags&4) else (2 if scene.kills<6 else 3))
- if guide.running and not guide.current.is_empty():
+ if priority:
+  if run.active:
+   txt(1082,129,run.NAMES[run.choice],17)
+   txt(1082,151,"Удержи круг 5 с",15,MUTED)
+   txt(1082,178,"Заряд   %.1f с"%run.charge,15,TEAL)
+  else:
+   txt(1082,129,"У перехода",17)
+   txt(1082,151,"1   Больница",15,MUTED)
+   txt(1082,178,"2   Пути",15,TEAL)
+ elif guide.running and not guide.current.is_empty():
   var goal = guide.current
   txt(1082,129,goal.name,17)
   txt(1082,151,goal.summary,15,MUTED)

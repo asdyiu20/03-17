@@ -261,8 +261,7 @@ func _draw():
  card_boxes.clear()
  draw_rect(Rect2(0,0,1280,720),Color("040b14bb"))
  var bottom = 392 if rows.size()==1 else 205+rows.size()*92
- draw_rect(Rect2(302,87,676,bottom-17 if offer<0 else 332),BG)
- draw_rect(Rect2(302,87,676,4),GOLD)
+ Ink.ticket(self,302,87,676,bottom-17 if offer<0 else 332,BG,GOLD,27)
  txt(330,121,"КИСАРАГИ     /     "+("В ПРОЦЕССЕ" if offer<0 else "ПОРУЧЕНИЕ   •   "+PEOPLE[offer]),15,GREEN)
  txt(943,123,"×",25,IVORY,28)
  if offer>=0:

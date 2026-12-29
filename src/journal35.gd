@@ -1,6 +1,6 @@
 extends RefCounted
 const Ink=preload("res://ink34.gd")
-const NAMES=["Последний поезд","Линия 03","Письма Мио","Сторона А","Мосты","Медный звон","Плёнка","Спасение"]
+const NAMES=["Последний поезд","Линия 03","Письма Мио","Сторона А","Мосты","Медный звон","Плёнка","Спасение","Последний ток"]
 var tracked=-1
 
 func nearest(g,locations):
@@ -16,6 +16,7 @@ func nearest(g,locations):
 # Each entry returns the current step, its destination and completion state.
 func entry(g,i):
 	match i:
+		8:return g.grid_run.entry()
 		0:
 			var q=g.circuit
 			var left=[]
@@ -97,19 +98,18 @@ func target(g):
 
 func draw(m):
 	var g=m.scene
-	m.draw_rect(Rect2(0,0,1280,720),Color("0a1119"))
+	Ink.backdrop(m)
 	m.draw_rect(Rect2(61,44,1158,3),Ink.ORANGE)
 	m.label_at(Vector2(162,94),"ЗАДАНИЯ",Ink.PAPER,32,220)
 	m.label_at(Vector2(633,94),g.circuit.task(),Ink.GOLD,19,540)
 	m.label_at(Vector2(1089,94),"Tab    /    К карте",Ink.JADE,18,240)
 	for i in NAMES.size():
 		var row=entry(g,i)
-		var x=61+(i%2)*586
-		var y=138+floori(i/2.)*114
+		var x=354 if i==8 else 61+(i%2)*586
+		var y=128+floori(i/2.)*96
 		var on=tracked==i
 		var tint=Ink.JADE if on or row[2] else (Ink.ORANGE if i==0 else Ink.GOLD)
-		m.draw_rect(Rect2(x,y,572,104),Color("1a333a") if on else Color("14202a"))
-		m.draw_rect(Rect2(x,y,3,104),tint)
+		Ink.ticket(m,x,y,572,88,Color("1a333a") if on else Color("14202a"),tint,14)
 		m.draw_rect(Rect2(x+18,y+16,31,31),tint)
 		if row[2]:
 			m.draw_polyline(PackedVector2Array([Vector2(x+24,y+31),Vector2(x+30,y+37),Vector2(x+43,y+24)]),Ink.INK,3,true)
@@ -118,6 +118,6 @@ func draw(m):
 		var state="Готово" if row[2] else ("В поиске" if row[1]==null else "%s  %d м"%[g.circuit.direction_to(row[1]),ceili(row[1].distance_to(g.hero.position))])
 		if on:state="◆   "+state
 		m.draw_string(Ink.typeface(),Vector2(x+360,y+38),state,HORIZONTAL_ALIGNMENT_RIGHT,189,17,tint)
-		m.draw_string(Ink.typeface(),Vector2(x+19,y+78),row[0],HORIZONTAL_ALIGNMENT_LEFT,538,16,Ink.MUTED)
+		m.draw_string(Ink.typeface(),Vector2(x+19,y+71),row[0],HORIZONTAL_ALIGNMENT_LEFT,538,16,Ink.MUTED)
 	m.draw_rect(Rect2(61,611,1158,1),Ink.LINE)
-	m.label_at(Vector2(640,651),"1 – 8    Выбрать цель или снять метку        /        Tab    Карта        /        Отпусти M для возврата в город",Ink.PAPER,17,1140)
+	m.label_at(Vector2(640,651),"1 – 9    Выбрать цель или снять метку        /        Tab    Карта        /        Отпусти M для возврата в город",Ink.PAPER,17,1140)

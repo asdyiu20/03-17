@@ -25,10 +25,9 @@ func _draw():
 	var ac=Selector.ACCENTS[who]
 	var r=g.radio
 	var zone="Депо" if g.boss else g.map_view.area()
-	box(0,0,1280,720,Color(.012,.029,.048,.8))
-	cut(151,88,978,544,Color("0c171ffb"),22)
-	box(151,88,978,4,ac)
-	box(151,92,283,536,Color("182731"))
+	backdrop(self)
+	ticket(self,151,88,283,544,Color("182731"),ac,27)
+	ticket(self,438,88,691,544,Color("0c171ffb"),ac,27)
 	for j in 28:draw_circle(Vector2(434,105+19*j),3.7,Color("081016"))
 	stamp(198,132,.83,ac,INK)
 	text_at("ЛИНИЯ  03    /    ПАУЗА",227,138,16,PAPER)
@@ -48,7 +47,10 @@ func _draw():
 		text_at(["ДУШИ","ПОБЕДЫ","ТАЙНИКИ","ПЕРЕВЯЗКИ"][i],x,188,14,MUTED)
 		text_at(values[i],x,224,29,GOLD if i==0 else PAPER,true)
 	box(475,245,612,1,LINE)
-	if g.intercept.active:
+	if g.grid_run.active:
+		text_at("Последний ток",476,282,22)
+		text_at("%s     /     Заряд %.1f с     /     Удержи круг 5 секунд"%[g.grid_run.NAMES[g.grid_run.choice],g.grid_run.charge],476,322,16,JADE)
+	elif g.intercept.active:
 		var mission=g.intercept
 		text_at("Перехват    /    "+mission.NAMES[mission.stage],476,282,21,GOLD)
 		text_at("%02d с"%ceili(mission.decision if mission.decision>0. else mission.remaining),1014,282,20,GOLD)

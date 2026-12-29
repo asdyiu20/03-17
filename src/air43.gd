@@ -176,9 +176,8 @@ func _draw():
 	var tint=COLORS[band]
 	var locked=not opened[band]
 	var fixed=picked[band]>=0
-	box(0,0,1280,720,Color("03090eea"))
-	cut(82,52,1116,619,Color("101c24"),24)
-	box(82,52,1116,4,tint)
+	backdrop(self)
+	ticket(self,82,52,1116,619,Color("101c24"),tint,36)
 	stamp(141,104,1.3,tint,INK)
 	text_at("НОЧНОЙ ЭФИР",186,118,39,PAPER,true)
 	text_at("КИСАРАГИ    /    03:17",505,112,16,MUTED)
@@ -200,8 +199,7 @@ func _draw():
 		var on=picked[band]==id if fixed else cursor==i
 		var x=114+i*354
 		var ink=tint if on and not locked else MUTED
-		cut(x,269,344,286,Color("233844") if on else Color("152631"),15)
-		box(x,269,344,3,ink if on else LINE)
+		ticket(self,x,269,344,286,Color("233844") if on else Color("152631"),ink if on else LINE,21)
 		text_at("0"+str(i+1),x+21,306,20,ink)
 		text_at("REC  /  "+BAND[band],x+228,305,15,ink)
 		for j in 59:

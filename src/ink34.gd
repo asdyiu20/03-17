@@ -36,9 +36,16 @@ static func style(b,accent=false):
 	b.add_theme_font_size_override("font_size",17)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var st=StyleBoxFlat.new()
-		st.bg_color=(PAPER if accent else Color("1d2b34")) if state=="normal" else (Color("192127") if state=="disabled" else (ORANGE if accent else Color("354852")))
+		st.corner_radius_top_left=10
+		st.corner_radius_bottom_right=10
+		st.corner_detail=1
+		st.skew=Vector2(.065,0.)
+		st.content_margin_left=8
+		st.content_margin_right=8
+		st.bg_color=(PAPER if accent else Color("1a303bf5")) if state=="normal" else (Color("192127") if state=="disabled" else (ORANGE if accent else Color("354852")))
 		if state!="disabled":
-			st.border_width_bottom=2
+			st.border_width_bottom=1
+			st.border_width_left=3
 			st.border_color=ORANGE if state!="normal" or accent else LINE
 		b.add_theme_stylebox_override(state,st)
 	b.add_theme_color_override("font_color",INK if accent else PAPER)
@@ -120,23 +127,7 @@ func _draw():
 			cut(x,608,171,48,GLASS,9)
 			box(x+9,618,28,28,PAPER)
 		cut(30,662,525,31,Color("0a141cda"))
-	elif mode in [2,3]:
-		box(0,0,1280,720,Color(.017,.032,.048,.87))
-		cut(94,47,1092,626,Color("0e171f"),22)
-		box(94,47,1092,3,ORANGE)
-		box(138,76,45,45,ORANGE)
-		stamp(160,98,.92,INK,ORANGE)
-		text_at("03:17",195,105,31,PAPER,true)
-		text_at("КИСАРАГИ",280,103,15,MUTED)
-		box(139,137,1001,1,LINE)
-		box(139,603,1001,1,LINE)
-		stripe(1084,630,9,ORANGE)
-		if mode==2:
-			cut(612,204,528,391,Color("18252e"),14)
-			box(612,204,4,391,ORANGE)
-		else:
-			cut(624,204,516,393,Color("18252e"),14)
-			box(624,204,4,393,ORANGE)
+	elif mode in [2,3]:sheet_base()
 	elif mode==4:
 		for i in 6:glyph(i,165,265+i*59,GOLD)
 	elif mode==5:
@@ -145,13 +136,12 @@ func _draw():
 		glyph(0,166,374,JADE)
 	elif mode in [7,8]:
 		var color=ORANGE if mode==7 else JADE
-		box(0,0,1280,720,Color(.012,.024,.044,.74))
+		backdrop(self)
 		for y in [327,383]:box(0,y,1280,2,Color("57606b"))
 		for i in 41:
 			path([Vector2(i*32+12,310),Vector2(i*32-12,403)],Color("57606b"),3)
-		cut(228,202,824,312,Color("0c151d"),22)
-		box(228,202,824,5,color)
-		box(228,206,171,308,color)
+		ticket(self,228,202,171,312,color,color,22)
+		ticket(self,402,202,650,312,Color("0c151d"),color,28)
 		for j in 17:draw_circle(Vector2(399,216+18*j),3,INK)
 		stamp(314,268,1.53,INK,color)
 		text_at("03:17",246,381,60,INK,true)
@@ -166,3 +156,101 @@ func _draw():
 		draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(344,0),Vector2(333,32),Vector2(0,32)]),Color("14232f"))
 		box(0,0,3,32,ORANGE)
 		path([Vector2(303,7),Vector2(319,16),Vector2(303,24),Vector2(291,12),Vector2(308,15),Vector2(318,5),Vector2(310,23)],GOLD,1.5)
+
+# Rail stock shared by the pause screen, files, area map and equipment.
+# Corners and the two punch holes are cut from the outline, not painted over.
+static func ticket(c,x,y,w,h,body,accent,notch=18):
+	var n=minf(notch,minf(w,h)*.18)
+	var r=minf(7.,n*.46)
+	var h2=h*.49
+	var path=PackedVector2Array([Vector2(n,0),Vector2(w,0),Vector2(w,h2-r),Vector2(w-r,h2),Vector2(w,h2+r),Vector2(w,h-n),Vector2(w-n,h),Vector2(0,h),Vector2(0,h2+r),Vector2(r,h2),Vector2(0,h2-r),Vector2(0,n)])
+	for i in path.size():path[i]+=Vector2(x,y)
+	c.draw_colored_polygon(path,body)
+	path.append(path[0])
+	c.draw_polyline(path,Color(accent,.31),1.,true)
+	c.draw_line(Vector2(x,y+n),Vector2(x+n,y),accent,2.,true)
+	c.draw_line(Vector2(x+n,y),Vector2(x+minf(w*.43,180.),y),accent,3.)
+	c.draw_line(Vector2(x+w-n,y+h),Vector2(x+w,y+h-n),accent,2.,true)
+	if h>70:
+		for j in 4:
+			var at=Vector2(x+w-16-j*6,y+9)
+			c.draw_line(at,at+Vector2(-4,7),Color(accent,.64),2.,true)
+
+static func panel_at(parent,x,y,w,h,body,accent):
+	var p=Control.new()
+	p.position=Vector2(x,y)
+	p.size=Vector2(w,h)
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	p.draw.connect(ticket.bind(p,0,0,w,h,body,accent,26))
+	return p
+
+static func backdrop(c):
+	c.draw_rect(Rect2(0,0,1280,720),Color("040b14dc"))
+	for i in 12:
+		var x=i*122.
+		c.draw_line(Vector2(x+130,0),Vector2(x-144,720),Color("80ccd50b"),1.5)
+	for i in 7:
+		c.draw_line(Vector2(0,79+i*94),Vector2(1280,79+i*94),Color("80ccd509"),1.)
+	for corner in [Vector2(42,40),Vector2(1238,680)]:
+		c.draw_line(corner-Vector2(10,0),corner+Vector2(10,0),Color("7e999e"),1.)
+		c.draw_line(corner-Vector2(0,10),corner+Vector2(0,10),Color("7e999e"),1.)
+
+var sheet_art
+var sheet_color=ORANGE
+var chosen_row=0
+var ranks=[]
+var row_cost=0.
+var health=1.
+var stamina=1.
+
+func sheet_base():
+	backdrop(self)
+	var ac=sheet_color
+	ticket(self,89,47,1101,143,Color("101c25fa"),ac,27)
+	ticket(self,89,201,516,402,Color("0d1922f7"),ac,21)
+	ticket(self,617,201,573,402,Color("11222bfa"),ac,24)
+	ticket(self,89,615,1101,54,Color("0b151ce6"),ac,14)
+	# Die-cut identification photo and printed line number.
+	if sheet_art:
+		var mask=PackedVector2Array([Vector2(0,13),Vector2(13,0),Vector2(77,0),Vector2(77,92),Vector2(64,105),Vector2(0,105)])
+		var uvs=PackedVector2Array()
+		for i in mask.size():
+			uvs.append(Vector2(mask[i].x/77.,mask[i].y/111.))
+			mask[i]+=Vector2(115,66)
+		draw_colored_polygon(mask,Color.WHITE,uvs,sheet_art)
+		mask.append(mask[0])
+		draw_polyline(mask,ac,1.3,true)
+		for j in 26:box(118,72+j*3,71,1,Color("09121b2b"))
+	text_at("КИСАРАГИ    /    03:17",215,87,14,ac)
+	text_at("РАЗВИТИЕ" if mode==2 else "ИНВЕНТАРЬ",214,129,32,PAPER,true)
+	for j in 17:box(428,61+j*7,1,3,Color(ac,.32))
+	for j in 31:box(837+j*3.6,80,1+(j*13)%3,20 if j%4 else 29,Color(MUTED,.72))
+	box(451,132,688,1,LINE)
+	stripe(1126,639,6,ac)
+	if mode==2:
+		# Six-spoke summary. The selected axis shows the next rank in colour.
+		var hub=Vector2(1096,329)
+		for j in range(1,5):
+			var shape=PackedVector2Array()
+			for i in 7:shape.append(hub+Vector2.UP.rotated(i*TAU/6.)*j*14.)
+			draw_polyline(shape,Color("39535b"),1.,true)
+		if ranks.size()==6:
+			var area=PackedVector2Array()
+			for i in 6:
+				var axis=Vector2.UP.rotated(i*TAU/6.)
+				draw_line(hub,hub+axis*56,ac if chosen_row==i else LINE,1.,true)
+				area.append(hub+axis*(5.+5.1*ranks[i]))
+				draw_circle(hub+axis*56.,3. if chosen_row==i else 2.,ac if chosen_row==i else MUTED)
+			draw_colored_polygon(area,Color(ac,.31))
+			area.append(area[0])
+			draw_polyline(area,ac,1.7,true)
+		box(647,456,494,4,LINE)
+		box(647,456,494*row_cost,4,JADE if row_cost>=1. else ac)
+	else:
+		for i in 2:
+			var power=health if i==0 else stamina
+			var tone=Color("f27c69") if i==0 else JADE
+			for j in 24:
+				box(817+j*6,257+i*25,4,6,tone if power*24>j else LINE)
+		for j in 15:box(120+j*32,406,19,1,LINE)

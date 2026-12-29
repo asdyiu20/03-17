@@ -328,9 +328,9 @@ func _draw():
  hero = pt(g.hero.position)
  dest = host.destination()[0]
  selected_room = Venues.selected(g,dest)
- if host.guide.running and not host.guide.manual and not host.guide.current.is_empty():
+ if not g.grid_run.active and host.guide.running and not host.guide.manual and not host.guide.current.is_empty():
   selected_room = Venues.selected(g,host.guide.current.point)
- if small and host.guide.running and host.guide.current.get("id","").begins_with("cache") and host.jobs.tracked<=0:
+ if small and not g.grid_run.active and host.guide.running and host.guide.current.get("id","").begins_with("cache") and host.jobs.tracked<=0:
   dest = null
   selected_room = null
  busy = [Vector3(hero.x,hero.y,12 if small else 16)]

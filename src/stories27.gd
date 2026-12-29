@@ -93,10 +93,9 @@ func setup(game):
 	g.panel(badge,0,0,4,75,Color("ffc376"))
 	tip=g.label(badge,"",17,10,16,Color("ffe5b5"))
 	badge.hide()
-	card=g.panel(g.ui,190,124,900,464,Color("121922fd"))
-	g.panel(card,0,0,900,5,Color("efab64"))
+	card=g.Ink.panel_at(g.ui,190,124,900,464,Color("141e25fd"),g.Ink.GOLD)
 	title=g.label(card,"",35,24,24,Color("ffcf90"))
-	g.panel(card,450,90,1,232,Color("464449"))
+	for j in 28:g.panel(card,450,90+j*8,1,4,Color("75817e"))
 	left=g.label(card,"",35,88,18,Color("ece0c8"))
 	right=g.label(card,"",479,88,18,Color("ece0c8"))
 	for n in [left,right]:

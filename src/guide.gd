@@ -255,7 +255,7 @@ func observe(g):
   acknowledge("Три тайника открыты. Омамори спасёт от одного смертельного удара.",4.0)
  last_collection = g.collected
  if g.hero.position.distance_to(Vector3(0,0,4))>1.5: first_steps = false
- manual = g.courier.events.selected>=0 or g.map_view.jobs.tracked>0
+ manual = g.grid_run.active or g.courier.events.selected>=0 or g.map_view.jobs.tracked>0
  if g.courier.step==4 and last_tape==3:
   acknowledge("Сторона А завершена. Плеер Рэна добавляет 5 ОЗ к каждой перевязке.",5)
  last_tape = g.courier.step

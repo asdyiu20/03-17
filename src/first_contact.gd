@@ -184,8 +184,7 @@ func _draw():
  if box.end.y>461:
   x = 34 if box.get_center().x>640 else 574
   if box.position.y>290: y = 38
- draw_rect(Rect2(x,y,672,224),Color("08131bf5"))
- draw_rect(Rect2(x,y,4,224),GOLD)
+ Ink.ticket(self,x,y,672,224,Color("08131bf5"),GOLD,21)
  text_line(heading,x+23,y+36,379,26,PALE)
  text_line("ПЕРВЫЙ БОЙ    /    ПАУЗА",x+405,y+33,244,15,MINT,HORIZONTAL_ALIGNMENT_RIGHT)
  for i in rows.size():

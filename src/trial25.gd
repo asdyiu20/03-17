@@ -170,6 +170,7 @@ func amount(e,raw,dir,point,sentry=false,continuous=false,move_id=-1):
 	if e.big and relic:scale_hit*=1.17
 	if not weak and e.lockout<=0. and e.rise<=.01 and e.state!="attack" and not e.retaliate:
 		var force=(1.+.065*g.ranks[3])*(1.2 if g.paper.locks==7 else 1.)
+		if e.big and g.grid_run.reward==1:force*=1.5
 		e.guard+=raw*force*(1.35 if head else 1.)
 		if e.guard>=e.limit:
 			e.guard=0.;e.lockout=5.4

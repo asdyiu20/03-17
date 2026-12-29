@@ -10,8 +10,7 @@ func setup(scene):
 	layer=11
 	hide()
 	g.panel(self,0,0,1280,720,Color(.012,.021,.036,.84)).mouse_filter=Control.MOUSE_FILTER_STOP
-	g.panel(self,310,95,660,530,Color("111a21"))
-	g.panel(self,310,95,660,4,Ink.ORANGE)
+	Ink.panel_at(self,310,95,660,530,Color("101c25"),Ink.ORANGE)
 	g.label(self,"03:17     /     НАСТРОЙКИ",353,128,26,Ink.PAPER)
 	g.label(self,"Настройки действуют до выхода из игры",353,174,16)
 	for i in 6:
@@ -23,6 +22,9 @@ func setup(scene):
 		for part in ["slider","grabber_area","grabber_area_highlight"]:
 			var skin=StyleBoxFlat.new()
 			skin.bg_color=Ink.LINE if part=="slider" else (Ink.JADE if part=="grabber_area" else Ink.ORANGE)
+			skin.corner_radius_bottom_right=4
+			skin.corner_radius_top_left=4
+			skin.skew=Vector2(.16,0.)
 			skin.content_margin_top=3
 			skin.content_margin_bottom=3
 			bar.add_theme_stylebox_override(part,skin)

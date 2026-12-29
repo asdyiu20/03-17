@@ -1,6 +1,11 @@
 extends CanvasLayer
 const Ink=preload("res://ink34.gd")
 var readouts=[]
+var board
+var accent
+var portrait_cache={}
+var selected_style
+var plain_style
 var heal_btn
 var g
 var page=0
@@ -62,51 +67,65 @@ func display(n):
 	cursor=pinned if page==1 and pinned>=0 else 0
 	rows.clear()
 	active.clear()
-	Ink.mount(self,page+1)
+	var id=g.hud_art.who
+	board=Ink.mount(self,page+1)
+	accent=g.selector.ACCENTS[id]
+	board.sheet_color=accent
+	if not portrait_cache.has(id):
+		var photo=Image.new()
+		var path="res://pass_"+["kurisu","lain","akame"][id]+".bin"
+		if photo.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))==OK:
+			portrait_cache[id]=ImageTexture.create_from_image(photo)
+	board.sheet_art=portrait_cache.get(id)
 	btn("L    Развитие",452,77,182,43,display.bind(1),page==1)
 	btn("I    Инвентарь",641,77,186,43,display.bind(2),page==2)
 	btn("Esc    Закрыть",974,77,166,43,display.bind(0))
 
-	account=txt("",141,152,20)
-	txt("БОЙ ПРОДОЛЖАЕТСЯ" if g.linked else "II     ПАУЗА",957,156,15,RUST if g.linked else DIM)
+	account=txt("",215,148,17)
+	txt("БОЙ ПРОДОЛЖАЕТСЯ" if g.linked else "II     ПАУЗА",958,149,15,RUST if g.linked else DIM)
 	if page==1:
 		txt("ХАРАКТЕРИСТИКА",158,208,14,DIM)
 		txt("РАНГ",361,208,14,DIM)
 		txt("ЦЕНА В ДУШАХ",467,208,14,DIM)
 		for i in 6:
 			var y=240+i*59
-			var b=btn("",140,y,451,51,select.bind(i))
+			var b=btn("",129,y,456,51,select.bind(i))
 			active.append(b)
-			var mark=rect(140,y,4,51,GOLD)
-			var name_tag=txt("",190,y+13,17)
+			if i==0:
+				plain_style=b.get_theme_stylebox("normal")
+				selected_style=plain_style.duplicate()
+				selected_style.bg_color=Color("213541").lerp(accent,.17)
+				selected_style.border_color=accent
+			var mark=rect(130,y+6,3,39,accent)
+			var name_tag=txt("",190,y+13,16)
 			var rank=txt("",361,y+6,15)
 			var cost=txt("",469,y+12,18)
-			cost.size.x=102
+			cost.size.x=96
 			cost.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 			var ticks=[]
 			for j in g.MAX_RANK:ticks.append(rect(347+j*8,y+34,6,5,DIM))
 			rows.append([mark,name_tag,rank,cost,ticks])
 		Ink.mount(self,4)
-		detail=txt("",637,221,22,GOLD)
-		pin_button=btn("",939,218,177,37,track)
-		forecast=txt("",638,271,17,DIM)
-		effect=txt("",637,291,34,TEAL)
-		extra=txt("",638,345,16,LIGHT)
-		extra.size=Vector2(470,65)
+		detail=txt("",647,219,22,accent)
+		pin_button=btn("",960,218,177,37,track)
+		forecast=txt("",647,267,17,DIM)
+		effect=txt("",647,290,34,TEAL)
+		extra=txt("",647,346,15,LIGHT)
+		extra.size=Vector2(373,64)
 		extra.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		rect(638,412,477,1,Color("3b494b"))
-		quote=txt("",638,427,18,GOLD)
-		next_cost=txt("",638,463,15,DIM)
-		buy=btn("",637,511,478,54,purchase,true)
-		txt("↑ ↓    Выбор     /     Enter    Повысить     /     G    Закрепить           •           У каждой характеристики своя цена",142,623,16,DIM)
+		rect(647,416,494,1,Color("3b494b"))
+		quote=txt("",647,425,17,GOLD)
+		next_cost=txt("",647,469,15,DIM)
+		buy=btn("",647,516,494,55,purchase,true)
+		txt("↑ ↓    Выбор     /     Enter    Повысить     /     G    Закрепить           •           Цена растёт с рангом",127,630,15,DIM)
 	else:
 		txt("СНАРЯЖЕНИЕ",141,209,15,DIM)
-		for i in 2:active.append(btn("",141,239+56*i,455,47,equip.bind(i)))
-		heal_btn=btn("H    Перевязка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),141,352,455,44,heal)
-		txt("НАХОДКИ    /    ПРОКРУТКА КОЛЕСОМ МЫШИ",141,414,14,GOLD)
+		for i in 2:active.append(btn("",127,239+56*i,457,47,equip.bind(i)))
+		heal_btn=btn("H    Перевязка    /    +%d ОЗ"%(g.alarms.healing()+(5 if g.courier.step==4 else 0)+(10 if g.stories.owns(1) else 0)),127,352,457,44,heal)
+		txt("НАХОДКИ    /    ПРОКРУТКА КОЛЕСОМ МЫШИ",128,417,14,accent)
 		var scroll=ScrollContainer.new()
-		scroll.position=Vector2(141,440)
-		scroll.size=Vector2(458,152)
+		scroll.position=Vector2(128,440)
+		scroll.size=Vector2(456,144)
 		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 		add_child(scroll)
 		detail=txt("",0,0,14)
@@ -115,13 +134,13 @@ func display(n):
 		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		detail.add_theme_constant_override("line_spacing",-3)
 		Ink.mount(self,5).who=2 if g.model.rogue else int(g.model.mage)
-		txt("СОСТОЯНИЕ     /     "+("ЛОВКАЧ" if g.model.rogue else "МАГ СЕТИ" if g.model.mage else "ИНЖЕНЕР"),649,214,17,GOLD)
+		txt("СОСТОЯНИЕ     /     "+("ЛОВКАЧ" if g.model.rogue else "МАГ СЕТИ" if g.model.mage else "ИНЖЕНЕР"),649,214,17,accent)
 		readouts.clear()
 		for j in 9:
 			var y=247+j*25
-			rect(649,y+23,464,1,Color("2b3c44"))
+			rect(649,y+23,493,1,Color("2b3c44"))
 			var stat=txt("",649,y,16,DIM)
-			var amount=txt("",845,y,16,TEAL)
+			var amount=txt("",871,y,16,TEAL)
 			amount.size.x=266
 			amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 			readouts.append([stat,amount])
@@ -131,9 +150,10 @@ func display(n):
 				if g.stories.owns(k):items.append(g.stories.ITEM[k])
 			txt("N   /   Архив района   •   Предметы %d из 6"%items.size(),650,488,14,GOLD)
 			for k in items.size():txt(items[k],650+230*(k%2),516+22*floori(k/2.),14)
-		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Q   Цепь +50% по метке     •     E   Стазис     •     F   +30 ОЗ и ускорение" if g.model.mage else "Выбери оружие мышью. Снаряжение и развитие сохраняются между петлями до выхода из игры.",141,623,14,DIM)
+		txt("ПКМ перед ударом или тараном   •   ЛКМ / V в ответ ×1,65   •   Удержание ПКМ снижает урон спереди на 76%" if g.model.rogue else "ЛКМ   Метка на 6 с     •     Q   Цепь +50% по метке     •     E   Стазис     •     F   +30 ОЗ и ускорение" if g.model.mage else "Выбери оружие мышью. Снаряжение и развитие сохраняются между петлями до выхода из игры.",127,631,14,DIM)
 	refresh()
 func select(i):
+	if page!=1:return
 	cursor=posmod(i,6)
 	refresh()
 func equip(i):
@@ -147,6 +167,7 @@ func heal():
 func purchase():
 	if page!=1 or buy.disabled:return
 	g.upgrade(cursor)
+	g.signal_fx.pulse=maxf(.12,g.signal_fx.pulse)
 	if pinned==cursor and g.ranks[cursor]>=g.MAX_RANK:pinned=-1
 	refresh()
 func value(i,k):
@@ -167,7 +188,8 @@ func benefit(i):
 			return "Турель     %d  →  %d     •     Импульс     %d  →  %d"%[roundi(a*.61),roundi(b*.61),roundi(a*1.6),roundi(b*1.6)]
 		3:
 			var force=1.2 if g.paper.locks==7 else 1.
-			return "Пробой защиты босса     ×%.2f  →  ×%.2f"%[(1.+.065*r)*force,(1.+.065*(r+1))*force]
+			if g.grid_run.reward==1:force*=1.5
+			return "Пробой в депо     ×%.2f  →  ×%.2f"%[(1.+.065*r)*force,(1.+.065*(r+1))*force]
 	return notes[i]
 func refresh():
 	if not page:return
@@ -177,8 +199,9 @@ func refresh():
 			var row=rows[i]
 			var capped=g.ranks[i]>=g.MAX_RANK
 			row[0].visible=cursor==i
+			active[i].add_theme_stylebox_override("normal",selected_style if cursor==i else plain_style)
 			row[1].text=("◆  " if pinned==i else "")+list_titles[i]
-			row[1].add_theme_color_override("font_color",GOLD if cursor==i else LIGHT)
+			row[1].add_theme_color_override("font_color",accent if cursor==i else LIGHT)
 			row[2].text="%d / %d"%[g.ranks[i],g.MAX_RANK]
 			row[3].text="МАКС." if capped else str(g.price(i))
 			row[3].add_theme_color_override("font_color",GOLD if capped else (TEAL if g.souls>=g.price(i) else DIM))
@@ -187,6 +210,10 @@ func refresh():
 		var full=r>=g.MAX_RANK
 		var cost=g.price(cursor)
 		var left=g.souls-cost
+		board.chosen_row=cursor
+		board.ranks=g.ranks
+		board.row_cost=1. if full else clampf(float(g.souls)/cost,0.,1.)
+		board.queue_redraw()
 		detail.text=list_titles[cursor].to_upper()
 		forecast.text=definitions[cursor]
 		effect.text=value(cursor,0)+("   →   "+value(cursor,1) if not full else "")
@@ -208,6 +235,8 @@ func refresh():
 			active[i].text="%s    %s      %d/%d      •     %d м"%["◆" if chosen else "◇",(["Луч","Веер"] if g.model.mage else ["Пистолет .45","Обрез 12К"])[i],g.ammo if chosen else g.magazines[i],[100 if g.model.mage else 8,2][i],[15,9][i]]
 			active[i].disabled=not chosen and ((g.linked and g.cooldown>.03) or g.reload_time>0 or g.stab>.01 or g.jump_left>0)
 		var found=[]
+		if g.grid_run.reward>=0:found.append(g.grid_run.bonus())
+		if g.tuner.power>0:found.append("Частоты   /   −%.1f с отката за убийство"%(g.tuner.power*.5))
 		for i in g.cases.size():
 			if not g.cases[i].visible:found.append(g.rewards[i].split("   ")[0])
 		if g.film.total==3:found.append("Плёнка   •   Бег −25%")
@@ -217,10 +246,13 @@ func refresh():
 		if g.paper.has(3):found.push_front("Крылья Мио +6 ОЗ")
 		if g.paper.locks==7:found.push_front("Резонанс +20% пробоя")
 		if g.trials.relic:found.push_front("Медный звон  +17% в депо")
-		detail.text="Обычные тайники отмечены на карте M." if found.is_empty() else ""
+		detail.text="Обыщи здания и переулки. Находки появятся здесь." if found.is_empty() else ""
 		for i in range(0,found.size(),2):
 			detail.text+=found[i]+("    •    "+found[i+1] if i+1<found.size() else "")+"\n"
 		heal_btn.disabled=g.hp>=g.maxhp or g.kits<=0
+		board.health=clampf(float(g.hp)/g.maxhp,0.,1.)
+		board.stamina=clampf(float(g.energy)/g.endurance(),0.,1.)
+		board.queue_redraw()
 		var pairs=[["Здоровье","%d / %d"%[maxi(0,roundi(g.hp)),g.maxhp]],["Выносливость","%d / %d"%[g.energy,g.endurance()]]]
 		var power=g.damage*(1.+g.ranks[4]*.12)
 		if g.model.rogue:
