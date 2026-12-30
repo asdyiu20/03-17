@@ -5,8 +5,10 @@ using static UnityEngine.Mathf;
 public partial class Night52 {
     sealed class Mob {
         public GameObject obj;
-        public float alert,hp,max,wind,delay,stun,hurt,dead;
+        public float mark,alert,hp,max,wind,delay,stun,hurt,dead;
         public int kind;
+        public Duel duel;
+        public Fall57 fall;
         public Vector3 pos=>obj.transform.position;
         public bool big=>kind>=3;
     }
@@ -36,6 +38,7 @@ public partial class Night52 {
         o.transform.localScale=Vector3.one*new[]{1,.96f,1.08f,1.48f,1.32f,1.33f}[kind];
         float lifePoints=new[]{62,46,136,2600,1690,1460}[kind];
         var m=new Mob{obj=o,kind=kind,hp=lifePoints,max=lifePoints,delay=.65f};
+        if(m.big)m.duel=new Duel{home=p,limit=kind==3?1040:kind==4?650:560};
         mobs.Add(m);return m;
     }
     int Cap=>Min(6,3+(Level-1)/2);
@@ -50,26 +53,32 @@ public partial class Night52 {
     }
     bool Clear(Vector3 a,Vector3 b)=>!Physics.Linecast(a+Vector3.up,b+Vector3.up,1);
     Mob Closest(Vector3 at,float range,HashSet<Mob> skip=null){
-        Mob selected=null;
+        Mob selected=null;float score=range;
         foreach(var m in mobs){
             float d=Vector3.Distance(at,m.pos);
             if(m.hp<=0||d>=range||skip!=null&&skip.Contains(m)||!Clear(at,m.pos))continue;
-            selected=m;range=d;
+            float rank=d-(skip!=null&&m.mark>0?16:0);if(rank>=score)continue;
+            selected=m;score=rank;
         }
         return selected;
     }
-    void Damage(Mob m,float power,float stun=0){
+    void Damage(Mob m,float power,float stun=0,int move=-1,bool head=false){
         if(m==null||m.hp<=0)return;
         m.alert=5;
-        m.hp-=power*(m.big&&m.wind>0?.66f:1);
-        m.hurt=.16f;m.stun=Max(m.stun,m.big?Min(stun,.45f):stun);
+        power*=OnAir(m);m.hp-=m.big?DuelHit(m,power,move,head):power;
+        m.hurt=.16f;m.stun=Max(m.stun,m.big?0:stun);
         if(m.stun>0)m.wind=0;
         if(m.hp>0)return;
-        if(!m.big&&m!=huntTarget)RememberArea(pos);
-        kills++;souls+=new[]{18,21,30,500,260,225}[m.kind];
-        Sound("fall",.26f);m.dead=1.6f;
-        if(m.kind==4){flags|=8;Tell("Смотритель повержен. Открой камеру 12 на западе.");}
-        if(m.kind==5){damage+=8;Tell("Медный звон   /   +8 урона");}
+        if(m.big)m.duel.Clear();else if(m!=huntTarget)RememberArea(pos);
+        if(carrying&&!m.big)charge=Min(38,charge+4);
+        for(int j=0;j<3;j++)cd[j]=Max(0,cd[j]-powerRadio*.5f);
+        if(m.kind!=3&&hp>0)AirKill();
+        kills++;if(Paper(3))hp=Min(baseHealth,hp+6);if(Own(5)&&!m.big)souls+=3;souls+=new[]{18,21,30,500,260,225}[m.kind];
+        Voice59(m.pos,"fall",.39f);m.dead=3.45f;
+        m.fall=m.obj.AddComponent<Fall57>();
+        m.fall.StartFall(arc,m.kind+3,Flat(m.pos-pos).normalized);
+        if(m.kind==4){flags|=8;Tell(kills>=6?"Смотритель повержен. Путь к депо свободен.":"Смотритель повержен. Осталось врагов    /    "+(6-kills));}
+        if(m.kind==5){bellRelic=true;Tell("Медный звон   /   +17% урона Машинисту");}
         if(m.kind==3)won=true;
     }
     int Blast(Vector3 p,float radius,float power,float stun,bool ordinary=false){
@@ -82,22 +91,37 @@ public partial class Night52 {
     void Hurt(float amount,Mob source=null){
         if(safe>0)return;
         if(blocked&&source!=null&&energy>=12){
-            if(guard<.18f){Damage(source,Power*2,.95f);safe=.45f;Sound("seal");Tell("Парирование");return;}
+            if(guard<.18f){Deflect59(source);return;}
             amount*=.24f;energy-=12;
         }
-        hp=Max(0,hp-amount*Max(.45f,1-.045f*ranks[5]));safe=.43f;Sound("pain");
+        amount=AirWound(amount);hp=Max(0,hp-Round(amount*(1-.03f*ranks[5])));safe=.43f;Sound("pain");
+        if(carrying)charge=Max(0,charge-3);
+        if(depot&&gridReward==0&&!resuscitated&&hp<=baseHealth*.35f){
+            resuscitated=true;hp=Min(baseHealth,hp+Ceil(.4f*baseHealth));safe=2;
+            Sound("fork");Tell("Больница на связи    /    +40% ОЗ");
+        }
+        if(hp<=0&&charm59){charm59=false;hp=Ceil(baseHealth*.30f);energy=MaxEnergy;safe=2;Sound("fork");Tell("Омамори    /    Оберег разорван. Отходи!");}
+        if(hp<=0&&chosen[2]==6&&!revived){
+            revived=true;hp=Ceil(baseHealth*.45f);safe=2;Sound("fork");Tell("103.1 FM    /    Вторая жизнь");
+        }
     }
     void Skill(int i){
         if(cd[i]>0)return;
         float tech=1+.12f*ranks[4];
         if(i==2){
-            boost=5;cd[2]=18;
+            boost=Own(2)?6:5;cd[2]=18;
             if(hero==1){hp=Min(baseHealth,hp+30);ammo=MaxAmmo;reload=0;}
         }else if(i==1){
-            cd[1]=8;
+            cd[1]=hero==2?9:8;
             if(hero==2){safe=.85f;energy=Min(MaxEnergy,energy+30);Ring(pos,1.5f,Jade);}
             else{
-                Blast(pos,6,Power*tech*(hero==0?1.6f:.94f),hero==0?1.2f:3.8f);
+                if(hero==0)Blast(pos,6,Power*tech*1.6f,1.2f);
+                    else foreach(var target in mobs){
+                        if(target.hp<=0||(target.pos-pos).sqrMagnitude>36||!Clear(pos,target.pos))continue;
+                        target.stun=Max(target.stun,target.big?1.1f:3.8f);
+                        Damage(target,Power*tech*.94f);
+                        Trace(pos+Vector3.up,target.pos+Vector3.up,Jade,.045f,.24f);
+                    }
                 if(hero==0&&turret)Blast(turret.transform.position,6,Power*tech*1.6f,1.2f);
             }
         }else if(hero==0){
@@ -110,24 +134,33 @@ public partial class Night52 {
             for(int j=0;j<4;j++){
                 var m=Closest(from,j==0?14:7,skip);if(m==null)break;
                 Trace(from+Vector3.up,m.pos+Vector3.up,Jade,.1f,.32f);skip.Add(m);from=m.pos;
-                Damage(m,Power*tech*2.15f*Pow(.8f,j));
+                Damage(m,Power*tech*2.15f*Pow(.8f,j)*(m.mark>0?1.5f:1));m.mark=0;
             }
             if(skip.Count==0){Tell("Нет цели в пределах 14 м");return;}
             cd[0]=12;
         }else{
-            if(energy<21)return;
-            energy-=21;slash=fire=.43f;combo=2;cd[0]=6;
-            Blast(pos,3.3f,Power*tech*2.8f,.6f);
+            if(!StartCut(0,true))return;cd[0]=6;
         }
+        if(i==0&&Own(0))cd[0]-=2;if(i==1&&Own(4))cd[1]-=1;
         Sound(i==0?"fork":"spark");Tell(Moves[hero,i]);
     }
     void Shoot(){
+        if(hero==2){ThrowStars();return;}
         if(hero!=2&&ammo<=0){Reload();return;}
         bool beam=hero==1,wide=shortGun&&hero!=2;
-        fire=(hero==2?.58f:wide?.56f:beam?.08f:.27f)*(boost>0?.62f:1);raise=.46f;
-        if(hero!=2)ammo=Max(0,ammo-(beam?wide?12:3:1));
+        fire=(wide?.56f:beam?.08f:.27f)*(boost>0?.62f:1);raise=.46f;
+        ammo=Max(0,ammo-(beam&&!wide?3:1));
+        if(wide&&beam){Fan59();return;}
+        if(hero==0){
+            rig.rotation=Quaternion.Euler(0,yaw,0);
+            if(weapon.transform.forward.y<-.58f){
+                var palm=weapon.transform.TransformPoint(0,-.021f,-.014f);
+                weapon.transform.rotation=cam.transform.rotation;
+                weapon.transform.position+=palm-weapon.transform.TransformPoint(0,-.021f,-.014f);
+            }
+        }
         var ray=cam.ViewportPointToRay(new Vector3(.5f,.5f,0));
-        float distance=wide?11:32;
+        float distance=wide?11:beam?15:32;
         if(Physics.Raycast(ray,out var wall,distance,1))distance=wall.distance;
         Vector3 end=ray.GetPoint(distance);
         Mob best=null;
@@ -142,15 +175,23 @@ public partial class Night52 {
             if(wide)Damage(m,Power*(beam?1.3f:2.6f));
             else{best=m;distance=t;end=center;}
         }
-        if(best!=null)Damage(best,Power*(beam?.34f:hero==2?1.35f:1));
-        var origin=pos+Vector3.up*1.3f+rig.right*.3f;
-        Trace(origin,beam?end:Vector3.Lerp(origin,end,.19f),beam?Jade:Gold,beam?.055f:.018f,beam?.095f:.05f);
-        Sound(beam?"spark":hero==2?"fork":wide?"blast":"gun",beam?.08f:.38f);
+        if(best==null&&wall.collider!=null&&!depot)Glass(wall.point);
+        if(best!=null){
+            bool head=ray.GetPoint(distance).y-best.pos.y>1.47f*best.obj.transform.localScale.y;
+            if(beam)best.mark=6;
+            Damage(best,Power*(beam?.271f*(boost>0?2:1)*(best.big?1.24f:1):1)*(head?1.65f:1),0,-1,head);
+        }
+        if(hero==0)kick=1;
+        var origin=hero==0?weapon.transform.TransformPoint(shortGun?new Vector3(0,.048f,.39f):new Vector3(0,.07f,.213f)):pos+Vector3.up*1.3f+rig.right*.3f;
+        if(hero==0)FlashShot(origin,end,wide);
+        else Trace(origin,end,beam?Jade:Gold,beam?.047f:.012f,beam?.095f:.055f);
+        Sound(beam?"spark":wide?"blast":"gun",beam?.08f:.38f);
     }
     void Cut(float reach,float power){
         if(energy<9)return;
-        rig.rotation=Quaternion.Euler(0,yaw,0);combo=(combo+1)%3;energy-=9;slash=.43f;fire=boost>0?.27f:.46f;
-        foreach(var m in mobs)if((m.pos-pos).magnitude<reach&&Vector3.Dot(Flat(cam.transform.forward).normalized,Flat(m.pos-pos).normalized)>.18f&&Clear(pos,m.pos))Damage(m,power,.19f);
+        if(hero!=2)melee=.74f;
+        rig.rotation=Quaternion.Euler(0,yaw,0);combo=(combo+1)%3;energy-=9;slash=.43f;fire=hero!=2?.74f:boost>0?.27f:.46f;
+        foreach(var m in mobs)if((m.pos-pos).magnitude<reach&&Vector3.Dot(Flat(cam.transform.forward).normalized,Flat(m.pos-pos).normalized)>.18f&&Clear(pos,m.pos))Damage(m,power,.19f,hero==2?combo:3);
         Sound("bash",.3f);
     }
     void Combat(float dt){
@@ -161,42 +202,43 @@ public partial class Night52 {
                 if(m!=null){
                     turret.transform.forward=Flat(m.pos-p).normalized;
                     Trace(p+Vector3.up,m.pos+Vector3.up,Gold,.022f,.06f);
-                    Damage(m,Power*.61f*(1+.12f*ranks[4]));Sound("sentry",.24f);gunClock=boost>0?.13f:.25f;
+                    Damage(m,(m.big?.42f:1)*Power*.61f*(1+.12f*ranks[4]));Sound("sentry",.24f);gunClock=boost>0?.13f:.25f;
                 }
             }
         }
         for(int i=mobs.Count-1;i>=0;i--){
             var m=mobs[i];
             if(m.hp<=0){
-                Pose(m.obj,120,Min(22.9f,(1.6f-m.dead)*21),24);
+                m.fall.Tick(dt);
                 if((m.dead-=dt)<=0){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);}continue;
             }
-            m.hurt-=dt;
+            m.mark=Max(0,m.mark-dt);m.hurt-=dt;
             Tint(m.obj,m.hurt>0?Red:stasis>0||m.stun>0?Jade:Color.white);
             if(stasis>0||(m.stun-=dt)>0)continue;
             var target=echo&&echoLife>0&&!m.big&&(echo.transform.position-m.pos).magnitude<14&&Clear(m.pos,echo.transform.position)?echo.transform.position:pos;
+            if(!depot&&!m.big&&m.wind<=0&&target==pos)target=Lure(m.pos,target);
             var delta=Flat(target-m.pos);var d=delta.magnitude;
-            if(m.big&&d>21)continue;
+            if(m.big){DuelStep(m,dt);continue;}
             if(!m.big&&m!=huntTarget&&d>32){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);continue;}
             if(Unaware(m,d,dt,target))continue;
             if(d>.15f)m.obj.transform.forward=delta.normalized;
-            float radius=m.big?(m.hp<m.max*.5f?3.9f:3.2f):1.55f;
+            float radius=1.55f;
             bool walking=false;
             m.delay-=dt;
             if(m.wind>0){
                 m.wind-=dt;
                 if(m.wind<=0){
-                    if(Flat(pos-m.pos).magnitude<radius&&pos.y<.56f&&Clear(pos,m.pos))Hurt(m.big?34:12,m);
-                    m.delay=m.big?.75f:1.13f;
+                    if(Flat(pos-m.pos).magnitude<radius&&pos.y<.56f&&Clear(pos,m.pos))Hurt(12,m);
+                    m.delay=1.13f;
                 }
             }else if(d<radius*.85f&&m.delay<=0&&target==pos){
-                m.wind=m.big?.91f:.46f;Ring(m.pos,radius,Red,m.wind);
+                m.wind=.46f;Voice59(m.pos,m.kind==2?"mask":"cry",.17f);Ring(m.pos,radius,Red,m.wind);
             }else if(d>.94f){
-                var dir=delta.normalized;float speed=m.big?2.95f:m.kind==1?4.15f:m.kind==2?1.46f:2.15f;
+                var dir=delta.normalized;float speed=m.kind==1?4.15f:m.kind==2?1.46f:2.15f;
                 if(Physics.SphereCast(m.pos+Vector3.up,.22f,dir,out var obstacle,.23f,1))dir=Vector3.ProjectOnPlane(dir,obstacle.normal).normalized;
                 m.obj.transform.position+=Flat(dir)*speed*dt;walking=true;
             }
-            Pose(m.obj,m.hurt>0?72:m.wind>0?48:walking?24:0,m.hurt>0?( .16f-m.hurt)*96:m.wind>0?22*(1-m.wind/(m.big?.91f:.46f)):clock*(walking?28:10),24);
+            Pose(m.obj,m.hurt>0?72:m.wind>0?48:walking?24:0,m.hurt>0?( .16f-m.hurt)*96:m.wind>0?22*(1-m.wind/.46f):clock*(walking?28:10),24);
         }
     }
 }

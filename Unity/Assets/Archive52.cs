@@ -1,14 +1,53 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Asset conversion is offline. The player reads only native mesh/texture data.
+// Standalone Unity content. The district, each animated actor and the audio bank load independently.
 public sealed class Archive52 : IDisposable {
-    readonly BinaryReader r;
+    BinaryReader r;
+    static readonly string[] actors={"Kurisu","Lain","Akame","Walker","Runner","Heavy","Driver","Watchman","Drowned","LocalA","LocalB","LocalC"};
+    static BinaryReader OpenBank(string name){
+        var folder=Path.Combine(Application.streamingAssetsPath,"Kisaragi");
+        using(var compressed=new MemoryStream()){
+            for(int i=0;;i++){
+                string file=Path.Combine(folder,name+"."+i.ToString("D2")+".bytes");
+                if(i>0&&!File.Exists(file))break;
+                using(var part=File.OpenRead(file))part.CopyTo(compressed);
+            }
+            compressed.Position=0;
+            var bytes=new MemoryStream();
+            using(var gzip=new GZipStream(compressed,CompressionMode.Decompress))gzip.CopyTo(bytes);
+            bytes.Position=0;
+            return new BinaryReader(bytes);
+        }
+    }
+    void CheckEnd(string name){
+        if(r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("Unexpected end of "+name);
+    }
+    // Animation samples store the low and high bytes of the frame deltas in separate planes.
+    static byte[] Poses(byte[] packed,int stride){
+        int count=packed.Length/2;var values=new ushort[count];
+        for(int i=0;i<count;i++){
+            int diff=packed[i]|(packed[i+count]<<8);
+            values[i]=unchecked((ushort)(diff+(i<stride?0:values[i-stride])));
+        }
+        Buffer.BlockCopy(values,0,packed,0,packed.Length);return packed;
+    }
     public readonly Material paint;
+    public class Vehicle {
+        public Vector3 point;
+        public Quaternion turn;
+        public Mesh surface;
+        public Color32[] good,broken;
+        public bool hit,empty,medical;
+        public GameObject lamps,cross;
+        public float alarm;
+    }
+    public readonly List<Vehicle> cars=new List<Vehicle>();
     public readonly Vector3[][] stops=new Vector3[5][];
     public readonly string[] rewards;
     public readonly Model[] cast=new Model[12];
@@ -22,6 +61,7 @@ public sealed class Archive52 : IDisposable {
         public Mesh mesh;
         public Material mat;
         public Vector3[] hand;
+        public Vector4[] weights;
         public GameObject Spawn(string name) {
             var o=new GameObject(name);
             o.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -45,19 +85,29 @@ public sealed class Archive52 : IDisposable {
         t.wrapMode=TextureWrapMode.Clamp;t.filterMode=FilterMode.Bilinear;return t;
     }
     public Archive52(){
-        r=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"Kisaragi.bin")));
-        using(r){
-            if(Int()!=31752)throw new InvalidDataException("Wrong district version");
+        int nw;
+        using(r=OpenBank("District")){
+            if(Int()!=31757)throw new InvalidDataException("Wrong district version");
             paint=new Material(Resources.Load<Shader>("Night"));
             font=Font.CreateDynamicFontFromOSFont(new[]{"Yu Gothic","Meiryo","Arial"},48);
+            Font.textureRebuilt+=Reprint;
             city=Group("Кисараги",true);
             for(int j=0;j<4;j++){props[j]=Group(new[]{"Турель","Пистолет","Обрез","Катана"}[j],false);props[j].SetActive(false);}
             var walls=new GameObject("Коллизии");
             walls.transform.SetParent(city.transform,false);
-            int nw=Int();
+            nw=Int();
             for(int j=0;j<nw;j++){
                 var part=new GameObject("Стена "+j);part.transform.SetParent(walls.transform,false);
-                var b=part.AddComponent<BoxCollider>();b.center=Point();b.size=Raw();outlines.Add(new Bounds(b.center,b.size));
+                var b=part.AddComponent<BoxCollider>();var middle=Point();var size=Raw();
+                // The old collision stream only stored top elevation. Restore bottom heights
+                // for the arcade, record store and photo lab, including their upstairs furniture.
+                float bottom=0;
+                if(Mathf.Abs(middle.x+11)<4.03f && (Mathf.Abs(middle.z+13)<4.48f||Mathf.Abs(middle.z+4)<4.48f||Mathf.Abs(middle.z-14)<4.48f)){
+                    if(Mathf.Abs(size.y-6.4f)<.01f)bottom=3.18f;
+                    else if(Mathf.Abs(size.x-7.86f)<.01f&&Mathf.Abs(size.y-3.36f)<.01f)bottom=3.14f;
+                    else if(size.y>4.4f)bottom=3.36f;
+                }
+                b.center=middle+Vector3.up*(bottom*.5f);b.size=size-Vector3.up*bottom;outlines.Add(new Bounds(b.center,b.size));
             }
             for(int k=0;k<5;k++){
                 stops[k]=new Vector3[Int()];
@@ -65,7 +115,27 @@ public sealed class Archive52 : IDisposable {
             }
             rewards=new string[stops[0].Length];
             for(int j=0;j<rewards.Length;j++)rewards[j]=Str();
-            for(int j=0;j<cast.Length;j++)cast[j]=ReadModel(j);
+            CheckEnd("District");
+        }
+        for(int j=0;j<actors.Length;j++){
+            using(r=OpenBank(actors[j])){
+                cast[j]=ReadModel(j);
+                CheckEnd(actors[j]);
+            }
+        }
+        using(r=OpenBank("Bind")){
+            for(int j=3;j<=8;j++){
+                var m=cast[j];int width=m.mat.GetTexture("_Frames").width;
+                m.weights=new Vector4[width];
+                for(int k=0;k<width;k++){
+                    var p=Raw();float link=r.ReadSingle();
+                    if(link<0||link>9)throw new InvalidDataException("Bone index "+link);
+                    m.weights[k]=new Vector4(p.x,p.y,p.z,link);
+                }
+            }
+            CheckEnd("Bind");
+        }
+        using(r=OpenBank("Sounds")){
             int ns=Int();
             for(int i=0;i<ns;i++){
                 string name=Str();byte[] raw=Blob();
@@ -74,12 +144,11 @@ public sealed class Archive52 : IDisposable {
                 var clip=AudioClip.Create(name,pcm.Length,1,24000,false);
                 clip.SetData(pcm,0);audio[name]=clip;
             }
-            r.BaseStream.Seek(Int(),SeekOrigin.Current); // Skip legacy UI artwork.
             if(Int()!=52317||r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("Truncated district");
             Debug.Log("KISARAGI / 12 animated actors, "+nw+" walls, "+ns+" audio clips, "+rewards.Length+" caches");
         }
     }
-    public void Dispose()=>r.Dispose();
+    public void Dispose(){Font.textureRebuilt-=Reprint;r.Dispose();}
     class Batch {
         public List<Vector3> pos=new List<Vector3>();
         public List<Color32> col=new List<Color32>();
@@ -89,21 +158,33 @@ public sealed class Archive52 : IDisposable {
     // reflections once into the vertices. Only the broad street tiles need subdivision.
     static Color32 NightTint(Vector3 p,Color c){
         float high=Mathf.Max(c.r,Mathf.Max(c.g,c.b));
-        float hot=Mathf.Clamp01((high-.68f)*4.6f)*Mathf.Clamp01((high-Mathf.Min(c.g,c.b)) * 3);
+        float hot=Mathf.Clamp01((high-.59f)*5f)*(p.y>.34f?1:.27f);
         float alley=Mathf.Abs(p.x);
-        float lamp=Mathf.Repeat(p.z+13,26)-13;
+        float lamp=Mathf.Repeat(p.z+14-13*Mathf.Sign(p.x),26)-13;
         float falloff=1f/(1+.24f*lamp*lamp+.56f*(alley-3.78f)*(alley-3.78f));
         float grit=Mathf.PerlinNoise(p.x*3.1f+151,p.z*16+392);
-        float light= .42f + .13f*grit + .4f*falloff;
+        float light=.38f+.25f*grit+.64f*falloff;
+        float window=Mathf.Exp(-.24f*Mathf.Abs(p.z-8.7f)-.48f*Mathf.Abs(alley-6.7f));
+        Color spill=p.x<0?new Color(.018f,.57f,.84f):new Color(1,.265f,.05f);
+        if(p.y<.14f){
+            light*=.48f+.46f*grit;
+            if(high>.56f)light+=.85f*grit;
+            window+=Mathf.Exp(-.09f*Mathf.Abs(p.z-5)-.86f*Mathf.Abs(alley-4.1f))*grit*1.24f;
+        }
         if(p.y<.14f){
             float reflection=1/(1+5*Mathf.Pow(alley-3.85f+.15f*grit,2));
             c*=.47f+.58f*grit;
-            falloff+=reflection*(.3f+grit*.9f)*(.42f+Mathf.PerlinNoise(p.x*2,p.z*.7f));
+            falloff+=reflection*grit*.14f;
         }
         var lampColor=p.x<0 ? new Color(.97f,.48f,.23f):new Color(.32f,.75f,.91f);
         var tint=c*new Color(light*.79f,light*.93f,light*1.16f);
         tint+=lampColor*(falloff*(.115f+high*.23f));
-        tint=Color.Lerp(tint,c*1.16f,hot*.92f);
+        tint+=spill*(window*(p.y<.14f?.63f:.22f)*(.32f+grit));
+        if(p.x<-20&&p.x>-50)tint+=new Color(.95f,.48f,.19f)*(.28f*Mathf.Exp(-.2f*Mathf.Pow(Mathf.Repeat(p.z-3.19f,8)-4,2)-.34f*Mathf.Abs(Mathf.Abs(p.x+35)-2.37f)));
+        if(p.x>22&&p.x<50)tint+=new Color(.14f,.72f,.69f)*(.17f*Mathf.Exp(-.11f*Mathf.Abs(p.x-40)-.15f*Mathf.Abs(p.z-25)));
+        tint=Color.Lerp(tint,c*1.36f,hot);
+        if(p.y<.14f&&alley<4.64f)tint*=.58f+.54f*grit;
+        if(p.y>.002f&&p.y<.025f&&high>.7f&&alley<4.2f)tint=Color.Lerp(tint,c*1.23f,.86f);
         tint.a=1;return tint;
     }
     static void Asphalt(Batch b,Vector3 start,Vector3 width,Vector3 depth,Color paint){
@@ -117,25 +198,40 @@ public sealed class Archive52 : IDisposable {
             b.idx.Add(i-nx-2);b.idx.Add(i);b.idx.Add(i-nx-1);
         }
     }
+    public readonly List<Vector4> sources=new List<Vector4>();
     readonly List<TextMesh> displays=new List<TextMesh>();
-    float nextUpdate;
+    Material lettering;
+    Texture2D glyphs;
+    bool refresh=true;
+    void Reprint(Font changed){if(changed==font)refresh=true;}
+    void PrintSigns(){
+        Texture atlas=font.material.mainTexture;
+        if(!atlas)return;
+        var rt=RenderTexture.GetTemporary(atlas.width,atlas.height,0,RenderTextureFormat.ARGB32);
+        var old=RenderTexture.active;
+        Graphics.Blit(atlas,rt);RenderTexture.active=rt;
+        if(glyphs)UnityEngine.Object.Destroy(glyphs);
+        glyphs=new Texture2D(rt.width,rt.height,TextureFormat.RGBA32,false);
+        glyphs.ReadPixels(new Rect(0,0,rt.width,rt.height),0,0);
+        var pixels=glyphs.GetPixels32();
+        for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(255,255,255,pixels[i].a);
+        glyphs.SetPixels32(pixels);glyphs.Apply(false,true);
+        RenderTexture.active=old;RenderTexture.ReleaseTemporary(rt);
+        lettering.mainTexture=glyphs;refresh=false;
+    }
     public void UpdateSigns(Camera view, Vector3 player){
-        if(Time.unscaledTime<nextUpdate)return;
-        nextUpdate=Time.unscaledTime+.08f;
-        Vector3 eye=view.transform.position;
+        if(!lettering)return;
+        // The dynamic font can replace its atlas after a new Japanese glyph is requested.
+        if(refresh)PrintSigns();
+        var eye=view.transform.position;
         foreach(var label in displays){
             var t=label.transform;
             var delta=t.position-eye;
-            bool show=delta.sqrMagnitude<26*26 && Vector3.Dot(view.transform.forward,delta)>0
-                && Vector3.Dot(delta.normalized,t.forward)>.4f;
-            if(show){
-                var end=t.position-delta.normalized*.24f;
-                show=!Physics.Linecast(eye,end,1);
-                var screen=view.WorldToViewportPoint(t.position);
-                var body=view.WorldToViewportPoint(player+Vector3.up*.99f);
-                if(screen.z>body.z && Mathf.Abs(screen.x-body.x)<.135f && Mathf.Abs(screen.y-body.y)<.59f)show=false;
-            }
+            float d=delta.sqrMagnitude;
+            float fade=Mathf.Clamp01((2304-d)/1400)*Mathf.Clamp01((Vector3.Dot(delta.normalized,t.forward)+.02f)*6);
+            bool show=fade>0;
             if(label.gameObject.activeSelf!=show)label.gameObject.SetActive(show);
+            if(show){var c=label.color;c.a=fade;label.color=c;}
         }
     }
     GameObject Group(string name,bool world){
@@ -154,7 +250,17 @@ public sealed class Archive52 : IDisposable {
             var x=world?Point():Raw();var y=world?Point():Raw();var z=world?Point():Raw();
             var origin=world?Point():Raw();
             Color tint=Ink();
+            if(world&&origin.y>1.8f&&origin.y<6.8f&&Mathf.Max(tint.r,tint.g,tint.b)>.81f){
+                bool face=x.magnitude>.68f&&y.magnitude>.22f&&z.magnitude<.8f;
+                bool lamp=y.magnitude>.5f&&x.magnitude>.31f&&x.magnitude<.34f&&tint.g>.45f;
+                if(face||lamp)sources.Add(new Vector4(origin.x,origin.y,origin.z,(tint.b>.78f?-1:1)*Mathf.Clamp(x.magnitude+.8f,1.7f,4.7f)));
+            }
             var key=world?new Vector2Int(Mathf.FloorToInt(origin.x/14),Mathf.FloorToInt(origin.z/14)):Vector2Int.zero;
+            if(world&&(s.pos.Count==7440||s.pos.Count==7368)){
+                key=new Vector2Int(1000+cars.Count,0);
+                cars.Add(new Vehicle{point=origin,turn=Quaternion.LookRotation(z,Vector3.up),
+                    medical=Mathf.Abs(origin.z-17.1f)<.05f||Mathf.Abs(origin.z+9.37f)<.05f||origin.x< -71});
+            }
             if(!batches.TryGetValue(key,out var b))batches.Add(key,b=new Batch());
             // The original rain billboards have no texture in a static mesh.
             if(world && s.pos.Count==4 && s.idx.Count==6)continue;
@@ -170,13 +276,24 @@ public sealed class Archive52 : IDisposable {
             }
             foreach(var k in s.idx)b.idx.Add(k+start);
         }
-        if(world&&batches.Count<35)throw new InvalidDataException("District geometry is missing. Rebuild the 0.54 data.");
+        if(world&&batches.Count<35)throw new InvalidDataException("District geometry is missing. Check the district bank in StreamingAssets.");
         foreach(var pair in batches){
             if(pair.Value.pos.Count==0)continue;
             var b=pair.Value;
             var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
             mesh.SetVertices(b.pos);mesh.SetColors(b.col);mesh.SetTriangles(b.idx,0);
-            mesh.UploadMeshData(true);
+            if(pair.Key.x>=1000){
+                var car=cars[pair.Key.x-1000];
+                car.surface=mesh;car.good=b.col.ToArray();car.broken=b.col.ToArray();
+                for(int i=0;i<b.pos.Count;i++){
+                    var color=b.col[i];
+                    if(b.pos[i].y>.85f&&color.b>color.r+4){
+                        car.broken[i]=b.pos[i].y<.94f?new Color32(69,91,93,255):new Color32(5,9,13,255);
+                        car.good[i]=Color.Lerp((Color)color,new Color(.25f,.37f,.47f),b.pos[i].y>.99f?.53f:.12f);
+                    }
+                }
+                mesh.colors32=car.good;
+            }else mesh.UploadMeshData(true);
             var obj=new GameObject(name+" "+pair.Key);
             obj.transform.SetParent(parent.transform,false);
             obj.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -192,7 +309,9 @@ public sealed class Archive52 : IDisposable {
             sign.font=font;sign.fontSize=48;sign.characterSize=h*10/48;
             sign.anchor=TextAnchor.MiddleCenter;sign.alignment=TextAlignment.Center;
             sign.color=col;sign.text=label;if(world)displays.Add(sign);
-            obj.GetComponent<MeshRenderer>().sharedMaterial=font.material;
+            if(!lettering)lettering=new Material(Shader.Find("Sprites/Default")){mainTexture=font.material.mainTexture};
+            obj.transform.position+=dir.normalized*.049f;
+            obj.GetComponent<MeshRenderer>().sharedMaterial=lettering;
         }
         return parent;
     }
@@ -205,7 +324,8 @@ public sealed class Archive52 : IDisposable {
         var triangles=Indices();
         int w=Int(),h=Int();
         byte[] raw=Blob(),rgba;Vector3[] displacement=null;
-        if(raw.Length!=6*w*h)throw new InvalidDataException("Bad pose track");
+        if(raw.Length!=(index>=9?0:6*w*h))throw new InvalidDataException("Bad pose track");
+        if(index<9)raw=Poses(raw,3*w);
         if(index<3){
             var target=new Tailor55.ModelTarget();
             new Tailor55(index,w,ids,uv,col,triangles).Bake(ref w,h,raw,target);
@@ -216,12 +336,12 @@ public sealed class Archive52 : IDisposable {
             else {rgba=new byte[8*w*h];for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);}
         }
         var poses=new Texture2D(w,h,TextureFormat.RGBAHalf,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
-        poses.LoadRawTextureData(rgba);poses.Apply(false,true);
+        poses.LoadRawTextureData(rgba);poses.Apply(false,index>=9);
         a.mat=new Material(paint);
         a.mat.SetTexture("_Frames",poses);a.mat.SetFloat("_Mode",Mathf.Min(index+1,4));
         if(index<3){
             a.mat.SetTexture("_Atlas",Png());a.mat.SetTexture("_Face",Png());
-            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Vector3.Scale(Raw()+displacement[j]-Vector3.right*Tailor55.Clearance(index),index==0?new Vector3(.943f,1.012f,.967f):index==1?new Vector3(.986f,.959f,1):new Vector3(.907f,1.021f,.967f));
+            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Vector3.Reflect(Vector3.Scale(Raw()+displacement[j]-Vector3.right*Tailor55.Clearance(index),index==0?new Vector3(.943f,1.012f,.967f):index==1?new Vector3(.986f,.959f,1):new Vector3(.907f,1.021f,.967f)),Vector3.right);
         }
         return a;
     }

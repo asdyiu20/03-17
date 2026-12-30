@@ -2,10 +2,49 @@ using System.Collections;
 using UnityEngine;
 
 public partial class Night52 {
+    bool mapPreview58;
+    IEnumerator MenuPreview58(){
+        Application.runInBackground=true;coach=false;
+        yield return new WaitForSeconds(.65f);
+        foreach(var p in new[]{Page.Select,Page.Play,Page.Pause,Page.Bag,Page.Stats,Page.Tapes,Page.Air,Page.Options}){
+            if(p==Page.Play){Begin(true);chain=3;chainTime=8;bestChain=kills=3;souls=178;signalTime=0;}
+            if(p==Page.Air)OpenAir();else Menu(p);
+            yield return new WaitForSeconds(.67f);
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),p+"Preview.png"));
+            yield return new WaitForSeconds(.47f);
+            if(p==Page.Play){
+                coach=true;seenLesson=0;Spawn(0,pos+Vector3.forward*7);FirstContact();
+                if(sheet==-6&&page==Page.Read){
+                    yield return new WaitForSecondsRealtime(.32f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),"LessonPreview.png"));
+                    yield return new WaitForSecondsRealtime(.32f);CloseText();
+                }
+                coach=false;
+                SetPin(new Vector3(-52,0,15),"Западный порт");mapPreview58=true;
+                for(int mode=0;mode<2;mode++){
+                    showTasks=mode==1;
+                    yield return new WaitForSeconds(.46f);
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),mode==0?"AtlasPreview.png":"JobsPreview.png"));
+                    yield return new WaitForSeconds(.43f);
+                }
+                showTasks=false;zoom59=2;mapCenter=new Vector2(0,0);
+                yield return new WaitForSecondsRealtime(.4f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),"ZoomPreview.png"));
+                yield return new WaitForSecondsRealtime(.4f);
+                mapPreview58=false;
+                OpenText(-5);
+                yield return new WaitForSecondsRealtime(.4f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),"LockerPreview.png"));
+                yield return new WaitForSecondsRealtime(.4f);CloseText();
+            }
+        }
+        Main();
+        Debug.Log("MENU PREVIEW OK");Application.Quit();
+    }
     IEnumerator Frame(string name){
         var path=System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),name+".png");
         Debug.Log("Capturing "+path);
-        ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(),name+"-UI.png"));
+
         var rt=RenderTexture.GetTemporary(Screen.width,Screen.height,24);
         var prev=RenderTexture.active;
         cam.targetTexture=rt;
@@ -19,10 +58,105 @@ public partial class Night52 {
         Destroy(img);RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);
         yield return null;
         yield return null;
+
+    }
+    static void FailTest(string line,string stack,LogType kind){
+        if(kind==LogType.Exception||kind==LogType.Error||kind==LogType.Assert)Application.Quit(2);
     }
     IEnumerator Check(){
-        Application.runInBackground=true;
+        Application.runInBackground=true;coach=false;
         Debug.Log("Starting native checks");
+        Application.logMessageReceived+=FailTest;
+        for(int a=0;a<9;a++){
+            var model=arc.cast[a].Spawn("Fall test");
+            model.transform.position=Vector3.up*.03f+Vector3.forward*-3;
+            var rag=model.AddComponent<Fall57>();rag.StartFall(arc,a,-Vector3.forward);
+            for(int j=0;j<52;j++)rag.Tick(.033f);
+            if(!rag.Settled)throw new System.Exception("Physics "+a);
+            if(a==3){
+                avatar.SetActive(false);
+                cam.transform.SetPositionAndRotation(new Vector3(1.7f,1.8f,-5.7f),Quaternion.Euler(38,-54,0));
+                yield return Frame("Fall57");
+            }
+            model.SetActive(false);Destroy(model);
+        }
+        Debug.Log("FALL OK / 9 bodies");
+        Begin(true);
+        for(int i=0;i<2;i++){
+            var npc=nodes.Find(s=>s.type==4&&s.id==i+1);
+            Talk(npc);CloseText();
+            var parcel=nodes.Find(s=>s.type==14&&s.id==i);
+            Warp(parcel.p+Vector3.forward*.6f);Physics.SyncTransforms();
+            if(!Reach(parcel))throw new System.Exception("Errand blocked "+i);
+            near=parcel;Interact();Talk(npc);CloseText();
+        }
+        if(FinishedErrands()!=2||meds!=3||souls!=100)throw new System.Exception("Parcel rewards");
+        kills=3;completedCalls=1;RadioTime(.1f);
+        Menu(Page.Pause);yield return null;yield return Frame("Pause58");
+        Menu(Page.Bag);yield return null;yield return Frame("Bag58");
+        Menu(Page.Stats);yield return null;yield return Frame("Stats58");
+        Menu(Page.Tapes);yield return null;yield return Frame("Deck58");
+        OpenAir();yield return null;yield return Frame("Radio58");
+        CommitAir();CommitAir();CommitAir();
+        hp=42;AirKill();
+        if(hp!=50||chosen[2]!=6||Pending()>=0)throw new System.Exception("Air receiver");
+        Begin(true);
+        if(chosen[0]!=-1||unlocked[1]||FinishedErrands()!=0)throw new System.Exception("Air reset");
+        Debug.Log("AIR OK / 2 errands, 3 stations, bonus, reset");
+        CheckPort59();yield return null;
+        yield return ShopTest();
+        Begin(true);
+        foreach(int idx in new[]{3,0,1,2,3,6,4,5,7,8,9}){
+            var site=nodes.Find(s=>s.type==12&&s.id==idx);
+            near=site;Warp(site.p+Vector3.back*.64f);
+            if(Physics.CheckCapsule(pos+Vector3.up*.29f,pos+Vector3.up*1.41f,.23f,1)){
+                bool clear=false;
+                for(int dir=0;dir<16;dir++){
+                    Warp(site.p+Quaternion.Euler(0,22.5f*dir,0)*Vector3.forward*1.46f);
+                    if(!Physics.CheckCapsule(pos+Vector3.up*.29f,pos+Vector3.up*1.41f,.23f,1)&&Reach(site)){clear=true;break;}
+                }
+                if(!clear)throw new System.Exception("Blocked pickup "+idx);
+            }
+            if(idx>=7){
+                clock=0;Interact();
+                if(jam<=0||site.done)throw new System.Exception("Early relay");
+                jam=0;clock=targetBand[idx-7]/(.63f+(idx-7)*.13f);
+            }
+            torch=true;Interact();
+            if(page==Page.Read)CloseText();
+            if(idx==3&&!Paper(0)&&site.done)throw new System.Exception("Mio early claim");
+            if(idx!=3&&!site.done)throw new System.Exception("Mio unreachable "+idx);
+        }
+        if(relays!=7||mio!=127||!plane||souls!=422)throw new System.Exception("Mio rewards "+souls);
+        foreach(var set in nodes)if(set.type==13){
+            Warp(set.p+Vector3.back);near=set;Interact();
+            if(sheet!=-4||Time.timeScale>0)throw new System.Exception("Tuner start");
+            needle=targetHz;ResolveSignal(false);
+            if(set.id==0)ResolveSignal(true);
+            else if(set.id==1){needle=0;ResolveSignal(false);}
+            else for(int j=0;j<2;j++){needle=targetHz;ResolveSignal(false);}
+            if(page!=Page.Play||!set.done)throw new System.Exception("Tuner exit");
+        }
+        if(souls!=542||powerRadio!=1)throw new System.Exception("Tuner reward");
+        for(int path=0;path<2;path++){
+            Begin(true);Warp(batteryAt);if(!Pickup)throw new System.Exception("Battery");
+            Carry(path);Warp(feed[path]);
+            for(int j=0;j<110;j++)Grid(.05f);
+            if(gridReward!=path||souls!=90||carrying)throw new System.Exception("Power");
+        }
+        Begin(true);
+        foreach(var car in arc.cars)if(car.medical){
+            var right=car.turn*Vector3.right;var seat=car.point+Vector3.up*1.04f;
+            if(!Physics.Raycast(seat+right*2,-right,out var pane,2,1))throw new System.Exception("Window absent "+seat);
+            Glass(pane.point);
+            if(!car.hit)throw new System.Exception("Window hit "+pane.point);
+            Warp(car.point+right*1.45f);Traffic(.02f);Traffic(.02f);
+        }
+        if(supplies!=4||meds!=6)throw new System.Exception("Supplies "+supplies);
+        Debug.Log("CARS OK / "+arc.cars.Count+" vehicles, four single-use kits");
+        Debug.Log("AIR OK / sell, loss, tuning, hospital and depot");
+        Debug.Log("MIO OK / 7 stops, 3 relays and flyover");
+        Main();Select(0);Menu(Page.Select);
 
         yield return null;
         yield return null;
@@ -72,7 +206,43 @@ public partial class Night52 {
         avatar.SetActive(true);shade.gameObject.SetActive(true);
         yield return null;
         for(int i=0;i<3;i++){
-            Main();Select(i); Menu(Page.Select); yield return new WaitForSeconds(.16f); yield return Frame("Hero"+i); previewYaw=157;previewDistance=1.56f;yield return new WaitForSeconds(.16f);yield return Frame("Detail"+i);previewDistance=2.42f; Begin(true); yield return null; yield return null; yield return Frame("Road"+i);
+            Main();Select(i); Menu(Page.Select);
+            if(i==0){
+                foreach(int f in new[]{0,32,176})
+                    if(arc.cast[0].hand[f].x<=0)throw new System.Exception("Wrong handedness");
+            }
+            yield return new WaitForSeconds(.16f);
+            yield return Frame("Hero"+i);
+            previewYaw=157;previewDistance=1.56f;
+            yield return new WaitForSeconds(.16f);
+            yield return Frame("Detail"+i);
+            previewDistance=2.42f;
+            Begin(true); yield return null; yield return null; yield return Frame("Road"+i);
+            if(i==0){
+                for(int n=0;n<6;n++){
+                    shortGun=n==5;Equip();reload=n==3?.54f:0;melee=n==4?.37f:0;
+                    for(int j=0;j<20;j++){
+                        Gait(.02f,n==1?.04f:n==2?.11f:0,n==2,n==5,false,false,false);
+                        var sample=Current(avatar.GetComponent<MeshRenderer>()).GetVector("_Pose");
+                        var grip=arc.cast[0].hand;
+                        var expected=avatar.transform.TransformPoint(Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z));
+                        if(Vector3.Distance(weapon.transform.TransformPoint(0,-.021f,-.014f),expected)>.0001f)
+                            throw new System.Exception("Grip detached in clip "+n);
+                    }
+                }
+                shortGun=false;Equip();melee=0;
+                var label=GameObject.Find("如 月 駅 前 商 店 街");
+                if(!label||!label.activeInHierarchy)throw new System.Exception("Sign hidden");
+                Vector3 aim=label.transform.position;
+                cam.transform.LookAt(aim);
+                for(int k=0;k<3;k++){
+                    cam.transform.position=Vector3.Lerp(pos+Vector3.up*1.6f,aim,k*.35f);
+                    arc.UpdateSigns(cam,pos);
+                    if(!label.activeInHierarchy)throw new System.Exception("Sign lost at "+k);
+                }
+                yield return Frame("Sign57");
+                Debug.Log("SIGN OK / near-middle-far + right-hand grip");
+            }
             yield return null;
             var target=Spawn(2,pos+Vector3.forward*3);
             Skill(0);Skill(1);Skill(2);
@@ -115,9 +285,14 @@ public partial class Night52 {
         Debug.Log("READ / JOURNAL / QUIET STREET OK");
         yield return StreetsCheck();
         StartCity(true);
-        for(int i=0;i<3;i++){Damage(huntTarget,9999);Hunt(.01f);}
+        for(int i=0;i<3;i++){Damage(huntTarget,9999);Hunt(.01f);if(i<2)Hunt(5.1f);}
         if(huntTarget!=null||souls<210)throw new System.Exception("Intercept");
-        Debug.Log("INTERCEPT OK");
+        StartCity(true);
+        Damage(huntTarget,9999);Hunt(.01f);
+        int score=souls;
+        CashHunt();CashHunt();
+        if(Hunting||souls!=score+45)throw new System.Exception("Early payout");
+        Debug.Log("INTERCEPT OK / 3 stages and early payout");
         Begin(true);
         foreach(var site in nodes)if(site.type==2){
             bool ok=false;
@@ -135,7 +310,29 @@ public partial class Night52 {
         if(anchor==null||trap.fuse<=0)throw new System.Exception("Ambush");
         flags=15;kills=6;near=nodes.Find(s=>s.type==5);Warp(near.p+Vector3.back*1.1f);Interact();
         if(!depot||mobs.Count!=1||mobs[0].kind!=3)throw new System.Exception("Depot");
-        Damage(mobs[0],9999);
+        var driver=mobs[0];
+        Warp(new Vector3(77,0,-9.3f));
+        for(int phase=2;phase<=3;phase++){
+            Damage(driver,9999);
+            if(driver.hp<=0||driver.duel.phase!=phase||driver.duel.move!=Act.Train||driver.duel.lanes.Count!=phase)
+                throw new System.Exception("Skipped phase "+phase);
+            safe=10;
+            for(int j=0;j<90;j++){
+                DuelStep(driver,.025f);
+                if(j==51&&phase==3){
+                    cam.transform.SetPositionAndRotation(new Vector3(80,2.4f,-12.5f),Quaternion.Euler(10,0,0));
+                    yield return Frame("Train57");
+                }
+            }
+        }
+        Warp(new Vector3(80,0,-9.3f));ArmDuel(driver,Act.Train);
+        if(driver.duel.lanes.Count!=2)throw new System.Exception("Track outside arena");
+        foreach(Act act in System.Enum.GetValues(typeof(Act))){
+            ArmDuel(driver,act);safe=10;
+            for(int j=0;j<110;j++)DuelStep(driver,.025f);
+        }
+        Debug.Log("DUEL OK / phase gates and 5 moves");
+        Damage(driver,9999);
         if(!won)throw new System.Exception("Boss");
         Debug.Log("KISARAGI NATIVE OK");
         yield return null;

@@ -1,9 +1,8 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-if "%~1"=="" if exist "Builds\night056.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
-    call :hash "Builds\Kisaragi_Data\StreamingAssets\Residents.bytes" FA53EAC6CAE2D484270C1F0B11A17D9F4B6ACDE942C773F544DB5F863E0833E4
-    if not errorlevel 1 call :hash "Builds\Kisaragi_Data\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
+if "%~1"=="" if exist "Builds\night059.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%CD%\CheckAssets.ps1" -Root "%CD%\Builds\Kisaragi_Data\StreamingAssets"
     if not errorlevel 1 goto :play
 )
 set "UNITY="
@@ -27,20 +26,7 @@ for /f "usebackq delims=" %%F in (`powershell.exe -STA -NoProfile -Command "Add-
 if not defined UNITY goto :editor
 :ready
 echo Editor: "%UNITY%"
-call :hash "Assets\StreamingAssets\Kisaragi.bin" 9F3FDFD8FDE69246194DAA60527888E0BF45E7850D8F6A60DD72E75E7CF91882
-if not errorlevel 1 if not exist "Assets\StreamingAssets\Kisaragi.053.bak" ren "Assets\StreamingAssets\Kisaragi.bin" "Kisaragi.053.bak"
-if not exist "Assets\StreamingAssets\Kisaragi.bin" (
-    echo Preparing the district, characters and sound...
-    call :hash "..\Night0317\Night0317.exe" 582330ED96D4981BC408E6DB5CF2C46033C5E46C43254F229A6AB1EE1711F9EB
-    if errorlevel 1 goto :data
-    call :hash "..\Night0317\Night0317.pck" 8BE7E7A55D1F32352106CB4F750084A1EB3E8FF3D4F1055E1CFD8F26B67AC9F9
-    if errorlevel 1 goto :data
-    start "" /wait /d "%CD%\..\Night0317" "%CD%\..\Night0317\Night0317.exe" --headless --audio-driver Dummy --log-file ../Unity/conversion.log --quit-after 150 -- --convert52
-    if errorlevel 1 goto :data
-)
-call :hash "Assets\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
-if errorlevel 1 goto :data
-call :hash "Assets\StreamingAssets\Residents.bytes" FA53EAC6CAE2D484270C1F0B11A17D9F4B6ACDE942C773F544DB5F863E0833E4
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%CD%\CheckAssets.ps1"
 if errorlevel 1 goto :data
 echo Editor, Windows support and game data OK.
 if defined CHECK exit /b 0
@@ -50,7 +36,7 @@ start "" /wait "%UNITY%" -batchmode -nographics -quit -projectPath "%CD%" -execu
 if errorlevel 1 goto :fail
 findstr /c:"KISARAGI BUILD OK" "%LOG%" >nul || goto :fail
 if not exist "Builds\Kisaragi.exe" goto :fail
-> "Builds\night056.ready" echo 0.56
+> "Builds\night059.ready" echo 0.59
 :play
 start "" /d "%CD%\Builds" "%CD%\Builds\Kisaragi.exe"
 exit /b 0
@@ -76,7 +62,7 @@ exit /b 0
 echo Missing editor, licensing client or Windows support. Select the complete Editor folder.
 goto :stop
 :data
-echo Game data check failed. Extract the full repository. Check Unity\conversion.log.
+echo Game data check failed. Extract the full repository. See the failed bank above.
 goto :stop
 :fail
 echo Unity could not build the game. Check Unity Hub and close any open copy of this project.

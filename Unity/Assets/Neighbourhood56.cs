@@ -232,6 +232,16 @@ public partial class Night52 {
     }
     bool Unsafe(Incident c)=>Closest(c.site.p,7.4f)!=null;
     string Hint(Site s){
+        if(s.type==1&&Callback)return Together?"Ответить себе":"Линия 00";
+        if(s.type==2)return s.id==2?"Осмотреть камеру 12":(flags&(1<<s.id))!=0?"Читать журнал":"Подать питание";
+        if(s.type==16)return "Забрать аптечку";
+        if(s.type==15)return "Портовый резерв";
+        if(s.type==14)return s.id==0?"Забрать бинты":"Забрать тетрадь";
+        if(s.type==13)return "Настроить приёмник";
+        if(s.type==12)return s.id>=7?(jam>0?"Помехи":"Поймай импульс"):s.id==6&&Paper(3)?"Привязать журавля":paperNames[s.id];
+        if(s.type==9)return "Прочитать записку";
+        if(s.type==10)return Clues[s.id];
+        if(s.type==11)return "Обыскать багаж";
         if(s.type==8)return "Спросить о районе";
         if(s.type!=7)return actions[s.type];
         var c=calls[s.id];
@@ -327,7 +337,7 @@ public partial class Night52 {
     }
     void DrawCall(){
         var c=focusCall;
-        if(depot||c==null||c.site.done||huntTarget!=null||near!=null&&near!=c.site)return;
+        if(depot||c==null||c.site.done||Hunting||near!=null&&near!=c.site)return;
         float d=Flat(pos-c.site.p).magnitude;
         string label=incidentNames[(int)c.kind],text="";
         float meter=0;

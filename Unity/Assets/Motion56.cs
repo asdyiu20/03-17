@@ -87,11 +87,12 @@ public partial class Night52 {
     }
     readonly Motion bodyMotion=new Motion();
     static readonly float[] WalkRate={2.08f,1.43f,2.38f},RunRate={5.32f,4.87f,5.96f};
-    static readonly float[] WalkCycle={1.31f,.934f,1.407f},RunCycle={2.66f,2.35f,2.885f};
-    float gait,airFrame,idleTime;
+    static readonly float[] WalkCycle={1.32f,.927f,1.32f},RunCycle={2.73f,2.35f,2.73f};
+    Vector3 travelVelocity;
+    float gait,airFrame,idleTime,kick,bank,cadence,lastSpeed,runBlend;
     int previewMode;
     void CyclePreview(){previewMode=(previewMode+1)%3;}
-    void ResetMotion(){bodyMotion.Reset();gait=idleTime=airFrame=0;}
+    void ResetMotion(){travelVelocity=Vector3.zero;bank=kick=cadence=lastSpeed=runBlend=0;bodyMotion.Reset();gait=idleTime=airFrame=0;}
     void PreviewGait(float dt){
         bool run=previewMode==2;
         float meters=previewMode==0?0:dt*(run?RunRate[hero]:WalkRate[hero]);
@@ -99,27 +100,58 @@ public partial class Night52 {
     }
     void Gait(float dt,float meters,bool run,bool ready,bool sideways,bool reverse,bool airborne,bool preview=false){
         bool travel=meters>.00015f;
-        float stride=sideways?(hero==1?.72f:.8f):run?RunCycle[hero]:WalkCycle[hero];
-        float advance=Min(.18f,meters/stride)*(reverse?-1:1);
+        float speed=meters/Max(.0001f,dt);
+        float ratio=InverseLerp(hero==1?1.25f:1.78f,hero==1?4.14f:4.38f,speed);
+        runBlend=Lerp(runBlend,SmoothStep(0,1,ratio),1-Exp(-dt*20));
+        float stride=sideways?(hero==1?.72f:.8f):Lerp(WalkCycle[hero],RunCycle[hero],runBlend);
+        float rate=Min(68,32*speed/stride)*(reverse?-1:1);
+        cadence=Lerp(cadence,rate,1-Exp(-dt*(speed>lastSpeed?46:62)));
+        lastSpeed=speed;
+        float advance=cadence*dt/32;
         float end=gait+(airborne?0:advance);
-        if(!preview&&FloorToInt(2*end)!=FloorToInt(2*gait))Sound("wet"+rng.Next(5),hero==1?.113f:run?.18f:.143f);
+        if(!preview&&FloorToInt(2*end)!=FloorToInt(2*gait))Sound((Indoors(pos)?"dry":"wet")+rng.Next(5),hero==1?.113f:run?.18f:.143f);
         gait=Repeat(end,1);
-        idleTime+=dt*(hero==1?4.8f:hero==2?6.6f:5.5f);
+        idleTime+=dt*4;
         airFrame=airborne?Min(30.98f,airFrame+dt*40):0;
         int offset=!preview&&slash>0&&hero==2?272+32*combo:airborne?240:ready?travel?sideways?208:120:88:travel?run?176:32:0;
-        float f=offset>=272?Clamp((.43f-slash)*72,0,30.99f):airborne?airFrame:travel?gait*32:idleTime;
+        float f=offset>=272?Clamp((1-slash/cutDuration)*31,0,30.99f):airborne?airFrame:travel?gait*32:idleTime;
+        if(!preview&&hero!=2&&!airborne){
+            if(reload>0){offset=272;f=Clamp01(1-reload/(shortGun?1.58f:.95f))*30.99f;}
+            else if(melee>0){offset=304;f=Clamp01(1-melee/.74f)*30.99f;}
+            else if(ready&&shortGun){offset=336;f=gait*32;}
+        }
         var sample=bodyMotion.Sample(offset,f,32,dt,offset>=240?.055f:run?.105f:.136f);
         ApplyPose(avatar,sample);
+        var local=rig.InverseTransformDirection(travelVelocity);
+        bank=Lerp(bank,ready?0:Clamp(-local.x*2,-8,8),1-Exp(-10*dt));
+        float settle=travel&&!airborne?Sin(gait*PI*2)*(run?1.34f:.82f):0;
+        avatar.transform.localRotation=Quaternion.Slerp(avatar.transform.localRotation,
+            Quaternion.Euler(run?2.8f:0,ready?0:settle*1.6f,bank+settle),1-Exp(-16*dt));
+        kick=Max(0,kick-dt*(shortGun?3.25f:4.65f));
         if(!weapon)return;
         var grip=arc.cast[hero].hand;
-        weapon.transform.localPosition=Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z);
+        var palm=Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z);
         float wave=Sin(gait*PI*2);
         Quaternion rotation;
         if(hero==2){
-            var dir=run?new Vector3(-.25f,-.255f+.05f*wave,-1):new Vector3(-.47f,-.56f,-.68f);
-            rotation=offset>=272?Quaternion.Euler(0,Lerp(82,-80,slash/.43f),0):Quaternion.LookRotation(dir,Vector3.right);
-        }else rotation=Quaternion.Euler(ready?0:run?39+wave*8:travel?58+wave*6:50,ready?0:-6,0);
-        weapon.transform.localRotation=offset>=272||ready?rotation:Quaternion.Slerp(weapon.transform.localRotation,rotation,1-Exp(-23*dt));
+            var dir=run?new Vector3(.25f,-.155f+.05f*wave,-1):new Vector3(.47f,-.56f,-.68f);
+            if(blocked)dir=new Vector3(-.758f,.86f,.21f);
+            float through=SmoothStep(0,1,Clamp01((.91f-slash/cutDuration)*1.38f));
+            var arcDir=combo==0?Quaternion.Euler(-22+through*44,Lerp(89,-92,through),20):
+                combo==1?Quaternion.Euler(12-through*28,Lerp(-84,90,through),-26):
+                Quaternion.Euler(Lerp(-96,54,through),11,0);
+            rotation=offset>=272?arcDir:Quaternion.LookRotation(dir,Vector3.right);
+        }else{
+            float swing=travel?Cos(gait*2*PI-.48f)*(run?24.6f:13.6f):0;
+            float loading=Sin(PI*Clamp01(reload/(shortGun?1.58f:.95f)));
+            float bash=Sin(PI*Clamp01(melee/.74f));
+            float lift=Sin(PI*Pow(1-kick,.56f))*kick;
+            rotation=Quaternion.Euler((ready?pitch:(run?59.6f:74.5f)-swing)+17*loading-(shortGun?18:11)*lift,
+                (ready?0:3.72f-wave*4.6f)-37*bash+31*loading,26*loading+3*lift);
+        }
+        weapon.transform.localRotation=hero==2&&offset>=272?rotation:Quaternion.Slerp(weapon.transform.localRotation,rotation,1-Exp(-(ready?37:21)*dt));
+        var pivot=hero==2?Vector3.zero:new Vector3(0,-.021f,-.014f);
+        weapon.transform.localPosition=palm-weapon.transform.localRotation*Vector3.Scale(pivot,weapon.transform.localScale);
     }
     void ApplyPose(GameObject o,Vector4 pose){
         var draw=o.GetComponent<MeshRenderer>();

@@ -2,7 +2,7 @@ using System.IO;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
-// Retarget the three original localbind32 meshes. Positions use metres, +Z forward.
+// Retarget the three resident meshes. Positions use metres, +Z forward.
 // Build shared animation textures once. Civilians never play combat or death clips.
 internal static class Civilian56 {
     public const int Idle=0,Walk=24,Run=48,Hide=72,Wave=96,Nod=120,Look=144;

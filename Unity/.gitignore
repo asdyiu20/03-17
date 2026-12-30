@@ -6,11 +6,9 @@
 /obj/
 *.csproj
 *.sln*
-/Assets/StreamingAssets/Kisaragi.bin
 /*.log
 /MemoryCaptures/
-/Assets/StreamingAssets/Kisaragi.tmp
 
 /Assets/GeneratedStart52.unity
 /Assets/GeneratedStart52.unity.meta
-/Assets/StreamingAssets/*.bak
+/Assets/StreamingAssets/Kisaragi.bin

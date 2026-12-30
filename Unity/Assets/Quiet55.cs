@@ -11,7 +11,7 @@ public partial class Night52 {
         visited.Add(new Visit{point=Flat(at),until=clock+75});
     }
     void Patrols(float dt){
-        if(stasis>0||huntTarget!=null||(spawnIn-=dt)>0)return;
+        if(stasis>0||Hunting||(spawnIn-=dt)>0)return;
         spawnIn=2;
         Vector3 here=Flat(pos);
         bool quiet=false;
@@ -20,7 +20,7 @@ public partial class Night52 {
             if(dist<18*18){quiet=true;continue;}
             if(clock>=visited[i].until)visited.RemoveAt(i);
         }
-        if(quiet)return;
+        if(quiet||Indoors(pos)||StageLesson())return;
         foreach(var m in mobs)if(m.hp>0&&(m.pos-here).sqrMagnitude<15*15)return;
         // A patrol waits at the next intersection. Don't generate groups in
         // small rooms or fill up the cleared block behind the player.
@@ -71,15 +71,16 @@ public partial class Night52 {
     void DrawText(){
         RectInk(0,0,1280,720,new Color(.016f,.035f,.055f,.67f));
         Panel(255,123,770,458);
-        Heading(conversation==null?"КИСАРАГИ    /    НАЙДЕННЫЕ ЗАПИСКИ":"КИСАРАГИ    /    РАЗГОВОР",295,148,18,Accent);
+        Heading(sheet==-3?"КИСАРАГИ    /    ПИСЬМА МИО":conversation==null?"КИСАРАГИ    /    НАЙДЕННЫЕ ЗАПИСКИ":"КИСАРАГИ    /    РАЗГОВОР",295,148,18,Accent);
         TextAt("ПАУЗА    II",885,148,16,Jade);
-        Heading(conversation==null?Titles[sheet]:"На линии",295,218,29,White);
+        Heading(sheet==-3?"Письма Мио":conversation==null?Titles[sheet]:"На линии",295,218,29,White);
         if(conversation==null){
             for(int j=0;j<Lines[sheet].Length;j++)TextAt(Lines[sheet][j],296,289+42*j,20,White,687);
         }else{
             int sep=conversation.IndexOf("   /   ");
             if(sep>0){TextAt(conversation.Substring(0,sep),296,291,22,Gold);
-                TextAt(conversation.Substring(sep+7),296,341,21,White,684);}
+                type.wordWrap=true;type.fontSize=21;type.normal.textColor=White;
+                GUI.Label(new Rect(296,339,684,122),conversation.Substring(sep+7),type);type.wordWrap=false;}
             else TextAt(conversation,296,300,21,White,684);
         }
         RectInk(296,469,680,1,Tile);

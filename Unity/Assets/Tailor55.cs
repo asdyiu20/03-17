@@ -4,7 +4,7 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 // Work in the actor's own pose space. Only the baked half-float tracks are
-// uploaded. No bones, dynamic meshes or per-frame CPU animation at runtime.
+// uploaded. Falling actors temporarily use the joint solver in Fall57.
 internal sealed partial class Tailor55 {
     readonly int hero, width;
     readonly bool bob;
@@ -236,7 +236,7 @@ internal sealed partial class Tailor55 {
                 float taper=Sat((v.y-1.316f)*11);
                 float sx=scale+(1-scale)*taper;
                 float sy=hero==0?1.012f:bob?.959f:1.021f;
-                packed[k++]=FloatToHalf(v.x*sx);
+                packed[k++]=FloatToHalf(-v.x*sx);
                 packed[k++]=FloatToHalf(v.y*sy);
                 packed[k++]=FloatToHalf(v.z*(bob?1:.967f));k++;
             }

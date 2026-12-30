@@ -69,7 +69,8 @@ public partial class Night52 {
     }
     void AddSite(int type,int id,Vector3 p){
         var s=new Site{type=type,id=id,p=Flat(p)};
-        if(type==4){
+        if(type>=9)StoryMarker(s,p);
+        else if(type==4){
             s.obj=arc.cast[9+id%3].Spawn("Житель");s.obj.transform.position=p;
         }else{
             SiteProp(s,type==3?s.p+Vector3.left*2.35f:s.p);
@@ -95,6 +96,12 @@ public partial class Night52 {
         if(near==site)near=null;
     }
     bool Reach(Site s){
+        if(s.type==1&&!PhoneLive(s.id))return false;
+        if(s.type==16)return (pos-s.p).sqrMagnitude<2.69f&&!Physics.Linecast(pos+Vector3.up,s.p+Vector3.up*.41f+Vector3.forward*.42f,1);
+        if(s.type==15||s.type==13||s.type==14)return (pos-s.p).sqrMagnitude<4&&!Physics.Linecast(pos+Vector3.up*1.22f,s.p+Vector3.up*1.22f,1);
+        if(s.type==12)return (s.p-pos).magnitude<1.86f&&Clear(pos,s.p);
+        if(s.type>=9)return StoryReach(s);
+        if(pos.y>2.65f)return false;
         Vector3 p=Flat(s.obj.transform.position);
         if(Flat(pos-p).magnitude>(s.type==3?1.65f:2.2f))return false;
         // A switch inside a cabinet can have that cabinet as its last hit.
@@ -105,34 +112,35 @@ public partial class Night52 {
     void Interact(){
         if(near==null||near.done||!Reach(near))return;
         var s=near;
+        if(s.type==16){meds++;Sound("click");Finish(s);Tell("Полевая аптечка    +1    /    H");return;}
+        if(s.type==15){portStock|=1<<s.id;souls+=24;meds++;Sound("click");Finish(s);Tell("Портовый резерв   /   +1 аптечка   •   +24 души");return;}
+        if(s.type==14){TakeErrand(s);return;}
+        if(s.type==13){BeginRadio(s);return;}
+        if(s.type==12){ReadPaper(s);return;}
+        if(s.type>=9){TakeStory(s);return;}
         if(s.type==8){OpenText(-1,rumours[s.id]);return;}
         if(s.type==7){Respond(calls[s.id]);return;}
         switch(s.type){
             case 0:
                 looted.Add(s.id);Tell(arc.rewards[s.id]);
                 int add=new[]{25,0,0,0,0,15,0,0,20,0,0,0,0,0,20,0,0}[s.id];
-                baseHealth+=add;hp+=add;
+                baseHealth+=add;hp=s.id==0?baseHealth:hp+add;
+                if(looted.Count==3){charm59=true;Tell(arc.rewards[s.id]+"    /    Омамори    •    защита от смерти");}
                 damage+=s.id==1?8:s.id==7?4:s.id==15?6:0;
                 souls+=new[]{0,0,55,36,36,0,75,0,0,85,90,50,50,70,0,0,95}[s.id];break;
-            case 1:
-                phones|=1<<s.id;
-                Tell(phones==7?"Q   Стоп-кадр готов. Четыре секунды тишины.":"В трубке шумит поезд. Найди остальные будки.");Sound("phone");break;
-            case 2:
-                if(s.id==2&&(flags&8)==0){Tell("Сначала запитай оба узла и одолей Смотрителя.");return;}
-                flags|=1<<s.id;souls+=55;
-                if((flags&3)==3&&!west){west=true;Spawn(4,new Vector3(-66,0,12));Tell("Смотритель вышел на причал.");}
-                else Tell(s.id==2?"Камера 12 открыта. Возвращайся к депо.":"Питание включено. Остался второй узел.");break;
+            case 1:Call03(s);return;
+            case 2:Terminal(s);return;
             case 3:if(s.fuse>=0)return;souls+=35;Tell("Цепь разомкнута   /   +35 душ");break;
             case 4:
                 if(Closest(s.p,6)!=null){Tell("Сначала отгони тех, кто за мной.");return;}
                 Talk(s);return;
             case 5:
-                if(kills<6||(flags&4)==0){Tell(Objective());return;}
+                if(kills<6||(flags&8)==0){Tell(Objective());return;}
                 foreach(var m in mobs)Destroy(m.obj);
                 mobs.Clear();foreach(var site in nodes)Finish(site);
                 population.gameObject.SetActive(false);focusCall=null;
                 if(echo)Destroy(echo);if(turret)Destroy(turret);
-                echoLife=0;depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
+                carrying=false;battery.SetActive(false);zone.SetActive(false);if(plane)plane.SetActive(false);echoLife=0;near=lockedSite=null;choices.Clear();ClearStars();depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
             case 6:pagesFound|=1<<s.id;read=(pagesFound&1)!=0;OpenText(s.id);break;
         }
         Sound("click");Finish(s);
@@ -141,7 +149,6 @@ public partial class Night52 {
         if(depot)return "Машинист";
         if((flags&3)!=3)return "Запитай узлы западного порта   "+((flags&3)==0?"0":"1")+" / 2";
         if((flags&8)==0)return "Одолей Смотрителя у причала";
-        if((flags&4)==0)return "Открой камеру 12";
         if(kills<6)return "Зачисти путь к депо   "+kills+" / 6";
         return "Войди в северное депо";
     }
@@ -166,6 +173,11 @@ public partial class Night52 {
     }
     void UpdateWorld(float dt){
         if(depot)return;
+        Grid(dt);Traffic(dt);jam-=dt;
+        if(flight>0&&plane){
+            flight-=dt;plane.transform.position+=Vector3.right*(11*dt);
+            if(flight<=0)plane.SetActive(false);
+        }
         if((sample-=dt)<=0){sample=.05f;record.Add(pos);if(record.Count>60)record.RemoveAt(0);}
         echoWait=Max(0,echoWait-dt);
         if(echoLife>0&&(stasis<=0||anchor==null)){
@@ -177,9 +189,10 @@ public partial class Night52 {
         if(!east&&Vector3.Distance(pos,new Vector3(76,0,68))<16){east=true;Spawn(5,new Vector3(76,0,68));Tell("Вода пошла вспять. Утопленник рядом.");}
         Neighbourhood(dt);
         Patrols(dt);
-        near=null;float nearest=2.2f;
+        choices.Clear();
         foreach(var s in nodes){
             if(s.done)continue;
+            if(s.type==12&&(s.id==4||s.id==5))s.obj.SetActive(torch&&(pos-s.p).sqrMagnitude<36);
             if(s.type==8&&Closest(s.p,7.4f)!=null)continue;
             if(s.type==7){
                 var c=calls[s.id];
@@ -200,8 +213,8 @@ public partial class Night52 {
                     continue;
                 }
             }
-            float d=Flat(pos-s.obj.transform.position).magnitude;
-            if(d<nearest&&Reach(s)){near=s;nearest=d;}
+            if(Reach(s))choices.Add(s);
         }
+        ChooseInteraction(0);
     }
 }
