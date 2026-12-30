@@ -17,7 +17,7 @@ public partial class Night52 {
     };
     void Talk(Site s){
         if(courier==4||s.id!=courier%3){Tell(route[courier]);return;}
-        Tell(speech[courier++]);signalTime=6;
+        OpenText(-1,speech[courier++]);
         souls+=courier==4?90:35;
         if(courier==4)meds++;
         Sound("click");

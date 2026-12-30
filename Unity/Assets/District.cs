@@ -17,13 +17,13 @@ public partial class Night52 {
     Site near;
     float sample;
     void Populate(){
-        west=east=read=cameraOn=false;courier=0;near=null;
+        west=east=cameraOn=false;read=(pagesFound&1)!=0;courier=0;near=null;
         for(int i=0;i<5;i++)for(int j=0;j<arc.stops[i].Length;j++){
             if(i==0&&looted.Contains(j))continue;
             AddSite(i,j,arc.stops[i][j]);
         }
         AddSite(5,0,new Vector3(0,0,60));
-        AddSite(6,0,new Vector3(-1,0,1));
+        for(int j=0;j<Street55.Pages.Length;j++)if((pagesFound&(1<<j))==0)AddSite(6,j,Street55.Pages[j]);
     }
     GameObject Detail(Transform parent,Vector3 offset,Vector3 scale,Color color){
         var o=GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -130,7 +130,7 @@ public partial class Night52 {
                 mobs.Clear();foreach(var site in nodes)Finish(site);
                 if(echo)Destroy(echo);if(turret)Destroy(turret);
                 echoLife=0;depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
-            case 6:read=true;Tell("«Если читаешь это, я на причале. Найди два зелёных щитка». Удерживай M.");break;
+            case 6:pagesFound|=1<<s.id;read=(pagesFound&1)!=0;OpenText(s.id);break;
         }
         Sound("click");Finish(s);
     }
@@ -172,7 +172,7 @@ public partial class Night52 {
             if(echoLife<=0)Burst();
         }
         if(!east&&Vector3.Distance(pos,new Vector3(76,0,68))<16){east=true;Spawn(5,new Vector3(76,0,68));Tell("Вода пошла вспять. Утопленник рядом.");}
-        if(stasis<=0&&(spawnIn-=dt)<=0){spawnIn=4.8f;Reinforce(pos,13,rng.Next(3));}
+        Patrols(dt);
         near=null;float nearest=2.2f;
         foreach(var s in nodes){
             if(s.done)continue;

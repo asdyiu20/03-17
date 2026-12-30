@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 public partial class Night52 {
     sealed class Mob {
         public GameObject obj;
-        public float hp,max,wind,delay,stun,hurt,dead;
+        public float alert,hp,max,wind,delay,stun,hurt,dead;
         public int kind;
         public Vector3 pos=>obj.transform.position;
         public bool big=>kind>=3;
@@ -60,10 +60,12 @@ public partial class Night52 {
     }
     void Damage(Mob m,float power,float stun=0){
         if(m==null||m.hp<=0)return;
+        m.alert=5;
         m.hp-=power*(m.big&&m.wind>0?.66f:1);
         m.hurt=.16f;m.stun=Max(m.stun,m.big?Min(stun,.45f):stun);
         if(m.stun>0)m.wind=0;
         if(m.hp>0)return;
+        if(!m.big&&m!=huntTarget)RememberArea(pos);
         kills++;souls+=new[]{18,21,30,500,260,225}[m.kind];
         Sound("fall",.26f);m.dead=1.6f;
         if(m.kind==4){flags|=8;Tell("Смотритель повержен. Открой камеру 12 на западе.");}
@@ -175,7 +177,8 @@ public partial class Night52 {
             var target=echo&&echoLife>0&&!m.big&&(echo.transform.position-m.pos).magnitude<14&&Clear(m.pos,echo.transform.position)?echo.transform.position:pos;
             var delta=Flat(target-m.pos);var d=delta.magnitude;
             if(m.big&&d>21)continue;
-            if(!m.big&&d>32){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);continue;}
+            if(!m.big&&m!=huntTarget&&d>32){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);continue;}
+            if(Unaware(m,d,dt,target))continue;
             if(d>.15f)m.obj.transform.forward=delta.normalized;
             float radius=m.big?(m.hp<m.max*.5f?3.9f:3.2f):1.55f;
             bool walking=false;

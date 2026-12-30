@@ -102,7 +102,7 @@ public partial class Night52 {
         TextAt("1 – 3    Выбор          ЛКМ    Вращать          Колесо    Зум",81,666,15,Muted);
         CutPanel(746,652,389,39,PanelColor);
         TextAt(previewMotion?"Бег    /    F3    Вернуться к стойке":"ПКМ    Сброс ракурса     /     F3    Движения",764,659,15,White,364);
-        TextAt("0.54",1193,659,15,Muted);
+        TextAt("0.55",1193,659,15,Muted);
     }
     void TextAt(string s,float x,float y,int size,Color c,float w=820){
         type.fontSize=size;type.normal.textColor=c;
@@ -125,6 +125,7 @@ public partial class Night52 {
         if(type==null)type=new GUIStyle(GUI.skin.label){font=Font.CreateDynamicFontFromOSFont(new[]{"Segoe UI","Arial"},24),wordWrap=false};
         float k=Min(Screen.width/1280f,Screen.height/720f);
         GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-k*1280)/2,(Screen.height-k*720)/2,0),Quaternion.identity,Vector3.one*k);
+        if(page==Page.Read){DrawText();return;}
         if(page==Page.Play){Hud();return;}
         if(page==Page.Select){Departure();return;}
         RectInk(0,0,1280,720,new Color(.03f,.06f,.09f,.69f));
@@ -163,8 +164,8 @@ public partial class Night52 {
             TextAt("СНАРЯЖЕНИЕ",230,241,24,White);
             TextAt("Тайники  "+looted.Count+" / 17      Стоп-кадр  "+(phones==7&&!freezeSpent?"готов":"нет заряда")+"      Засады  "+wins,230,295,19,White);
             for(int j=0;j<3;j++)TextAt("ZXC"[j]+"   "+Moves[hero,j],230+j*248,359,20,White);
-            for(int j=0;j<3;j++)if(photos[j])GUI.DrawTexture(new Rect(232+j*142,511,128,72),photos[j]);
-            TextAt(route[courier],230,406,17,White);
+            for(int j=0;j<3;j++)if(photos[j])GUI.DrawTexture(new Rect(232+j*136,521,125,70),photos[j]);
+            TextAt(route[courier],230,406,17,White);Journal();
             if(Button("Аптечка   ×"+meds,230,456,304))Heal();
             if(hero!=2&&Button("Сменить оружие",552,456,315)){shortGun=!shortGun;Equip();}
         }else if(page==Page.Stats){

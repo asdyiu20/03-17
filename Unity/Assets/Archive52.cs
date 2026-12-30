@@ -133,7 +133,7 @@ public sealed class Archive52 : IDisposable {
                 show=!Physics.Linecast(eye,end,1);
                 var screen=view.WorldToViewportPoint(t.position);
                 var body=view.WorldToViewportPoint(player+Vector3.up*.99f);
-                if(screen.z>body.z && Mathf.Abs(screen.x-body.x)<.12f && Mathf.Abs(screen.y-body.y)<.46f)show=false;
+                if(screen.z>body.z && Mathf.Abs(screen.x-body.x)<.135f && Mathf.Abs(screen.y-body.y)<.59f)show=false;
             }
             if(label.gameObject.activeSelf!=show)label.gameObject.SetActive(show);
         }
@@ -202,18 +202,25 @@ public sealed class Archive52 : IDisposable {
         for(int i=0;i<n;i++){
             ids[i]=new Vector2(Int(),0);col[i]=Ink();uv[i]=new Vector2(r.ReadSingle(),r.ReadSingle());
         }
-        a.mesh=new Mesh{vertices=new Vector3[n],colors32=col,uv=uv,uv2=ids,triangles=Indices(),bounds=new Bounds(Vector3.up,Vector3.one*5)};
+        var triangles=Indices();
         int w=Int(),h=Int();
-        byte[] raw=Blob(),rgba=new byte[8*w*h];
+        byte[] raw=Blob(),rgba;
         if(raw.Length!=6*w*h)throw new InvalidDataException("Bad pose track");
-        for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);
+        if(index<3){
+            var target=new Tailor55.ModelTarget();
+            new Tailor55(index,w,ids,uv,col,triangles).Bake(ref w,h,raw,target);
+            rgba=target.pixels;a.mesh=target.mesh;
+        }else{
+            a.mesh=new Mesh{vertices=new Vector3[n],colors32=col,uv=uv,uv2=ids,triangles=triangles,bounds=new Bounds(Vector3.up,Vector3.one*5)};
+            rgba=new byte[8*w*h];for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);
+        }
         var poses=new Texture2D(w,h,TextureFormat.RGBAHalf,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
         poses.LoadRawTextureData(rgba);poses.Apply(false,true);
         a.mat=new Material(paint);
         a.mat.SetTexture("_Frames",poses);a.mat.SetFloat("_Mode",Mathf.Min(index+1,4));
         if(index<3){
             a.mat.SetTexture("_Atlas",Png());a.mat.SetTexture("_Face",Png());
-            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Raw();
+            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Vector3.Scale(Raw()-Vector3.right*Tailor55.Clearance(index),index==0?new Vector3(.943f,1.012f,.967f):index==1?new Vector3(.986f,.959f,1):new Vector3(.907f,1.021f,.967f));
         }
         return a;
     }

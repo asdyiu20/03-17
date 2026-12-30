@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-if "%~1"=="" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
+if "%~1"=="" if exist "Builds\night055.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
     call :hash "Builds\Kisaragi_Data\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
     if not errorlevel 1 goto :play
 )
@@ -47,6 +47,7 @@ start "" /wait "%UNITY%" -batchmode -nographics -quit -projectPath "%CD%" -execu
 if errorlevel 1 goto :fail
 findstr /c:"KISARAGI BUILD OK" "%LOG%" >nul || goto :fail
 if not exist "Builds\Kisaragi.exe" goto :fail
+> "Builds\night055.ready" echo 0.55
 :play
 start "" /d "%CD%\Builds" "%CD%\Builds\Kisaragi.exe"
 exit /b 0

@@ -15,6 +15,7 @@ public partial class Night52 : MonoBehaviour {
     Transform rig;
     bool torch,mapHeld,showTasks;
     float sensitivity=1f;
+    Street55 street;
     GameObject rain;
     void SetUpRain(){
         var seeds=new System.Random(317);
@@ -41,7 +42,7 @@ public partial class Night52 : MonoBehaviour {
     float[] cd=new float[3];
     bool shortGun,depot,won,blocked,freezeSpent,landed,returnConfirm;
     string notice="";
-    enum Page { Select, Play, Pause, Bag, Stats, Tapes, Options, End }
+    enum Page { Select, Play, Pause, Bag, Stats, Tapes, Options, Read, End }
     Page page;
     readonly List<GameObject> temporary=new List<GameObject>();
     readonly List<Vector3> record=new List<Vector3>();
@@ -66,6 +67,7 @@ public partial class Night52 : MonoBehaviour {
         cam.backgroundColor=new Color(.087f,.137f,.209f);
         cam.nearClipPlane=.045f;cam.farClipPlane=105;
         SetUpRain();
+        street=Street55.Build(arc);
         sounds=gameObject.AddComponent<AudioSource>();weather=gameObject.AddComponent<AudioSource>();
         weather.clip=arc.audio["rain"];weather.loop=true;weather.volume=.12f;weather.Play();
         var floor=new GameObject("Асфальт").AddComponent<BoxCollider>();floor.center=Vector3.down*.5f;floor.size=new Vector3(205,1,190);
@@ -105,14 +107,15 @@ public partial class Night52 : MonoBehaviour {
     }
     void Begin(bool fresh){
         huntTarget=null;avatar.SetActive(true);
-        if(fresh){ranks=new int[6];souls=tape=0;damage=32;baseHealth=100;shortGun=false;looted.Clear();fullRoll=false;foreach(var photo in photos)if(photo)Destroy(photo);}
+        visited.Clear();
+        if(fresh){pagesFound=0;ranks=new int[6];souls=tape=0;damage=32;baseHealth=100;shortGun=false;looted.Clear();fullRoll=false;foreach(var photo in photos)if(photo)Destroy(photo);}
         foreach(var o in temporary)if(o)Destroy(o);
         temporary.Clear();mobs.Clear();nodes.Clear();record.Clear();
         if(turret)Destroy(turret);if(echo)Destroy(echo);
         Warp(new Vector3(0,0,-4));rig.rotation=Quaternion.identity;
         hp=baseHealth;energy=MaxEnergy;meds=2;flags=phones=kills=wins=combo=0;
         attack=fire=raise=boost=safe=life=echoLife=echoWait=stasis=slash=0;
-        freezeSpent=won=depot=blocked=false;cd=new float[3];spawnIn=3;
+        freezeSpent=won=depot=blocked=false;cd=new float[3];spawnIn=6;
         Equip();Populate();Menu(Page.Play);Tell("У перехода лежит записка. Подойди и нажми E.");
     }
     bool previewMotion;
@@ -176,6 +179,7 @@ public partial class Night52 : MonoBehaviour {
     void Update(){
         if(arc==null||!avatar)return;
         AudioListener.volume=volume;
+        if(page==Page.Read){if(Key(KeyCode.E)||Key(KeyCode.Escape)||Key(KeyCode.Return))CloseText();return;}
         float dt=Min(.05f,Time.deltaTime);
         if(page==Page.Play){
             bool held=Input.GetKey(KeyCode.M)&&!depot;
@@ -205,7 +209,7 @@ public partial class Night52 : MonoBehaviour {
         if(Key(KeyCode.R)&&hero!=2)Reload();
         if(Key(KeyCode.Q)&&phones==7&&!freezeSpent){stasis=4;freezeSpent=true;Sound("seal");}
         if(Key(KeyCode.Alpha4)&&!depot)PlayEcho();
-        if(Key(KeyCode.E))Interact();
+        if(Key(KeyCode.E)){Interact();if(page!=Page.Play)return;}
         if(Input.GetMouseButtonDown(1))guard=0;
         blocked=hero==2&&Input.GetMouseButton(1)&&energy>0;
         Move(dt);CameraTick();
@@ -254,6 +258,7 @@ public partial class Night52 : MonoBehaviour {
         arc.UpdateSigns(cam,pos);ContactShadow();
         bool outside=!depot||page==Page.Select;
         rain.SetActive(outside);
+        if(outside&&(page==Page.Select||page==Page.Play&&!mapHeld))street.Wind(page==Page.Select?Time.time:clock);
         weather.volume=outside?.12f:.013f;
         var f=cam.transform.forward;
         Shader.SetGlobalVector("_Flashlight",new Vector4(f.x,f.y,f.z,torch?1:0));
@@ -281,7 +286,10 @@ public partial class Night52 : MonoBehaviour {
         var hands=arc.cast[hero].hand;
         if(offset+b<hands.Length&&offset+a<hands.Length)
             weapon.transform.localPosition=Vector3.Lerp(hands[offset+a],hands[offset+b],t-a);
-        weapon.transform.localRotation=hero==2?Quaternion.Euler(slash>0?0:115,slash>0?Lerp(82,-80,slash/.43f):10,0):Quaternion.Euler(raise>0?0:50,0,0);
+        if(hero==2){
+            var ready=Quaternion.LookRotation(new Vector3(-.47f,-.56f,-.68f),Vector3.right);
+            weapon.transform.localRotation=slash>0?Quaternion.Euler(0,Lerp(82,-80,slash/.43f),0):ready;
+        }else weapon.transform.localRotation=Quaternion.Euler(raise>0?0:50,0,0);
     }
     void Move(float dt){
         yaw+=Input.GetAxisRaw("Mouse X")*2.5f*sensitivity;pitch=Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2*sensitivity,-36,58);
