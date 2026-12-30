@@ -13,7 +13,7 @@ public partial class Night52 : MonoBehaviour {
     GameObject avatar,weapon,turret,echo;
     CharacterController body;
     Transform rig;
-    bool torch,mapHeld,showTasks;
+    bool torch,mapHeld,showTasks,winded;
     float sensitivity=1f;
     Street55 street;
     GameObject rain;
@@ -35,7 +35,7 @@ public partial class Night52 : MonoBehaviour {
         rain.AddComponent<MeshRenderer>().sharedMaterial=new Material(Resources.Load<Shader>("Drizzle"));
     }
     readonly System.Random rng=new System.Random(317);
-    float yaw,pitch=11,vertical,step,clock,fire,raise,reload,guard=5,slash,safe,boost,stasis,attack,spawnIn,gunClock,life,signalTime,echoLife,echoWait,echoIndex;
+    float yaw,pitch=11,vertical,clock,fire,raise,reload,guard=5,slash,safe,boost,stasis,attack,spawnIn,gunClock,life,signalTime,echoLife,echoWait,echoIndex;
     float hp,energy,volume=.42f,baseHealth,damage;
     int hero,souls,kills,meds,ammo,flags,phones,combo,wins,tape;
     int[] ranks=new int[6];
@@ -87,7 +87,7 @@ public partial class Night52 : MonoBehaviour {
         Cursor.lockState=next==Page.Play?CursorLockMode.Locked:CursorLockMode.None;
         Cursor.visible=next!=Page.Play;
     }
-    void Warp(Vector3 p){body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=11;}
+    void Warp(Vector3 p){ResetMotion();body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=11;}
     void Select(int id){
         if(avatar)Destroy(avatar);
         hero=id;avatar=arc.cast[id].Spawn(Names[id]);avatar.transform.SetParent(rig,false);
@@ -107,7 +107,7 @@ public partial class Night52 : MonoBehaviour {
     }
     void Begin(bool fresh){
         huntTarget=null;avatar.SetActive(true);
-        visited.Clear();
+        winded=false;visited.Clear();
         if(fresh){pagesFound=0;ranks=new int[6];souls=tape=0;damage=32;baseHealth=100;shortGun=false;looted.Clear();fullRoll=false;foreach(var photo in photos)if(photo)Destroy(photo);}
         foreach(var o in temporary)if(o)Destroy(o);
         temporary.Clear();mobs.Clear();nodes.Clear();record.Clear();
@@ -116,9 +116,8 @@ public partial class Night52 : MonoBehaviour {
         hp=baseHealth;energy=MaxEnergy;meds=2;flags=phones=kills=wins=combo=0;
         attack=fire=raise=boost=safe=life=echoLife=echoWait=stasis=slash=0;
         freezeSpent=won=depot=blocked=false;cd=new float[3];spawnIn=6;
-        Equip();Populate();Menu(Page.Play);Tell("У перехода лежит записка. Подойди и нажми E.");
+        Equip();Populate();Residents(fresh);Menu(Page.Play);Tell("У перехода лежит записка. Подойди и нажми E.");
     }
-    bool previewMotion;
     float previewYaw=202,previewDistance=2.42f;
     void SwapPreview(){if(hero!=2){shortGun=!shortGun;Equip();}}
     void Preview(){
@@ -126,7 +125,7 @@ public partial class Night52 : MonoBehaviour {
         if(Key(KeyCode.RightArrow))Select((hero+1)%3);
         for(int j=0;j<3;j++)if(Key((KeyCode)((int)KeyCode.Alpha1+j)))Select(j);
         if(Key(KeyCode.Tab))SwapPreview();
-        if(Key(KeyCode.F3))previewMotion=!previewMotion;
+        if(Key(KeyCode.F3))CyclePreview();
         if(Key(KeyCode.F2)){fromStart=true;Menu(Page.Options);return;}
         if(Input.GetMouseButton(0)&&Input.mousePosition.x>Screen.width*.5f)previewYaw-=Input.GetAxisRaw("Mouse X")*4;
         previewDistance=Clamp(previewDistance-Input.mouseScrollDelta.y*.16f,.98f,2.52f);
@@ -135,7 +134,7 @@ public partial class Night52 : MonoBehaviour {
         cam.transform.position=pos+new Vector3(-.413f*previewDistance,Lerp(1.48f,.92f,(previewDistance-.98f)/1.44f),-previewDistance);
         cam.transform.rotation=Quaternion.identity;
         rig.rotation=Quaternion.Euler(0,previewYaw,0);
-        Pose(avatar,previewMotion?176:0,Time.time*(previewMotion?42:12),32,true);
+        PreviewGait(Time.deltaTime);
         if(Key(KeyCode.Return)||Key(KeyCode.Space))StartCity(Key(KeyCode.Space));
     }
     Mob huntTarget;
@@ -228,7 +227,7 @@ public partial class Night52 : MonoBehaviour {
         if(hp<=0||won)Menu(Page.End);
     }
     void Main(){
-        torch=false;previewMotion=false;previewDistance=2.42f;previewYaw=202;huntTarget=null;
+        torch=false;previewMode=0;previewDistance=2.42f;previewYaw=202;huntTarget=null;
         foreach(var o in temporary)if(o)Destroy(o);
         if(turret)Destroy(turret);if(echo)Destroy(echo);
         Select(hero);Menu(Page.Select);
@@ -276,32 +275,27 @@ public partial class Night52 : MonoBehaviour {
         Current(draw).SetColor("_Tint",tone);
         draw.SetPropertyBlock(poseData);
     }
-    void Pose(GameObject o,int offset,float frame,int span,bool player=false){
+    void Pose(GameObject o,int offset,float frame,int span){
         float t=Repeat(frame,span);
         int a=FloorToInt(t),b=(a+1)%span;
-        var draw=o.GetComponent<MeshRenderer>();
-        Current(draw).SetVector("_Pose",new Vector4(offset+a,offset+b,t-a,0));
-        draw.SetPropertyBlock(poseData);
-        if(!player||!weapon)return;
-        var hands=arc.cast[hero].hand;
-        if(offset+b<hands.Length&&offset+a<hands.Length)
-            weapon.transform.localPosition=Vector3.Lerp(hands[offset+a],hands[offset+b],t-a);
-        if(hero==2){
-            var ready=Quaternion.LookRotation(new Vector3(-.47f,-.56f,-.68f),Vector3.right);
-            weapon.transform.localRotation=slash>0?Quaternion.Euler(0,Lerp(82,-80,slash/.43f),0):ready;
-        }else weapon.transform.localRotation=Quaternion.Euler(raise>0?0:50,0,0);
+        ApplyPose(o,new Vector4(offset+a,offset+b,t-a,0));
     }
     void Move(float dt){
         yaw+=Input.GetAxisRaw("Mouse X")*2.5f*sensitivity;pitch=Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2*sensitivity,-36,58);
         var heading=Quaternion.Euler(0,yaw,0);
         Vector3 input=new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),0,(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)).normalized;
         bool moving=input.sqrMagnitude>.01f,aim=Input.GetMouseButton(1)&&hero!=2;
-        bool sprint=moving&&Input.GetKey(KeyCode.LeftShift)&&energy>1&&!blocked&&!aim;
+        if(energy<=1)winded=true;
+        if(energy>=19)winded=false;
+        bool sprint=moving&&Input.GetKey(KeyCode.LeftShift)&&!winded&&!blocked&&!aim&&raise<=0&&slash<=0;
         energy=Clamp(energy+dt*(sprint?(fullRoll?-10.5f:-14):15),0,MaxEnergy);
         if(body.isGrounded){vertical=-1;landed=true;}
         if(landed&&Key(KeyCode.Space)&&energy>17){vertical=6.6f;energy-=18;landed=false;}
         vertical-=16*dt;
-        float speed=sprint?6:blocked||aim?2.45f:hero==1?3.2f:3.85f;
+        Vector3 previousPos=pos;
+        bool ready=blocked||aim||raise>0;
+        bool side=ready&&Abs(input.x)>.7f;
+        float speed=sprint?RunRate[hero]:ready?WalkRate[hero]*(side?.72f:.87f):WalkRate[hero];
         body.Move((heading*input*speed+Vector3.up*vertical)*dt);
         var p=pos;
         if(depot){p.x=Clamp(p.x,69.8f,90.2f);p.z=Clamp(p.z,-13,13);}
@@ -337,8 +331,6 @@ public partial class Night52 : MonoBehaviour {
         bool close=Vector3.Distance(cameraPoint,pivot)<.87f;
         avatar.SetActive(!close);
         cam.transform.SetPositionAndRotation(close?pivot:cameraPoint,view);cam.fieldOfView=aim?48:64;
-        if(moving&&body.isGrounded&&(step-=dt)<=0){step=sprint?.27f:.41f;Sound("wet"+rng.Next(5),.18f);}
-        int clip=slash>0&&hero==2?272+32*combo:!body.isGrounded?240:aim||raise>0||blocked?moving?120:88:sprint?176:moving?32:0;
-        Pose(avatar,clip,clip>=272?Clamp((.43f-slash)*72,0,30.99f):clock*(sprint?44:moving?29:12),32,true);
+        Gait(dt,moving?Flat(pos-previousPos).magnitude:0,sprint,ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded);
     }
 }

@@ -41,8 +41,35 @@ public partial class Night52 {
         cam.transform.position=pos+new Vector3(0,.907f,-2.12f);
         foreach(var label in arc.city.GetComponentsInChildren<TextMesh>())label.gameObject.SetActive(false);
         yield return Frame("Kisaragi-055-Cast");
-        Destroy(castShot);shade.gameObject.SetActive(true);avatar.SetActive(true);
-        yield return Frame("Select55");
+        castShot.SetActive(false);Destroy(castShot);shade.gameObject.SetActive(true);avatar.SetActive(true);
+        yield return Frame("Select56");
+        foreach(bool sprint in new[]{false,true}){
+            foreach(var sign in arc.city.GetComponentsInChildren<TextMesh>())sign.gameObject.SetActive(false);
+            var row=new GameObject("Street tests");
+            avatar.SetActive(false);shade.gameObject.SetActive(false);
+            for(int i=0;i<3;i++){
+                var model=arc.cast[i].Spawn(Names[i]);
+                model.transform.SetParent(row.transform,false);
+                model.transform.position=pos+new Vector3((i-1)*1.13f,.021f,0);
+                model.transform.rotation=Quaternion.Euler(0,122,0);
+                Pose(model,sprint?176:32,sprint?13:15,32);
+            }
+            cam.transform.position=pos+new Vector3(0,.907f,-2.16f);
+            yield return Frame(sprint?"Run56":"Walk56");
+            row.SetActive(false);Destroy(row);
+        }
+        foreach(var sign in arc.city.GetComponentsInChildren<TextMesh>())sign.gameObject.SetActive(false);
+        var people=new GameObject("Crowd tests");
+        for(int i=0;i<5;i++){
+            var model=arc.cast[9+i%3].Spawn("Passerby");
+            model.transform.SetParent(people.transform,false);
+            model.transform.position=pos+new Vector3((i-2)*.94f,.021f,0);
+            model.transform.rotation=Quaternion.Euler(0,i==4?180:125,0);
+            Pose(model,i*24,4,24);
+        }
+        cam.transform.position=pos+new Vector3(0,.903f,-3.02f);
+        yield return Frame("Locals56");people.SetActive(false);Destroy(people);
+        avatar.SetActive(true);shade.gameObject.SetActive(true);
         yield return null;
         for(int i=0;i<3;i++){
             Main();Select(i); Menu(Page.Select); yield return new WaitForSeconds(.16f); yield return Frame("Hero"+i); previewYaw=157;previewDistance=1.56f;yield return new WaitForSeconds(.16f);yield return Frame("Detail"+i);previewDistance=2.42f; Begin(true); yield return null; yield return null; yield return Frame("Road"+i);
@@ -86,6 +113,7 @@ public partial class Night52 {
         if(Unaware(walker,3,.1f,pos))throw new System.Exception("Enemy did not notice player");
         if(!Unaware(walker,19,4,pos))throw new System.Exception("Enemy would not disengage");
         Debug.Log("READ / JOURNAL / QUIET STREET OK");
+        yield return StreetsCheck();
         StartCity(true);
         for(int i=0;i<3;i++){Damage(huntTarget,9999);Hunt(.01f);}
         if(huntTarget!=null||souls<210)throw new System.Exception("Intercept");

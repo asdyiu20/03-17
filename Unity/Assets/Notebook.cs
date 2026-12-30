@@ -97,12 +97,12 @@ public partial class Night52 {
         TextAt("ПРОБЕЛ",506,554,15,Hot(hunt)?Ink:White);
         if(Click(hunt)){StartCity(true);return;}
         if(Button("F2   Настройки",80,608,166,false,39)){fromStart=true;Menu(Page.Options);}
-        if(Button("F3   Движения",255,608,166,previewMotion,39))previewMotion=!previewMotion;
+        if(Button("F3   Движения",255,608,166,previewMode!=0,39))CyclePreview();
         if(Button("Выйти",430,608,166,false,39))Application.Quit();
         TextAt("1 – 3    Выбор          ЛКМ    Вращать          Колесо    Зум",81,666,15,Muted);
         CutPanel(746,652,389,39,PanelColor);
-        TextAt(previewMotion?"Бег    /    F3    Вернуться к стойке":"ПКМ    Сброс ракурса     /     F3    Движения",764,659,15,White,364);
-        TextAt("0.55",1193,659,15,Muted);
+        TextAt(previewMode==2?"Бег    /    F3    Стойка":previewMode==1?"Ходьба    /    F3    Бег":"ПКМ    Сброс ракурса     /     F3    Ходьба",764,659,15,White,364);
+        TextAt("0.56",1193,659,15,Muted);
     }
     void TextAt(string s,float x,float y,int size,Color c,float w=820){
         type.fontSize=size;type.normal.textColor=c;
@@ -134,6 +134,7 @@ public partial class Night52 {
         if(page==Page.End){
             TextAt(won?"ПОЕЗД ОСТАНОВЛЕН":"ПЕТЛЯ ЗАМКНУЛАСЬ",225,183,43,White);
             TextAt("Убийства   "+kills+"    /    Тайники   "+looted.Count+"    /    Засады   "+wins,225,279,20,White);
+            TextAt("Спасено жителей   "+helpedCount+"    /    Сигналы   "+completedCalls,225,332,19,Jade);
             if(Button(won?"Новая игра":"К переходу   /   сохранить прокачку",226,431,433))Begin(won);
             if(Button("К выбору героини",674,431,349))Main();
             return;
@@ -214,7 +215,7 @@ public partial class Night52 {
             if(Abs(d.x)>19||Abs(d.z)>14)return;
             RectInk(x+80+d.x*4-size*.5f,y+60-d.z*4-size*.5f,size,size,c);
         }
-        foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3)Mark(s.p,s.type==1?Jade:Gold,6);
+        foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3&&s.type!=8)Mark(s.p,s.type==1||s.type==7?Jade:Gold,6);
         foreach(var m in mobs)if(m.hp>0)Mark(m.pos,Red,5);
         var old=GUI.matrix;GUIUtility.RotateAroundPivot(yaw,new Vector2(x+80,y+60));
         for(int j=0;j<5;j++)RectInk(x+79-j,y+53+2*j,2+j*2,2,Cream);
@@ -225,7 +226,7 @@ public partial class Night52 {
     void Hud(){
         if(huntTarget!=null&&!mapHeld)DrawHunt();
         if(cameraOn&&!mapHeld){Viewfinder();return;}
-        if(!mapHeld)Radar();
+        if(!mapHeld){Radar();DrawCall();}
         Panel(27,25,287,68,true);
         TextAt(CeilToInt(hp)+"  /  "+baseHealth+"     •    H   ×"+meds+"     •    "+souls,43,29,17,Cream);
         RectInk(43,60,243,8,Ink);RectInk(43,60,243*hp/baseHealth,8,Red);
@@ -236,7 +237,7 @@ public partial class Night52 {
         }
         Panel(1018,635,228,47,true);
         TextAt(hero==2?"R   Сюрикены":reload>0?"Перезарядка":ammo+" / "+MaxAmmo+"    •    R",1034,644,16,Cream);
-        if(near!=null){Panel(511,578,286,45,true);TextAt("E   "+actions[near.type],538,585,17,Jade);}
+        if(near!=null){Panel(511,578,286,45,true);TextAt("E   "+Hint(near),531,585,17,Jade,252);}
         if(signalTime>0){Panel(328,497,661,45,true);TextAt(notice,344,505,16,Cream);}
         foreach(var m in mobs)if(m.hp>0){
             var v=cam.WorldToViewportPoint(m.pos+Vector3.up*(m.big?3:2.1f));
@@ -273,18 +274,20 @@ public partial class Night52 {
                     }
                     TextAt(titles[i],345,y-2,20,White);
                 }
-                TextAt("Отпусти M, чтобы продолжить",291,598,17,White);
+                TextAt("Спасено жителей   "+helpedCount+" / 5      •      Сигналы   "+completedCalls+" / 9",291,579,18,Jade);
+                TextAt("Отпусти M, чтобы продолжить",291,619,16,Muted);
                 return;
             }
             if(!chart)Chart();
             GUI.DrawTextureWithTexCoords(new Rect(278,125,729,442),chart,new Rect((128-342/3.48f)/256,(128-129/3.48f)/256,729/3.48f/256,442/3.48f/256));
-            foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3){
+            foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3&&s.type!=8){
                 float x=620+s.p.x*3.48f,y=438-s.p.z*3.48f;
+                if(s.type==7){var c=calls[s.id];RectInk(x,y,9,9,Jade);if(c.seen)TextAt(incidentNames[(int)c.kind],x+12,y-8,14,Jade);continue;}
                 RectInk(x,y,10,10,White);TextAt(new[]{"","Будка","Щиток","","Житель","Депо","Записка"}[s.type],x+12,y-8,14,White);
             }
             RectInk(620+pos.x*3.48f,438-pos.z*3.48f,13,13,Red);
             TextAt(route[courier],616,598,16,White);
-            TextAt("КРАСНЫЙ   /   ТЫ",290,598,17,White);
+            TextAt("Ты   •   красный      Сигналы   •   бирюза",290,598,16,White,307);
         }
     }
 }

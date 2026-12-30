@@ -1,8 +1,9 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-if "%~1"=="" if exist "Builds\night055.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
-    call :hash "Builds\Kisaragi_Data\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
+if "%~1"=="" if exist "Builds\night056.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
+    call :hash "Builds\Kisaragi_Data\StreamingAssets\Residents.bytes" FA53EAC6CAE2D484270C1F0B11A17D9F4B6ACDE942C773F544DB5F863E0833E4
+    if not errorlevel 1 call :hash "Builds\Kisaragi_Data\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
     if not errorlevel 1 goto :play
 )
 set "UNITY="
@@ -39,6 +40,8 @@ if not exist "Assets\StreamingAssets\Kisaragi.bin" (
 )
 call :hash "Assets\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
 if errorlevel 1 goto :data
+call :hash "Assets\StreamingAssets\Residents.bytes" FA53EAC6CAE2D484270C1F0B11A17D9F4B6ACDE942C773F544DB5F863E0833E4
+if errorlevel 1 goto :data
 echo Editor, Windows support and game data OK.
 if defined CHECK exit /b 0
 echo Building 03:17 in Unity. Please wait...
@@ -47,7 +50,7 @@ start "" /wait "%UNITY%" -batchmode -nographics -quit -projectPath "%CD%" -execu
 if errorlevel 1 goto :fail
 findstr /c:"KISARAGI BUILD OK" "%LOG%" >nul || goto :fail
 if not exist "Builds\Kisaragi.exe" goto :fail
-> "Builds\night055.ready" echo 0.55
+> "Builds\night056.ready" echo 0.56
 :play
 start "" /d "%CD%\Builds" "%CD%\Builds\Kisaragi.exe"
 exit /b 0

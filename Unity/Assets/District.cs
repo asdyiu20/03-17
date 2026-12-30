@@ -105,6 +105,8 @@ public partial class Night52 {
     void Interact(){
         if(near==null||near.done||!Reach(near))return;
         var s=near;
+        if(s.type==8){OpenText(-1,rumours[s.id]);return;}
+        if(s.type==7){Respond(calls[s.id]);return;}
         switch(s.type){
             case 0:
                 looted.Add(s.id);Tell(arc.rewards[s.id]);
@@ -128,6 +130,7 @@ public partial class Night52 {
                 if(kills<6||(flags&4)==0){Tell(Objective());return;}
                 foreach(var m in mobs)Destroy(m.obj);
                 mobs.Clear();foreach(var site in nodes)Finish(site);
+                population.gameObject.SetActive(false);focusCall=null;
                 if(echo)Destroy(echo);if(turret)Destroy(turret);
                 echoLife=0;depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
             case 6:pagesFound|=1<<s.id;read=(pagesFound&1)!=0;OpenText(s.id);break;
@@ -172,11 +175,17 @@ public partial class Night52 {
             if(echoLife<=0)Burst();
         }
         if(!east&&Vector3.Distance(pos,new Vector3(76,0,68))<16){east=true;Spawn(5,new Vector3(76,0,68));Tell("Вода пошла вспять. Утопленник рядом.");}
+        Neighbourhood(dt);
         Patrols(dt);
         near=null;float nearest=2.2f;
         foreach(var s in nodes){
             if(s.done)continue;
-            if(s.type==4)Pose(s.obj,0,clock*13,24);
+            if(s.type==8&&Closest(s.p,7.4f)!=null)continue;
+            if(s.type==7){
+                var c=calls[s.id];
+                if(c.walker!=null&&c.walker.danger)continue;
+                if(c.started&&(c.kind!=Errand.Power||c.progress<3))continue;
+            }
             if(s.type==3){
                 var dist=Flat(pos-s.p).magnitude;
                 if(s.fuse<0&&dist<=1.95f&&pos.y<.36f)Arm(s);

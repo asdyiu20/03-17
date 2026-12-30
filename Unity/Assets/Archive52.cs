@@ -204,15 +204,16 @@ public sealed class Archive52 : IDisposable {
         }
         var triangles=Indices();
         int w=Int(),h=Int();
-        byte[] raw=Blob(),rgba;
+        byte[] raw=Blob(),rgba;Vector3[] displacement=null;
         if(raw.Length!=6*w*h)throw new InvalidDataException("Bad pose track");
         if(index<3){
             var target=new Tailor55.ModelTarget();
             new Tailor55(index,w,ids,uv,col,triangles).Bake(ref w,h,raw,target);
-            rgba=target.pixels;a.mesh=target.mesh;
+            displacement=target.displacement;rgba=target.pixels;a.mesh=target.mesh;
         }else{
             a.mesh=new Mesh{vertices=new Vector3[n],colors32=col,uv=uv,uv2=ids,triangles=triangles,bounds=new Bounds(Vector3.up,Vector3.one*5)};
-            rgba=new byte[8*w*h];for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);
+            if(index>=9)rgba=Civilian56.Build(index-9,w,h);
+            else {rgba=new byte[8*w*h];for(int i=0;i<w*h;i++)Buffer.BlockCopy(raw,i*6,rgba,i*8,6);}
         }
         var poses=new Texture2D(w,h,TextureFormat.RGBAHalf,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp};
         poses.LoadRawTextureData(rgba);poses.Apply(false,true);
@@ -220,7 +221,7 @@ public sealed class Archive52 : IDisposable {
         a.mat.SetTexture("_Frames",poses);a.mat.SetFloat("_Mode",Mathf.Min(index+1,4));
         if(index<3){
             a.mat.SetTexture("_Atlas",Png());a.mat.SetTexture("_Face",Png());
-            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Vector3.Scale(Raw()-Vector3.right*Tailor55.Clearance(index),index==0?new Vector3(.943f,1.012f,.967f):index==1?new Vector3(.986f,.959f,1):new Vector3(.907f,1.021f,.967f));
+            a.hand=new Vector3[Int()];for(int j=0;j<a.hand.Length;j++)a.hand[j]=Vector3.Scale(Raw()+displacement[j]-Vector3.right*Tailor55.Clearance(index),index==0?new Vector3(.943f,1.012f,.967f):index==1?new Vector3(.986f,.959f,1):new Vector3(.907f,1.021f,.967f));
         }
         return a;
     }

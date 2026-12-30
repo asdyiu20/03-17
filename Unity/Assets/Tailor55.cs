@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 
 // Work in the actor's own pose space. Only the baked half-float tracks are
 // uploaded. No bones, dynamic meshes or per-frame CPU animation at runtime.
-internal sealed class Tailor55 {
+internal sealed partial class Tailor55 {
     readonly int hero, width;
     readonly bool bob;
     readonly Vector3[] p,rest,work;
@@ -214,6 +214,7 @@ internal sealed class Tailor55 {
         // Keep the frame width below the 8192 limit of older graphics cards.
         var points=new ushort[width*frames*3];
         Buffer.BlockCopy(raw,0,points,0,raw.Length);
+        dst.displacement=new Vector3[frames];
         ushort[] packed=null;
         for(frame=0;frame<frames;frame++){
             int k=frame*width*3;
@@ -221,6 +222,9 @@ internal sealed class Tailor55 {
                 p[i]=new Vector3(HalfToFloat(points[k++]),HalfToFloat(points[k++]),HalfToFloat(points[k++]));
             if(frame==0)Cut();
             Shape();next=width;
+            var palm=Avg(Palm(0),bob?48:24);
+            Rehearse();
+            dst.displacement[frame]=Avg(Palm(0),bob?48:24)-palm;
             Hand(0);Hand(1);Hair();
             if(frame==0){span=next;packed=new ushort[span*frames*4];}
             if(span!=next||span>8192)throw new System.IO.InvalidDataException("Invalid actor stride");
@@ -243,5 +247,5 @@ internal sealed class Tailor55 {
         dst.mesh=new Mesh{vertices=new Vector3[tracks.Count],colors32=color.ToArray(),uv=uv.ToArray(),uv2=tracks.ToArray(),triangles=faces.ToArray(),bounds=new Bounds(Vector3.up,Vector3.one*5)};
         Debug.Log("Actor "+hero+": "+(faces.Count/3)+" triangles, "+frames+" frames, width "+span);
     }
-    public class ModelTarget {public byte[] pixels;public Mesh mesh;}
+    public class ModelTarget {public Vector3[] displacement;public byte[] pixels;public Mesh mesh;}
 }

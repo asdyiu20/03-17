@@ -32,7 +32,7 @@ public partial class Night52 {
             if(at.x< -83||at.x>88||at.z< -31||at.z>83||at.x>67&&at.z<17)continue;
             if(Physics.CheckSphere(at+Vector3.up*.72f,.42f,1)||!Clear(pos,at))continue;
             bool reserved=false;
-            foreach(var s in nodes)if(!s.done&&s.type>=4&&(at-s.p).sqrMagnitude<5*5)reserved=true;
+            foreach(var s in nodes)if(!s.done&&s.type>=4&&s.type!=8&&(at-s.p).sqrMagnitude<5*5)reserved=true;
             foreach(var v in visited)if((at-v.point).sqrMagnitude<12*12)reserved=true;
             if(reserved||mobs.Exists(m=>m.hp>0&&(m.pos-at).sqrMagnitude<3*3))continue;
             if(mobs.FindAll(m=>!m.big&&m.hp>0).Count>=Cap)break;
