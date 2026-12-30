@@ -90,7 +90,7 @@ public partial class Night52 : MonoBehaviour {
         if(avatar)Destroy(avatar);
         hero=id;avatar=arc.cast[id].Spawn(Names[id]);avatar.transform.SetParent(rig,false);
         Warp(new Vector3(0,0,-4));shortGun=false;Equip();
-        rig.rotation=Quaternion.Euler(0,160,0);
+        rig.rotation=Quaternion.Euler(0,202,0);
     }
     GameObject Prop(int id){
         var o=Instantiate(arc.props[id]);o.SetActive(true);return o;
@@ -104,6 +104,7 @@ public partial class Night52 : MonoBehaviour {
         ammo=MaxAmmo;reload=0;
     }
     void Begin(bool fresh){
+        huntTarget=null;avatar.SetActive(true);
         if(fresh){ranks=new int[6];souls=tape=0;damage=32;baseHealth=100;shortGun=false;looted.Clear();fullRoll=false;foreach(var photo in photos)if(photo)Destroy(photo);}
         foreach(var o in temporary)if(o)Destroy(o);
         temporary.Clear();mobs.Clear();nodes.Clear();record.Clear();
@@ -113,6 +114,64 @@ public partial class Night52 : MonoBehaviour {
         attack=fire=raise=boost=safe=life=echoLife=echoWait=stasis=slash=0;
         freezeSpent=won=depot=blocked=false;cd=new float[3];spawnIn=3;
         Equip();Populate();Menu(Page.Play);Tell("У перехода лежит записка. Подойди и нажми E.");
+    }
+    bool previewMotion;
+    float previewYaw=202,previewDistance=2.42f;
+    void SwapPreview(){if(hero!=2){shortGun=!shortGun;Equip();}}
+    void Preview(){
+        if(Key(KeyCode.LeftArrow))Select((hero+2)%3);
+        if(Key(KeyCode.RightArrow))Select((hero+1)%3);
+        for(int j=0;j<3;j++)if(Key((KeyCode)((int)KeyCode.Alpha1+j)))Select(j);
+        if(Key(KeyCode.Tab))SwapPreview();
+        if(Key(KeyCode.F3))previewMotion=!previewMotion;
+        if(Key(KeyCode.F2)){fromStart=true;Menu(Page.Options);return;}
+        if(Input.GetMouseButton(0)&&Input.mousePosition.x>Screen.width*.5f)previewYaw-=Input.GetAxisRaw("Mouse X")*4;
+        previewDistance=Clamp(previewDistance-Input.mouseScrollDelta.y*.16f,.98f,2.52f);
+        if(Input.GetMouseButtonDown(1)){previewYaw=202;previewDistance=2.42f;}
+        cam.fieldOfView=51;
+        cam.transform.position=pos+new Vector3(-.413f*previewDistance,Lerp(1.48f,.92f,(previewDistance-.98f)/1.44f),-previewDistance);
+        cam.transform.rotation=Quaternion.identity;
+        rig.rotation=Quaternion.Euler(0,previewYaw,0);
+        Pose(avatar,previewMotion?176:0,Time.time*(previewMotion?42:12),32,true);
+        if(Key(KeyCode.Return)||Key(KeyCode.Space))StartCity(Key(KeyCode.Space));
+    }
+    Mob huntTarget;
+    float huntLeft;
+    int huntStage;
+    void StartCity(bool timed){
+        bool useSecond=shortGun;
+        Begin(true);
+        if(useSecond){shortGun=true;Equip();}
+        if(timed){huntStage=0;NextHunt();}
+    }
+    void NextHunt(){
+        var at=new Vector3(0,0,9);
+        for(int i=0;i<24;i++){
+            var p=Flat(pos)+Quaternion.Euler(0,yaw+((i%2==0?1:-1)*15*(i/2)),0)*Vector3.forward*10;
+            if(Abs(p.x)>82||p.z< -30||p.z>82||Physics.CheckSphere(p+Vector3.up,.5f,1)||!Clear(pos,p))continue;
+            at=p;break;
+        }
+        huntTarget=Spawn(huntStage,at);
+        huntLeft=huntStage==0?30:huntStage==1?25:23;
+        Tell("Перехват    /    Найди цель с золотой меткой");
+    }
+    void Hunt(float dt){
+        if(huntTarget==null)return;
+        if(depot||hp<=0){huntTarget=null;return;}
+        if(huntTarget.hp<=0){
+            huntTarget=null;
+            if(++huntStage==3){souls+=210;Tell("Перехват завершён    /    +210 душ");return;}
+            NextHunt();
+        }else if((huntLeft-=dt)<=0){huntTarget=null;Tell("Время вышло. Продолжай исследовать город.");}
+    }
+    void DrawHunt(){
+        var p=huntTarget.pos+Vector3.up*2.35f;
+        var at=cam.WorldToViewportPoint(p);
+        float px=Clamp(640+(at.x-.5f)*Screen.width/GUI.matrix.m00*Sign(at.z),36,1244);
+        float py=at.z<=0?341:Clamp(360-(at.y-.5f)*Screen.height/GUI.matrix.m11,114,610);
+        RectInk(px-10,py,20,7,Gold);
+        Panel(458,24,365,51,true);
+        TextAt("ПЕРЕХВАТ   "+(huntStage+1)+" / 3      "+CeilToInt(huntLeft)+" с     "+RoundToInt(Vector3.Distance(pos,huntTarget.pos))+" м",479,35,18,Gold);
     }
     void Update(){
         if(arc==null||!avatar)return;
@@ -128,16 +187,7 @@ public partial class Night52 : MonoBehaviour {
             }
             if(mapHeld){if(Key(KeyCode.Tab))showTasks=!showTasks;return;}
         }
-        if(page==Page.Select){
-            if(Key(KeyCode.LeftArrow))Select((hero+2)%3);
-            if(Key(KeyCode.RightArrow))Select((hero+1)%3);
-            for(int j=0;j<3;j++)if(Key((KeyCode)((int)KeyCode.Alpha1+j)))Select(j);
-            cam.fieldOfView=51;cam.transform.position=pos+new Vector3(-1,.98f,-2.36f);
-            cam.transform.rotation=Quaternion.identity;
-            Pose(avatar,0,Time.time*12,32,true);
-            if(Key(KeyCode.Return))Begin(true);
-            return;
-        }
+        if(page==Page.Select){Preview();return;}
         if(page==Page.End){if(Key(KeyCode.Return))Begin(won);if(Key(KeyCode.Escape))Main();return;}
         if(Key(KeyCode.Escape)){Menu(page==Page.Options ? (fromStart?Page.Select:Page.Pause) : page==Page.Play?Page.Pause:Page.Play);return;}
         if(page==Page.Options)return;
@@ -170,18 +220,38 @@ public partial class Night52 : MonoBehaviour {
         }
         }
         UpdateWorld(dt);
-        Combat(dt);
+        Combat(dt);Hunt(dt);
         if(hp<=0||won)Menu(Page.End);
     }
     void Main(){
-        torch=false;
+        torch=false;previewMotion=false;previewDistance=2.42f;previewYaw=202;huntTarget=null;
         foreach(var o in temporary)if(o)Destroy(o);
         if(turret)Destroy(turret);if(echo)Destroy(echo);
         Select(hero);Menu(Page.Select);
     }
     void Heal(){if(meds>0&&hp<baseHealth){hp=Min(baseHealth,hp+(courier==4?49:44));meds--;Sound("seal");}}
+    Transform shade;
+    void ContactShadow(){
+        if(!shade){
+            var o=new GameObject("Тень");
+            var mesh=new Mesh();var v=new Vector3[21];var indices=new int[60];
+            for(int i=0;i<20;i++){
+                float a=i*PI/10;
+                v[i+1]=new Vector3(.38f*Cos(a),0,.23f*Sin(a));
+                indices[3*i+1]=1+i;indices[3*i+2]=1+(i+1)%20;
+            }
+            mesh.vertices=v;mesh.triangles=indices;
+            o.AddComponent<MeshFilter>().sharedMesh=mesh;
+            o.AddComponent<MeshRenderer>().sharedMaterial=Signal(new Color(.047f,.053f,.082f));
+            shade=o.transform;
+        }
+        var ground=Physics.Raycast(pos+Vector3.up*.22f,Vector3.down,out var hit,4,1)?hit.point.y:0;
+        shade.position=new Vector3(pos.x,ground+.061f,pos.z);
+        shade.localScale=Vector3.one*Clamp(1-.26f*(pos.y-ground),.45f,1);
+    }
     void LateUpdate(){
-        if(!rain)return;
+        if(!rain||!rig)return;
+        arc.UpdateSigns(cam,pos);ContactShadow();
         bool outside=!depot||page==Page.Select;
         rain.SetActive(outside);
         weather.volume=outside?.12f:.013f;

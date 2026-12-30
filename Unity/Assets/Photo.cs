@@ -45,7 +45,7 @@ public partial class Night52 {
     void Viewfinder(){
         RectInk(318,179,644,2,Cream);RectInk(318,539,644,2,Cream);
         RectInk(318,179,2,360,Cream);RectInk(960,179,2,360,Cream);
-        Paper(322,565,638,48,true);
+        Panel(322,565,638,48,true);
         TextAt(focus>=0?"Отпусти F   /   "+subject[focus]:"Наведи на электричку, ворота храма или крест больницы",343,572,17,Gold);
     }
 }

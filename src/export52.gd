@@ -38,8 +38,10 @@ func walk(n,t,first=false):
 	elif n is MultiMeshInstance3D and n.multimesh:
 		var mm=n.multimesh
 		var col=tint(n.material_override)
+		var cpu=n.get_meta("placements",[])
 		for j in mm.instance_count:
-			place(mm.mesh,t*mm.get_instance_transform(j),col*mm.get_instance_color(j) if mm.use_colors else col)
+			var local=cpu[j] if cpu.size()==mm.instance_count else mm.get_instance_transform(j)
+			place(mm.mesh,t*local,col*mm.get_instance_color(j) if mm.use_colors else col)
 	elif n is MeshInstance3D and n.mesh and n.mesh.get_surface_count()>0:
 		place(n.mesh,t,tint(n.get_active_material(0)))
 	for child in n.get_children():walk(child,t)

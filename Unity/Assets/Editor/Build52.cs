@@ -26,7 +26,7 @@ public static class Build52 {
         PlayerSettings.companyName="Night0317";
         PlayerSettings.defaultScreenWidth=1280;PlayerSettings.defaultScreenHeight=720;
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
-        PlayerSettings.bundleVersion="0.53";
+        PlayerSettings.bundleVersion="0.54";
         var report=BuildPipeline.BuildPlayer(new[]{path},"Builds/Kisaragi.exe",BuildTarget.StandaloneWindows64,options);
         if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed");
         Debug.Log("KISARAGI BUILD OK");

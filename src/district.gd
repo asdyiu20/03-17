@@ -385,6 +385,8 @@ func _ready():
 		mm.instance_count=batches[col].size()
 		for i in mm.instance_count:mm.set_instance_transform(i,batches[col][i])
 		mi.multimesh=mm
+		# Keep CPU placements for the offline exporter. A headless MultiMesh reads back identity.
+		mi.set_meta("placements",batches[col])
 		var shader=ShaderMaterial.new()
 		shader.shader=preload("res://night.gdshader")
 		shader.set_shader_parameter("paint",col)

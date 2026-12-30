@@ -14,9 +14,10 @@ public sealed class Archive52 : IDisposable {
     public readonly Model[] cast=new Model[12];
     public readonly GameObject[] props=new GameObject[4];
     public readonly Dictionary<string,AudioClip> audio=new Dictionary<string,AudioClip>();
-    public readonly Texture2D paper;
+
     public readonly Font font;
     public readonly GameObject city;
+    public readonly List<Bounds> outlines=new List<Bounds>();
     public class Model {
         public Mesh mesh;
         public Material mat;
@@ -56,7 +57,7 @@ public sealed class Archive52 : IDisposable {
             int nw=Int();
             for(int j=0;j<nw;j++){
                 var part=new GameObject("Стена "+j);part.transform.SetParent(walls.transform,false);
-                var b=part.AddComponent<BoxCollider>();b.center=Point();b.size=Raw();
+                var b=part.AddComponent<BoxCollider>();b.center=Point();b.size=Raw();outlines.Add(new Bounds(b.center,b.size));
             }
             for(int k=0;k<5;k++){
                 stops[k]=new Vector3[Int()];
@@ -73,7 +74,7 @@ public sealed class Archive52 : IDisposable {
                 var clip=AudioClip.Create(name,pcm.Length,1,24000,false);
                 clip.SetData(pcm,0);audio[name]=clip;
             }
-            paper=Png();
+            r.BaseStream.Seek(Int(),SeekOrigin.Current); // Skip legacy UI artwork.
             if(Int()!=52317||r.BaseStream.Position!=r.BaseStream.Length)throw new InvalidDataException("Truncated district");
             Debug.Log("KISARAGI / 12 animated actors, "+nw+" walls, "+ns+" audio clips, "+rewards.Length+" caches");
         }
@@ -83,6 +84,59 @@ public sealed class Archive52 : IDisposable {
         public List<Vector3> pos=new List<Vector3>();
         public List<Color32> col=new List<Color32>();
         public List<int> idx=new List<int>();
+    }
+    // The exported district is unlit. Bake warm pools of light, cold shadow and road
+    // reflections once into the vertices. Only the broad street tiles need subdivision.
+    static Color32 NightTint(Vector3 p,Color c){
+        float high=Mathf.Max(c.r,Mathf.Max(c.g,c.b));
+        float hot=Mathf.Clamp01((high-.68f)*4.6f)*Mathf.Clamp01((high-Mathf.Min(c.g,c.b)) * 3);
+        float alley=Mathf.Abs(p.x);
+        float lamp=Mathf.Repeat(p.z+13,26)-13;
+        float falloff=1f/(1+.24f*lamp*lamp+.56f*(alley-3.78f)*(alley-3.78f));
+        float grit=Mathf.PerlinNoise(p.x*3.1f+151,p.z*16+392);
+        float light= .42f + .13f*grit + .4f*falloff;
+        if(p.y<.14f){
+            float reflection=1/(1+5*Mathf.Pow(alley-3.85f+.15f*grit,2));
+            c*=.47f+.58f*grit;
+            falloff+=reflection*(.3f+grit*.9f)*(.42f+Mathf.PerlinNoise(p.x*2,p.z*.7f));
+        }
+        var lampColor=p.x<0 ? new Color(.97f,.48f,.23f):new Color(.32f,.75f,.91f);
+        var tint=c*new Color(light*.79f,light*.93f,light*1.16f);
+        tint+=lampColor*(falloff*(.115f+high*.23f));
+        tint=Color.Lerp(tint,c*1.16f,hot*.92f);
+        tint.a=1;return tint;
+    }
+    static void Asphalt(Batch b,Vector3 start,Vector3 width,Vector3 depth,Color paint){
+        int nx=Mathf.Clamp(Mathf.CeilToInt(width.magnitude*3),2,84);
+        int nz=Mathf.Clamp(Mathf.CeilToInt(depth.magnitude*6),2,480);
+        for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
+            var p=start+width*((float)x/nx)+depth*((float)z/nz);
+            int i=b.pos.Count;b.pos.Add(p);b.col.Add(NightTint(p,paint));
+            if(x==0||z==0)continue;
+            b.idx.Add(i-nx-2);b.idx.Add(i-1);b.idx.Add(i);
+            b.idx.Add(i-nx-2);b.idx.Add(i);b.idx.Add(i-nx-1);
+        }
+    }
+    readonly List<TextMesh> displays=new List<TextMesh>();
+    float nextUpdate;
+    public void UpdateSigns(Camera view, Vector3 player){
+        if(Time.unscaledTime<nextUpdate)return;
+        nextUpdate=Time.unscaledTime+.08f;
+        Vector3 eye=view.transform.position;
+        foreach(var label in displays){
+            var t=label.transform;
+            var delta=t.position-eye;
+            bool show=delta.sqrMagnitude<26*26 && Vector3.Dot(view.transform.forward,delta)>0
+                && Vector3.Dot(delta.normalized,t.forward)>.4f;
+            if(show){
+                var end=t.position-delta.normalized*.24f;
+                show=!Physics.Linecast(eye,end,1);
+                var screen=view.WorldToViewportPoint(t.position);
+                var body=view.WorldToViewportPoint(player+Vector3.up*.99f);
+                if(screen.z>body.z && Mathf.Abs(screen.x-body.x)<.12f && Mathf.Abs(screen.y-body.y)<.46f)show=false;
+            }
+            if(label.gameObject.activeSelf!=show)label.gameObject.SetActive(show);
+        }
     }
     GameObject Group(string name,bool world){
         var parent=new GameObject(name);
@@ -102,13 +156,23 @@ public sealed class Archive52 : IDisposable {
             Color tint=Ink();
             var key=world?new Vector2Int(Mathf.FloorToInt(origin.x/14),Mathf.FloorToInt(origin.z/14)):Vector2Int.zero;
             if(!batches.TryGetValue(key,out var b))batches.Add(key,b=new Batch());
+            // The original rain billboards have no texture in a static mesh.
+            if(world && s.pos.Count==4 && s.idx.Count==6)continue;
+            if(world && s.pos.Count==24 && Mathf.Abs(x.x*z.z)>14 && origin.y+y.y*.5f<.12f && origin.y+y.y*.5f>-.26f){
+                Asphalt(b,origin+y*.5f-x*.5f-z*.5f,x,z,tint);
+                continue;
+            }
             int start=b.pos.Count;
             for(int j=0;j<s.pos.Count;j++){
-                var p=s.pos[j];b.pos.Add(origin+p.x*x+p.y*y+p.z*z);b.col.Add((Color)s.col[j]*tint);
+                var p=s.pos[j];var v=origin+p.x*x+p.y*y+p.z*z;
+                Color surface=(Color)s.col[j]*tint;
+                b.pos.Add(v);b.col.Add(world?NightTint(v,surface):(Color32)surface);
             }
             foreach(var k in s.idx)b.idx.Add(k+start);
         }
+        if(world&&batches.Count<35)throw new InvalidDataException("District geometry is missing. Rebuild the 0.54 data.");
         foreach(var pair in batches){
+            if(pair.Value.pos.Count==0)continue;
             var b=pair.Value;
             var mesh=new Mesh{indexFormat=IndexFormat.UInt32};
             mesh.SetVertices(b.pos);mesh.SetColors(b.col);mesh.SetTriangles(b.idx,0);
@@ -127,7 +191,7 @@ public sealed class Archive52 : IDisposable {
             var sign=obj.AddComponent<TextMesh>();
             sign.font=font;sign.fontSize=48;sign.characterSize=h*10/48;
             sign.anchor=TextAnchor.MiddleCenter;sign.alignment=TextAlignment.Center;
-            sign.color=col;sign.text=label;
+            sign.color=col;sign.text=label;if(world)displays.Add(sign);
             obj.GetComponent<MeshRenderer>().sharedMaterial=font.material;
         }
         return parent;

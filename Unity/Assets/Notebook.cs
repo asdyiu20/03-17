@@ -11,98 +11,139 @@ public partial class Night52 {
     void RectInk(float x,float y,float w,float h,Color c,Texture tex=null){
         GUI.color=c;GUI.DrawTexture(new Rect(x,y,w,h),tex?tex:Texture2D.whiteTexture);GUI.color=Color.white;
     }
-    void Paper(float x,float y,float w,float h,bool dark=false){
-        RectInk(x+4,y+6,w-5,h-2,new Color(0,0,0,.53f));
-        Color c=dark?new Color(.12f,.18f,.24f):Color.white;
-        RectInk(x,y,w,h,c,arc.paper);
-        for(int i=0;i<32;i++){
-            int t=(i*97+53)%5+1;
-            RectInk(x+i*w/32,y+h-1,w/32+1,t,c,arc.paper);
-            RectInk(x-t*.6f,y+i*h/32,t,h/32+1,c,arc.paper);
-        }
+    static readonly Color PanelColor=new Color(.057f,.105f,.141f,.97f),Tile=new Color(.13f,.181f,.212f,.93f),
+        White=new Color(1,.95f,.856f),Muted=new Color(.69f,.76f,.76f),Orange=new Color(1,.488f,.247f);
+    Color Accent=>hero==0?Orange:hero==1?Jade:new Color(1,.36f,.42f);
+    void CutPanel(float x,float y,float w,float h,Color c,int corner=8){
+        RectInk(x,y,w,h-corner,c);
+        for(int i=0;i<corner;i++)RectInk(x,y+h-corner+i,w-i-1,1,c);
     }
-    // Tape and carbon copies only on full pages, never over the crosshair.
-    void Tape(float x,float y,float tilt){
-        var old=GUI.matrix;
-        GUIUtility.RotateAroundPivot(tilt,new Vector2(x,y));
-        RectInk(x-61,y-15,122,31,new Color(.87f,.73f,.48f,.65f));
-        for(int i=0;i<6;i++)RectInk(x-62+i%3,y-15+5*i,125-i%4,2,new Color(.97f,.88f,.71f,.38f));
-        RectInk(x-58,y-12,112,1,new Color(1,1,1,.42f));
-        GUI.matrix=old;
+    void Panel(float x,float y,float w,float h,bool compact=false){
+        CutPanel(x,y,w,h,compact?new Color(.035f,.072f,.096f,.89f):PanelColor);
+        RectInk(x,y,compact?3:w,compact?h:2,Accent);
+        if(!compact)RectInk(x+32,y+75,w-64,1,Tile);
     }
-    void FilePage(float x,float y,float w,float h){
-        var old=GUI.matrix;
-        GUIUtility.RotateAroundPivot(1.7f,new Vector2(x+w*.5f,y+h*.5f));
-        RectInk(x+5,y+5,w,h,new Color(.46f,.43f,.39f),arc.paper);
-        RectInk(x+w*.64f,y-16,138,29,new Color(.58f,.18f,.12f));
-        GUI.matrix=old;
-        Paper(x,y,w,h);
-        Tape(x+62,y+2,-9);
-        Tape(x+w-56,y+h-4,-12);
-        float t=Time.unscaledTime;
-        if(Repeat(t,4.7f)<.12f){
-            float line=Floor(Repeat(t*31,1)*h);
-            RectInk(x-7,y+line,w,3,new Color(.15f,.7f,.73f,.17f));
-            RectInk(x+6,y+line+4,w,2,new Color(.75f,.07f,.02f,.19f));
+    bool Click(Rect r)=>GUI.Button(r,GUIContent.none,GUIStyle.none);
+    bool Hot(Rect r)=>r.Contains(Event.current.mousePosition);
+    void Heading(string s,float x,float y,int size,Color c,float width=600){
+        type.fontStyle=FontStyle.Bold;
+        TextAt(s,x,y,size,c,width);
+        type.fontStyle=FontStyle.Normal;
+    }
+    void Departure(){
+        var ac=Accent;
+        for(int i=0;i<48;i++)RectInk(i*16,0,16,720,new Color(.012f,.026f,.044f,.90f*(1-Pow(i/48f,3.8f))));
+        RectInk(80,40,40,40,ac);
+        RectInk(89,47,22,22,Ink);RectInk(92,50,16,8,ac);
+        RectInk(92,63,4,3,ac);RectInk(104,63,4,3,ac);
+        RectInk(91,70,3,4,Ink);RectInk(105,70,3,4,Ink);
+        Heading("КИСАРАГИ    /    ТОКИО",135,36,16,White);
+        TextAt("ЛИНИЯ   03       •       2004",135,60,13,Muted);
+        for(int i=0;i<34;i++){
+            float amp=3+21*Pow(.5f+.5f*Cos(.32f*i+Time.unscaledTime*1.14f),4)*(.68f+.32f*Sin(i*13.8f));
+            RectInk(463+i*4,61-amp*.5f,1.8f,amp,ac);
         }
+        CutPanel(1030,41,168,39,PanelColor);
+        RectInk(1046,56,8,8,ac);TextAt("КАМЕРА   /   0"+(hero+1),1065,47,15,White);
+        for(int j=0;j<4;j++){
+            float x=80+98*j+(j>1?24:0);
+            RectInk(x,101,92,111,Tile);
+            RectInk(x,101,92,1,Muted);
+            type.alignment=TextAnchor.MiddleCenter;
+            Heading("0317"[j].ToString(),x,76,96,White,92);
+            type.alignment=TextAnchor.UpperLeft;
+            RectInk(x,155,92,4,Ink);
+        }
+        RectInk(280,134,9,9,ac);RectInk(280,171,9,9,ac);
+        CutPanel(496,101,100,111,ac);
+        Heading("ПУТЬ",524,107,16,Ink,80);Heading("03",512,120,60,Ink,85);
+        Heading("ПОСЛЕДНИЙ ПОЕЗД",78,215,32,White,360);
+        for(int i=0;i<37;i++)RectInk(447+i*4,226,(i*7%5)*.49f+.8f,i%4==0?27:21,Muted);
+        RectInk(86,279,501,1,Muted);
+        for(int j=0;j<3;j++){
+            float x=80+j*174;
+            var hit=new Rect(x,302,166,82);
+            bool active=hero==j;
+            var c=active?ac:Hot(hit)?White:Muted;
+            RectInk(x+16,273,13,13,c);RectInk(x+19,276,7,7,Ink);
+            CutPanel(x,302,166,82,active||Hot(hit)?Tile:PanelColor);
+            RectInk(x,302,166,active?3:1,c);
+            RectInk(x+12,319,22,22,c);Heading((j+1).ToString(),x+17,318,14,Ink);
+            Heading(Names[j].ToUpper(),x+45,312,19,active?ac:White,120);
+            TextAt(Roles[j],x+45,347,15,active?White:Muted,119);
+            if(Click(hit)&&hero!=j)Select(j);
+        }
+        Panel(80,397,516,126,true);
+        Heading(hero==2?"Катана    /    Сюрикены":hero==1?(shortGun?"Веер    /    Луч":"Луч    /    Веер"):(shortGun?"Обрез    /    Пистолет":"Пистолет    /    Обрез"),98,403,17,White);
+        if(hero!=2){
+            TextAt("Tab    Сменить",459,405,15,ac,132);
+            if(Click(new Rect(450,403,141,34)))SwapPreview();
+        }
+        RectInk(98,437,476,1,Tile);
+        for(int i=0;i<3;i++){
+            int x=98+i*156;
+            RectInk(x,449,25,24,Tile);Heading("ZXC"[i].ToString(),x+6,448,15,ac);
+            TextAt(Moves[hero,i],x+34,447,16,White,125);
+        }
+        var hunt=new Rect(349,540,247,56);
+        TextAt(Hot(hunt)?"Перехват   /   3 цели на время. До 210 душ.":"4   Эхо отвлекает врагов. Нажми ещё раз для взрыва.",98,486,15,Gold,484);
+        var play=new Rect(80,540,257,56);
+        CutPanel(80,540,257,56,Hot(play)?ac:White);RectInk(80,540,4,56,ac);
+        Heading("В ГОРОД",101,549,21,Ink);Heading("ENTER   ›",237,553,16,Ink);
+        if(Click(play)){StartCity(false);return;}
+        CutPanel(349,540,247,56,Hot(hunt)?Gold:new Color(.19f,.15f,.11f,.97f));
+        RectInk(349,540,247,2,Gold);
+        Heading("ПЕРЕХВАТ",365,550,20,Hot(hunt)?Ink:Gold);
+        TextAt("ПРОБЕЛ",506,554,15,Hot(hunt)?Ink:White);
+        if(Click(hunt)){StartCity(true);return;}
+        if(Button("F2   Настройки",80,608,166,false,39)){fromStart=true;Menu(Page.Options);}
+        if(Button("F3   Движения",255,608,166,previewMotion,39))previewMotion=!previewMotion;
+        if(Button("Выйти",430,608,166,false,39))Application.Quit();
+        TextAt("1 – 3    Выбор          ЛКМ    Вращать          Колесо    Зум",81,666,15,Muted);
+        CutPanel(746,652,389,39,PanelColor);
+        TextAt(previewMotion?"Бег    /    F3    Вернуться к стойке":"ПКМ    Сброс ракурса     /     F3    Движения",764,659,15,White,364);
+        TextAt("0.54",1193,659,15,Muted);
     }
     void TextAt(string s,float x,float y,int size,Color c,float w=820){
         type.fontSize=size;type.normal.textColor=c;
+        if(w<820){
+            float width=type.CalcSize(new GUIContent(s)).x;
+            if(width>w) type.fontSize=Max(10,FloorToInt(size*(w-3)/width));
+        }
         GUI.Label(new Rect(x,y,w,size*1.6f),s,type);
     }
     bool Button(string s,float x,float y,float w,bool active=false,float h=48){
         var rect=new Rect(x,y,w,h);
         var hover=rect.Contains(Event.current.mousePosition);
-        RectInk(x,y,w,h,hover?Gold:active?Red:Ink);
-        RectInk(x,y,4,h,active?Cream:Red);
+        CutPanel(x,y,w,h,hover?Gold:active?Accent:Tile);
+        RectInk(x,y,4,h,active?Cream:Accent);
         TextAt(s,x+14,y+(h-26)/2,17,active||hover?Ink:Cream,w-18);
         return GUI.Button(rect,GUIContent.none,GUIStyle.none);
     }
     void OnGUI(){
         if(arc==null)return;
-        if(type==null)type=new GUIStyle(GUI.skin.label){font=arc.font,wordWrap=false};
+        if(type==null)type=new GUIStyle(GUI.skin.label){font=Font.CreateDynamicFontFromOSFont(new[]{"Segoe UI","Arial"},24),wordWrap=false};
         float k=Min(Screen.width/1280f,Screen.height/720f);
         GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-k*1280)/2,(Screen.height-k*720)/2,0),Quaternion.identity,Vector3.one*k);
         if(page==Page.Play){Hud();return;}
-        if(page==Page.Select){
-            GUIUtility.RotateAroundPivot(-1,new Vector2(335,360));
-            FilePage(49,54,557,614);
-            for(int j=0;j<13;j++)RectInk(62,78+j*45,7,9,Ink);
-            TextAt("КИСАРАГИ    /    ТОКИО   •   2004",87,82,18,Ink);
-            RectInk(445,78,123,36,new Color(.58f,.18f,.12f));TextAt("АРХИВ   03",458,82,18,Cream);
-            for(int j=0;j<4;j++){
-                float x=87+118*j+(j>1?18:0);RectInk(x,132,108,112,Ink);
-                TextAt("0317"[j].ToString(),x+28,110,93,Cream,92);
-                RectInk(x,184,108,4,Ink);
-            }
-            TextAt("ПОСЛЕДНИЙ ПОЕЗД",85,247,36,Ink);
-            for(int j=0;j<3;j++)if(Button((j+1)+"   "+Names[j],87+j*164,320,154,hero==j))Select(j);
-            Paper(87,389,477,116,true);
-            TextAt(Roles[hero]+"   /   "+new[]{"Пистолет и обрез","Луч и веер","Катана и сюрикены"}[hero],102,400,19,Gold);
-            for(int j=0;j<3;j++)TextAt("ZXC"[j]+"   "+Moves[hero,j],105+j*150,453,17,Cream);
-            if(Button("В ГОРОД                       ENTER   ›",87,532,296))Begin(true);
-            if(Button("Настройки",394,532,170)){Menu(Page.Options);fromStart=true;}
-            TextAt("Не садись в последний поезд.",90,603,18,Ink);
-            if(Button("Выход",448,598,116,false,39))Application.Quit();
-            return;
-        }
+        if(page==Page.Select){Departure();return;}
         RectInk(0,0,1280,720,new Color(.03f,.06f,.09f,.69f));
-        FilePage(188,63,904,592);
-        TextAt("03:17   /   "+Names[hero]+"    •    УР. "+Level+"    •    "+souls+" ДУШ",226,88,22,Ink);
+        Panel(188,63,904,592);
+        TextAt("03:17   /   "+Names[hero]+"    •    УР. "+Level+"    •    "+souls+" ДУШ",226,88,22,White);
         if(page==Page.End){
-            TextAt(won?"ПОЕЗД ОСТАНОВЛЕН":"ПЕТЛЯ ЗАМКНУЛАСЬ",225,183,43,Ink);
-            TextAt("Убийства   "+kills+"    /    Тайники   "+looted.Count+"    /    Засады   "+wins,225,279,20,Ink);
+            TextAt(won?"ПОЕЗД ОСТАНОВЛЕН":"ПЕТЛЯ ЗАМКНУЛАСЬ",225,183,43,White);
+            TextAt("Убийства   "+kills+"    /    Тайники   "+looted.Count+"    /    Засады   "+wins,225,279,20,White);
             if(Button(won?"Новая игра":"К переходу   /   сохранить прокачку",226,431,433))Begin(won);
             if(Button("К выбору героини",674,431,349))Main();
             return;
         }
         if(page==Page.Options){
-            TextAt("ГРОМКОСТЬ",228,181,30,Ink);
+            TextAt("ГРОМКОСТЬ",228,181,30,White);
             volume=GUI.HorizontalSlider(new Rect(232,270,553,32),volume,0,1);
-            TextAt(RoundToInt(volume*100)+"%",821,254,22,Ink);
-            TextAt("ЧУВСТВИТЕЛЬНОСТЬ МЫШИ",228,338,24,Ink);
+            TextAt(RoundToInt(volume*100)+"%",821,254,22,White);
+            TextAt("ЧУВСТВИТЕЛЬНОСТЬ МЫШИ",228,338,24,White);
             sensitivity=GUI.HorizontalSlider(new Rect(232,414,553,32),sensitivity,.25f,2f);
-            TextAt(RoundToInt(sensitivity*100)+"%",821,398,22,Ink);
+            TextAt(RoundToInt(sensitivity*100)+"%",821,398,22,White);
             if(Button("Назад",228,532,255))Menu(fromStart?Page.Select:Page.Pause);
             return;
         }
@@ -111,19 +152,19 @@ public partial class Night52 {
         if(Button("T   Кассеты",626,154,178,page==Page.Tapes))Menu(Page.Tapes);
         if(Button("Esc   В город",819,154,230))Menu(Page.Play);
         if(page==Page.Pause){
-            TextAt(Objective(),230,243,24,Ink);
-            TextAt("E   Осмотр    /    Q   Стоп-кадр    /    4   Эхо    /    M   Карта",230,300,18,Ink);
-            TextAt("Shift   Бег    /    Пробел   Прыжок    /    V   Удар    /    H   Аптечка",230,338,18,Ink);
+            TextAt(Objective(),230,243,24,White);
+            TextAt("E   Осмотр    /    Q   Стоп-кадр    /    4   Эхо    /    M   Карта",230,300,18,White);
+            TextAt("Shift   Бег    /    Пробел   Прыжок    /    V   Удар    /    H   Аптечка",230,338,18,White);
             if(Button("Настройки",230,425,270)){fromStart=false;Menu(Page.Options);}
             if(Button(returnConfirm?"Подтверди сброс прогресса":"К выбору героини",512,425,505)){
                 if(returnConfirm)Main();else returnConfirm=true;
             }
         }else if(page==Page.Bag){
-            TextAt("СНАРЯЖЕНИЕ",230,241,24,Ink);
-            TextAt("Тайники  "+looted.Count+" / 17      Стоп-кадр  "+(phones==7&&!freezeSpent?"готов":"нет заряда")+"      Засады  "+wins,230,295,19,Ink);
-            for(int j=0;j<3;j++)TextAt("ZXC"[j]+"   "+Moves[hero,j],230+j*248,359,20,Ink);
+            TextAt("СНАРЯЖЕНИЕ",230,241,24,White);
+            TextAt("Тайники  "+looted.Count+" / 17      Стоп-кадр  "+(phones==7&&!freezeSpent?"готов":"нет заряда")+"      Засады  "+wins,230,295,19,White);
+            for(int j=0;j<3;j++)TextAt("ZXC"[j]+"   "+Moves[hero,j],230+j*248,359,20,White);
             for(int j=0;j<3;j++)if(photos[j])GUI.DrawTexture(new Rect(232+j*142,511,128,72),photos[j]);
-            TextAt(route[courier],230,406,17,Ink);
+            TextAt(route[courier],230,406,17,White);
             if(Button("Аптечка   ×"+meds,230,456,304))Heal();
             if(hero!=2&&Button("Сменить оружие",552,456,315)){shortGun=!shortGun;Equip();}
         }else if(page==Page.Stats){
@@ -136,30 +177,66 @@ public partial class Night52 {
         }else{
             for(int j=0;j<3;j++){
                 float x=226+j*279;
-                Paper(x,244,253,150,true);
-                RectInk(x+16,267,221,41,Cream);
+                Panel(x,244,253,150,true);
+                RectInk(x+16,267,221,41,Ink);
                 for(int s=0;s<2;s++)RectInk(x+36+s*137,326,42,38,Gold);
-                TextAt(new[]{"72 урона","Лечение при ударе","Стазис 3,5 с"}[j],x+28,273,16,Ink);
+                TextAt(new[]{"72 урона","Лечение при ударе","Стазис 3,5 с"}[j],x+28,273,16,White);
                 if(Button(new[]{"Перегрузка","Обратная связь","Тихая зона"}[j],x,420,254,tape==j)&&echoLife<=0)tape=j;
             }
         }
-        TextAt("КИСАРАГИ   •   ДЕЖУРНЫЙ ЛИСТ     /     03:17",230,588,16,Ink);
+        TextAt("КИСАРАГИ   •   ЛИНИЯ 03     /     03:17",230,588,16,White);
     }
     bool fromStart;
+    Texture2D chart;
+    void Chart(){
+        const int n=512;
+        var pixels=new Color32[n*n];
+        for(int i=0;i<pixels.Length;i++)pixels[i]=(i%n%32==0||i/n%32==0)?Tile:PanelColor;
+        foreach(var b in arc.outlines){
+            if(b.max.y<.34f||b.min.y>2||b.size.x+b.size.z<.9f)continue;
+            int x0=Clamp((int)((b.min.x+128)*2),0,n-1),x1=Clamp((int)((b.max.x+128)*2),0,n-1);
+            int y0=Clamp((int)((b.min.z+128)*2),0,n-1),y1=Clamp((int)((b.max.z+128)*2),0,n-1);
+            Color32 fill=b.size.y>2.2f?new Color32(61,81,92,255):new Color32(44,61,73,255);
+            for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)pixels[y*n+x]=fill;
+        }
+        chart=new Texture2D(n,n,TextureFormat.RGBA32,false);
+        chart.SetPixels32(pixels);chart.Apply(false,true);chart.filterMode=FilterMode.Bilinear;
+    }
+    void Radar(){
+        if(depot)return;
+        if(!chart)Chart();
+        const float x=1086,y=47,w=160;
+        RectInk(x-3,y-3,w+6,150,Ink);
+        GUI.DrawTextureWithTexCoords(new Rect(x,y,w,120),chart,new Rect((pos.x+108)/256,(pos.z+113)/256,40f/256,30f/256));
+        void Mark(Vector3 p,Color c,int size){
+            Vector3 d=p-pos;
+            if(Abs(d.x)>19||Abs(d.z)>14)return;
+            RectInk(x+80+d.x*4-size*.5f,y+60-d.z*4-size*.5f,size,size,c);
+        }
+        foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3)Mark(s.p,s.type==1?Jade:Gold,6);
+        foreach(var m in mobs)if(m.hp>0)Mark(m.pos,Red,5);
+        var old=GUI.matrix;GUIUtility.RotateAroundPivot(yaw,new Vector2(x+80,y+60));
+        for(int j=0;j<5;j++)RectInk(x+79-j,y+53+2*j,2+j*2,2,Cream);
+        GUI.matrix=old;
+        TextAt("M     КИСАРАГИ",1097,166,14,Muted,149);
+        TextAt("С",1223,50,12,White,17);
+    }
     void Hud(){
+        if(huntTarget!=null&&!mapHeld)DrawHunt();
         if(cameraOn&&!mapHeld){Viewfinder();return;}
-        Paper(27,25,287,68,true);
+        if(!mapHeld)Radar();
+        Panel(27,25,287,68,true);
         TextAt(CeilToInt(hp)+"  /  "+baseHealth+"     •    H   ×"+meds+"     •    "+souls,43,29,17,Cream);
         RectInk(43,60,243,8,Ink);RectInk(43,60,243*hp/baseHealth,8,Red);
         RectInk(43,74,243*energy/MaxEnergy,4,Jade);
         for(int i=0;i<3;i++)if(cd[i]>0||clock<5){
-            Paper(29+i*146,637,134,48,true);
+            Panel(29+i*146,637,134,48,true);
             TextAt("ZXC"[i]+"   "+(cd[i]>0?CeilToInt(cd[i])+" c":Moves[hero,i]),42+i*146,646,16,Cream);
         }
-        Paper(1018,635,228,47,true);
+        Panel(1018,635,228,47,true);
         TextAt(hero==2?"R   Сюрикены":reload>0?"Перезарядка":ammo+" / "+MaxAmmo+"    •    R",1034,644,16,Cream);
-        if(near!=null){Paper(511,578,286,45,true);TextAt("E   "+actions[near.type],538,585,17,Jade);}
-        if(signalTime>0){Paper(328,497,661,45,true);TextAt(notice,344,505,16,Cream);}
+        if(near!=null){Panel(511,578,286,45,true);TextAt("E   "+actions[near.type],538,585,17,Jade);}
+        if(signalTime>0){Panel(328,497,661,45,true);TextAt(notice,344,505,16,Cream);}
         foreach(var m in mobs)if(m.hp>0){
             var v=cam.WorldToViewportPoint(m.pos+Vector3.up*(m.big?3:2.1f));
             if(v.z<=0||v.z>18)continue;
@@ -175,36 +252,38 @@ public partial class Night52 {
         }
         if(echoWait>0||echoLife>0)TextAt("4    Эхо   "+CeilToInt(Max(echoLife,echoWait)),494,648,17,Jade);
         foreach(var s in nodes)if(!s.done&&s.type==3&&(s.p-pos).magnitude<5){
-            Paper(412,116,458,41,true);
+            Panel(412,116,458,41,true);
             TextAt(s.fuse<0?"4   Заманить   +90   /   E у щитка   +35":"Выйди из круга!   "+s.fuse.ToString("F1")+" с",444,122,18,Gold);
         }
         if(mapHeld){
-            FilePage(256,40,773,645);
-            TextAt(Objective(),291,61,21,Ink);
+            Panel(256,40,773,645);
+            TextAt(Objective(),291,61,21,White);
             if(Button(showTasks?"Tab    Карта":"Tab    Задания",825,54,170,false,38))showTasks=!showTasks;
             if(showTasks){
                 string[] titles={"Запитать два узла западного порта","Победить Смотрителя","Открыть камеру 12","Убить 6 врагов    /    "+kills,"Ответить на три звонка","Собрать фотоплёнку","Прочитать записку у перехода"};
                 bool[] done={(flags&3)==3,(flags&8)!=0,(flags&4)!=0,kills>=6,phones==7,fullRoll,read};
                 for(int i=0;i<titles.Length;i++){
                     int y=123+63*i;
-                    RectInk(294,y,29,29,Ink);
+                    RectInk(294,y,29,29,Tile);
                     if(done[i]){
                         var old=GUI.matrix;
                         GUIUtility.RotateAroundPivot(45,new Vector2(307,y+19));RectInk(297,y+17,12,4,Jade);GUI.matrix=old;
                         GUIUtility.RotateAroundPivot(-48,new Vector2(307,y+19));RectInk(306,y+17,17,4,Jade);GUI.matrix=old;
                     }
-                    TextAt(titles[i],345,y-2,20,Ink);
+                    TextAt(titles[i],345,y-2,20,White);
                 }
-                TextAt("Отпусти M, чтобы продолжить",291,598,17,Ink);
+                TextAt("Отпусти M, чтобы продолжить",291,598,17,White);
                 return;
             }
+            if(!chart)Chart();
+            GUI.DrawTextureWithTexCoords(new Rect(278,125,729,442),chart,new Rect((128-342/3.48f)/256,(128-129/3.48f)/256,729/3.48f/256,442/3.48f/256));
             foreach(var s in nodes)if(!s.done&&s.type!=0&&s.type!=3){
                 float x=620+s.p.x*3.48f,y=438-s.p.z*3.48f;
-                RectInk(x,y,10,10,Ink);TextAt(new[]{"","Будка","Щиток","","Житель","Депо","Записка"}[s.type],x+12,y-8,14,Ink);
+                RectInk(x,y,10,10,White);TextAt(new[]{"","Будка","Щиток","","Житель","Депо","Записка"}[s.type],x+12,y-8,14,White);
             }
             RectInk(620+pos.x*3.48f,438-pos.z*3.48f,13,13,Red);
-            TextAt(route[courier],616,598,16,Ink);
-            TextAt("КРАСНЫЙ   /   ТЫ",290,598,17,Ink);
+            TextAt(route[courier],616,598,16,White);
+            TextAt("КРАСНЫЙ   /   ТЫ",290,598,17,White);
         }
     }
 }

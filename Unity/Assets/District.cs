@@ -25,20 +25,54 @@ public partial class Night52 {
         AddSite(5,0,new Vector3(0,0,60));
         AddSite(6,0,new Vector3(-1,0,1));
     }
+    GameObject Detail(Transform parent,Vector3 offset,Vector3 scale,Color color){
+        var o=GameObject.CreatePrimitive(PrimitiveType.Cube);
+        o.layer=2;
+        var box=o.GetComponent<Collider>();box.enabled=false;Destroy(box);
+        o.transform.SetParent(parent,false);o.transform.localScale=scale;o.transform.localPosition=offset;
+        o.GetComponent<Renderer>().sharedMaterial=Signal(color);return o;
+    }
+    void SiteProp(Site s,Vector3 p){
+        var root=s.obj=new GameObject(actions[s.type]);root.transform.position=p;
+        void Part(float x,float y,float z,float w,float h,float d,Color c)=>Detail(root.transform,new Vector3(x,y,z),new Vector3(w,h,d),c);
+        var metal=new Color(.18f,.24f,.27f);
+        switch(s.type){
+        case 0:
+            Part(0,.255f,0,.79f,.39f,.48f,metal);Part(0,.47f,0,.83f,.09f,.52f,Ink);
+            foreach(float x in new[]{-.29f,.29f})Part(x,.29f,0,.055f,.45f,.535f,Gold);
+            Part(0,.42f,0,.13f,.145f,.56f,Jade);break;
+        case 1:
+            Part(0,.95f,0,.30f,.11f,.29f,Ink);
+            Part(0,1.26f,0,.38f,.51f,.28f,new Color(.12f,.29f,.22f));
+            foreach(int side in new[]{-1,1}){
+                Part(0,1.36f,.15f*side,.22f,.09f,.02f,Jade);
+                Part(-.18f,1.23f,.16f*side,.062f,.32f,.065f,Ink);
+                for(int j=0;j<3;j++)Part(0,1.27f-j*.06f,.15f*side,.18f,.026f,.024f,Cream);
+            }
+            break;
+        case 2:case 3:
+            Part(0,.53f,0,.56f,.98f,.3f,metal);
+            Part(0,1.04f,0,.62f,.08f,.36f,s.type==2?Jade:Gold);
+            foreach(int side in new[]{-1,1}){
+                Part(0,.69f,.155f*side,.46f,.48f,.026f,Ink);
+                Part(0,.78f,.18f*side,.29f,.068f,.03f,s.type==2?Jade:Gold);
+                Part(0,.57f,.19f*side,.21f,.09f,.1f,Red);
+                for(int j=0;j<3;j++)Part(0,.16f+j*.07f,.16f*side,.35f,.036f,.02f,Ink);
+            }
+            break;
+        case 5:Part(0,2.45f,0,2,.19f,.32f,Ink);Part(0,2.34f,0,1.6f,.035f,.34f,Jade);break;
+        case 6:
+            Part(0,.07f,0,.42f,.018f,.32f,Cream);
+            for(int j=0;j<4;j++)Part(-.02f,.082f,.08f-j*.044f,.30f-j*.019f,.004f,.01f,Ink);
+            Part(.14f,.083f,-.11f,.065f,.005f,.053f,Red);root.transform.rotation=Quaternion.Euler(0,23,0);break;
+        }
+    }
     void AddSite(int type,int id,Vector3 p){
         var s=new Site{type=type,id=id,p=Flat(p)};
         if(type==4){
             s.obj=arc.cast[9+id%3].Spawn("Житель");s.obj.transform.position=p;
         }else{
-            s.obj=GameObject.CreatePrimitive(PrimitiveType.Cube);
-            s.obj.layer=2;
-            Destroy(s.obj.GetComponent<BoxCollider>());
-            var at=type==3?s.p+Vector3.left*2.35f:s.p;
-            var size=new[]{new Vector3(.66f,.36f,.42f),new Vector3(.55f,1.9f,.55f),new Vector3(.68f,1.22f,.31f),new Vector3(.5f,.84f,.32f),Vector3.one,new Vector3(2,.21f,.31f),new Vector3(.55f,.08f,.42f)}[type];
-            s.obj.transform.localScale=size;
-            s.obj.transform.position=at+Vector3.up*(type==5?2.45f:size.y/2+.1f);
-            s.obj.GetComponent<Renderer>().sharedMaterial=Signal(type==1?Red:type==3||type==6?Gold:Jade);
-            if(type==2)s.obj.transform.localScale=new Vector3(1.9f,.24f,1.05f);
+            SiteProp(s,type==3?s.p+Vector3.left*2.35f:s.p);
             if(type==3){
                 s.ring=Ring(s.p,1.95f,Red,0);
                 for(int k=0;k<8;k++){

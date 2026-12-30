@@ -1,6 +1,10 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
+if "%~1"=="" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
+    call :hash "Builds\Kisaragi_Data\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
+    if not errorlevel 1 goto :play
+)
 set "UNITY="
 set "CHECK="
 if /i "%~1"=="--check" set "CHECK=1"
@@ -22,16 +26,18 @@ for /f "usebackq delims=" %%F in (`powershell.exe -STA -NoProfile -Command "Add-
 if not defined UNITY goto :editor
 :ready
 echo Editor: "%UNITY%"
+call :hash "Assets\StreamingAssets\Kisaragi.bin" 9F3FDFD8FDE69246194DAA60527888E0BF45E7850D8F6A60DD72E75E7CF91882
+if not errorlevel 1 if not exist "Assets\StreamingAssets\Kisaragi.053.bak" ren "Assets\StreamingAssets\Kisaragi.bin" "Kisaragi.053.bak"
 if not exist "Assets\StreamingAssets\Kisaragi.bin" (
     echo Preparing the district, characters and sound...
     call :hash "..\Night0317\Night0317.exe" 582330ED96D4981BC408E6DB5CF2C46033C5E46C43254F229A6AB1EE1711F9EB
     if errorlevel 1 goto :data
-    call :hash "..\Night0317\Night0317.pck" 1C9D05FFBC1827E0E6960956A0970C2E4943A57DAA425BFCD937BF9DBF85D08A
+    call :hash "..\Night0317\Night0317.pck" 8BE7E7A55D1F32352106CB4F750084A1EB3E8FF3D4F1055E1CFD8F26B67AC9F9
     if errorlevel 1 goto :data
     start "" /wait /d "%CD%\..\Night0317" "%CD%\..\Night0317\Night0317.exe" --headless --audio-driver Dummy --log-file ../Unity/conversion.log --quit-after 150 -- --convert52
     if errorlevel 1 goto :data
 )
-call :hash "Assets\StreamingAssets\Kisaragi.bin" 9F3FDFD8FDE69246194DAA60527888E0BF45E7850D8F6A60DD72E75E7CF91882
+call :hash "Assets\StreamingAssets\Kisaragi.bin" 84D32E691B7434EC7F69984A60CCD619A8D73C502D19F25CEF56249DF09BF04D
 if errorlevel 1 goto :data
 echo Editor, Windows support and game data OK.
 if defined CHECK exit /b 0
@@ -41,6 +47,7 @@ start "" /wait "%UNITY%" -batchmode -nographics -quit -projectPath "%CD%" -execu
 if errorlevel 1 goto :fail
 findstr /c:"KISARAGI BUILD OK" "%LOG%" >nul || goto :fail
 if not exist "Builds\Kisaragi.exe" goto :fail
+:play
 start "" /d "%CD%\Builds" "%CD%\Builds\Kisaragi.exe"
 exit /b 0
 :hash
