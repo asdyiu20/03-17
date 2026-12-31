@@ -67,12 +67,14 @@ public partial class Night52 {
         Application.runInBackground=true;coach=false;
         Debug.Log("Starting native checks");
         Application.logMessageReceived+=FailTest;
+        CheckWeight60();CheckDeck60();ContactShadow();
         for(int a=0;a<9;a++){
             var model=arc.cast[a].Spawn("Fall test");
             model.transform.position=Vector3.up*.03f+Vector3.forward*-3;
-            var rag=model.AddComponent<Fall57>();rag.StartFall(arc,a,-Vector3.forward);
+            int contacts=0;
+            var rag=model.AddComponent<Fall57>();rag.StartFall(arc,a,a%2==0?-Vector3.forward:Vector3.forward,p=>contacts++,1.12f,shade);
             for(int j=0;j<52;j++)rag.Tick(.033f);
-            if(!rag.Settled)throw new System.Exception("Physics "+a);
+            if(!rag.Settled||contacts!=1)throw new System.Exception("Physics "+a);
             if(a==3){
                 avatar.SetActive(false);
                 cam.transform.SetPositionAndRotation(new Vector3(1.7f,1.8f,-5.7f),Quaternion.Euler(38,-54,0));
@@ -282,6 +284,11 @@ public partial class Night52 {
         var walker=Spawn(0,pos+Vector3.forward*3);
         if(Unaware(walker,3,.1f,pos))throw new System.Exception("Enemy did not notice player");
         if(!Unaware(walker,19,4,pos))throw new System.Exception("Enemy would not disengage");
+        Damage(walker,1,0,-1,false,.42f);
+        Verify56(walker.stun>=.54f&&walker.wind==0,"low hit cancels strike");
+        for(int i=0;i<6;i++)SurvivorPose(walker,.02f,false);
+        Verify56(Current(walker.obj.GetComponent<MeshRenderer>()).GetVector("_Pose").x>=120,"leg recoil");
+        Debug.Log("RECOIL OK / low hit, stagger and pose");
         Debug.Log("READ / JOURNAL / QUIET STREET OK");
         yield return StreetsCheck();
         StartCity(true);

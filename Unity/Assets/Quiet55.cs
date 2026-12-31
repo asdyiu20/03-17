@@ -46,7 +46,7 @@ public partial class Night52 {
         if(distance<(m.alert>0?16:9)&&Clear(m.pos,pos))m.alert=3;
         else m.alert=Max(0,m.alert-dt);
         if(m.alert>0)return false;
-        m.wind=0;Pose(m.obj,0,clock*9,24);return true;
+        m.wind=0;SurvivorPose(m,dt,false);return true;
     }
     static readonly string[] Titles={"У перехода","Багажная бирка № 17","Дежурный по станции","Обратная сторона билета"};
     static readonly string[][] Lines={

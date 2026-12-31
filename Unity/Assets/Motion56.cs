@@ -92,7 +92,7 @@ public partial class Night52 {
     float gait,airFrame,idleTime,kick,bank,cadence,lastSpeed,runBlend;
     int previewMode;
     void CyclePreview(){previewMode=(previewMode+1)%3;}
-    void ResetMotion(){travelVelocity=Vector3.zero;bank=kick=cadence=lastSpeed=runBlend=0;bodyMotion.Reset();gait=idleTime=airFrame=0;}
+    void ResetMotion(){ResetWeight();travelVelocity=Vector3.zero;bank=kick=cadence=lastSpeed=runBlend=0;bodyMotion.Reset();gait=idleTime=airFrame=0;}
     void PreviewGait(float dt){
         bool run=previewMode==2;
         float meters=previewMode==0?0:dt*(run?RunRate[hero]:WalkRate[hero]);
@@ -103,16 +103,22 @@ public partial class Night52 {
         float speed=meters/Max(.0001f,dt);
         float ratio=InverseLerp(hero==1?1.25f:1.78f,hero==1?4.14f:4.38f,speed);
         runBlend=Lerp(runBlend,SmoothStep(0,1,ratio),1-Exp(-dt*20));
-        float stride=sideways?(hero==1?.72f:.8f):Lerp(WalkCycle[hero],RunCycle[hero],runBlend);
+        sideBlend=Lerp(sideBlend,sideways?1:0,1-Exp(-dt*19));
+        float stride=Lerp(Lerp(WalkCycle[hero],RunCycle[hero],runBlend),hero==1?.72f:.8f,sideBlend);
         float rate=Min(68,32*speed/stride)*(reverse?-1:1);
         cadence=Lerp(cadence,rate,1-Exp(-dt*(speed>lastSpeed?46:62)));
+        ShiftWeight(dt,speed,airborne,ready,sideways);
         lastSpeed=speed;
         float advance=cadence*dt/32;
         float end=gait+(airborne?0:advance);
-        if(!preview&&FloorToInt(2*end)!=FloorToInt(2*gait))Sound((Indoors(pos)?"dry":"wet")+rng.Next(5),hero==1?.113f:run?.18f:.143f);
+        if(!preview&&travel&&!airborne&&FloorToInt(2*end)!=FloorToInt(2*gait)){
+            bool dry=Indoors(pos);
+            Sound((dry?"dry":"wet")+rng.Next(5),hero==1?.113f:run?.18f:.143f);
+            if(!dry)wet.Footfall(pos,rig.right*(end<.5f||end>=1?1:-1),run?.84f:.52f);
+        }
         gait=Repeat(end,1);
         idleTime+=dt*4;
-        airFrame=airborne?Min(30.98f,airFrame+dt*40):0;
+        airFrame=airborne?Min(30.98f,Max(airFrame+dt*31/.79f,vertical<0?16:0)):0;
         int offset=!preview&&slash>0&&hero==2?272+32*combo:airborne?240:ready?travel?sideways?208:120:88:travel?run?176:32:0;
         float f=offset>=272?Clamp((1-slash/cutDuration)*31,0,30.99f):airborne?airFrame:travel?gait*32:idleTime;
         if(!preview&&hero!=2&&!airborne){
@@ -124,9 +130,7 @@ public partial class Night52 {
         ApplyPose(avatar,sample);
         var local=rig.InverseTransformDirection(travelVelocity);
         bank=Lerp(bank,ready?0:Clamp(-local.x*2,-8,8),1-Exp(-10*dt));
-        float settle=travel&&!airborne?Sin(gait*PI*2)*(run?1.34f:.82f):0;
-        avatar.transform.localRotation=Quaternion.Slerp(avatar.transform.localRotation,
-            Quaternion.Euler(run?2.8f:0,ready?0:settle*1.6f,bank+settle),1-Exp(-16*dt));
+        ApplyWeight(dt,ready);
         kick=Max(0,kick-dt*(shortGun?3.25f:4.65f));
         if(!weapon)return;
         var grip=arc.cast[hero].hand;

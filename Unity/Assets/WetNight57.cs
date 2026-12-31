@@ -140,6 +140,9 @@ public sealed partial class WetNight57: MonoBehaviour {
             c.a=flux*(src.w<0?.46f:.34f)*Clamp01((37-d)/19);
             for(int j=0;j<4;j++)tones.Add(c);
         }
+        float time=Shader.GetGlobalFloat("_NightTime");
+        Channel60(axis.position,time);
+        Steam60(axis.position,axis.right,time);
         haloMesh.Clear();haloMesh.SetVertices(corners);haloMesh.SetUVs(0,coords);haloMesh.SetColors(tones);haloMesh.SetTriangles(tris,0);
     }
 }
