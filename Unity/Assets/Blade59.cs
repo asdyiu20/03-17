@@ -96,6 +96,17 @@ public partial class Night52 {
         cutHeading=Quaternion.Euler(0,yaw,0);rig.rotation=cutHeading;
         Sound("bash",.23f);return true;
     }
+    // blade29.gd: carry the hips forward during the commitment, never through an opponent.
+    Vector3 BladeStep61(){
+        if(hero!=2||slash<=0||wideCut||!impactDue||fallTime>.06f)return Vector3.zero;
+        var forward=cutHeading*Vector3.forward;
+        foreach(var m in mobs){
+            var gap=m.pos-pos;
+            if(m.hp>0&&gap.sqrMagnitude<1.5625f&&Vector3.Dot(gap,forward)>0)return Vector3.zero;
+        }
+        float u=1-slash/cutDuration;
+        return forward*((combo==0?1.43f:combo==1?1.12f:1.94f)*Sin(PI*Clamp01((u-.1f)/.4f)));
+    }
     void CutTime(float dt){
         if(hero!=2)return;
         counterDelay-=dt;parryLock-=dt;

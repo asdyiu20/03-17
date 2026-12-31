@@ -11,9 +11,9 @@
   Помоги жителям, собери души и доберись до Машиниста в депо.
 </p>
 
-## Кисараги 0.60　/　Windows 64-bit
+## Кисараги 0.61　/　Windows 64-bit
 
-**[Скачать игру для Windows](https://github.com/asdyiu20/03-17/releases/download/v0.60/Kisaragi-0.60-Windows.zip)**
+**[Скачать игру для Windows](https://github.com/asdyiu20/03-17/releases/download/v0.61/Kisaragi-0.61-Windows.zip)**
 
 1. Распакуй ZIP целиком в новую папку.
 2. Запусти **Kisaragi.exe**. Оставь рядом папку `Kisaragi_Data` и остальные файлы.
@@ -21,6 +21,25 @@
 Скачал через зелёную кнопку **Code → Download ZIP**? После распаковки открой **PLAY.cmd** в корне. Он запускает ту же игру из **Game/Kisaragi.exe**. Устанавливать Unity и Godot не нужно.
 
 [Исходники Unity](Unity/)　·　[Сборка и управление](Unity/README.md)　·　[Весь репозиторий](https://github.com/asdyiu20/03-17/archive/refs/heads/version-0.41.zip)
+
+
+### Ночной район в 0.61
+
+С перекрёстка посмотри на фонари над улицей, затем пройди под переходом у станции. На мокрой дороге видны рваные полосы света. В порту туман уходит в бирюзу, а после включения обоих щитков меняется освещение двора.
+
+У героинь разный разгон и длина шага. При смене ходьбы на бег сохраняется фаза шага. На прыжке камера смягчает подъём, а при ударе Акаме делает короткий шаг в сторону цели.
+
+### Сравнение кадров
+
+Камеры выставлены в одних точках. Слева направо — исходная сцена, предыдущая и текущая версии Unity. Щёлкни по кадру, чтобы открыть его целиком. Жители, дождь и фазы мерцания могут различаться.
+
+| Godot | Unity 0.60 | Unity 0.61 |
+| --- | --- | --- |
+| [![Перекрёсток · Godot](media/godot61Street.png)](media/godot61Street.png) | [![Перекрёсток · Unity 0.60](media/unity60Street.png)](media/unity60Street.png) | [![Перекрёсток · Unity 0.61](media/unity61Street.png)](media/unity61Street.png) |
+| [![Переход у станции · Godot](media/godot61North.png)](media/godot61North.png) | [![Переход у станции · Unity 0.60](media/unity60North.png)](media/unity60North.png) | [![Переход у станции · Unity 0.61](media/unity61North.png)](media/unity61North.png) |
+| [![Западный порт · Godot](media/godot61Port.png)](media/godot61Port.png) | [![Западный порт · Unity 0.60](media/unity60Port.png)](media/unity60Port.png) | [![Западный порт · Unity 0.61](media/unity61Port.png)](media/unity61Port.png) |
+| [![Шаг · Godot](media/godot61Walk48.png)](media/godot61Walk48.png) | [![Шаг · Unity 0.60](media/unity60Walk48.png)](media/unity60Walk48.png) | [![Шаг · Unity 0.61](media/unity61Walk48.png)](media/unity61Walk48.png) |
+| [![Бег · Godot](media/godot61Run40.png)](media/godot61Run40.png) | [![Бег · Unity 0.60](media/unity60Run40.png)](media/unity60Run40.png) | [![Бег · Unity 0.61](media/unity61Run40.png)](media/unity61Run40.png) |
 
 ### Что изменилось в 0.60
 

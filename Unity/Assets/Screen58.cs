@@ -20,7 +20,7 @@ public sealed class Screen58 : MonoBehaviour {
         shade=new Texture2D(160,90,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
         for(int y=0;y<90;y++)for(int x=0;x<160;x++){
             float u=(x-79.5f)/80,v=(y-44.5f)/45;
-            shade.SetPixel(x,y,new Color(.014f,.019f,.046f,.024f+.29f*Pow((u*u+v*v)*.62f,1.8f)));
+            shade.SetPixel(x,y,new Color(.014f,.019f,.046f,.435f*SmoothStep(0,1,InverseLerp(.375f,.735f,.5f*Sqrt(u*u+v*v)))));
         }
         shade.Apply(false,true);
     }
@@ -37,7 +37,7 @@ public sealed class Screen58 : MonoBehaviour {
     }
     void OnRenderImage(RenderTexture src,RenderTexture dest){
         if(preset==0||!mix){Graphics.Blit(src,dest);return;}
-        int h=Min(src.height,preset==2?448:576);
+        int h=Min(src.height,preset==2?432:576);
         int w=RoundToInt(h*src.width/(float)src.height);
         var frame=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32);
         var soft=RenderTexture.GetTemporary(Max(1,w/6),Max(1,h/6),0,RenderTextureFormat.ARGB32);
@@ -50,9 +50,9 @@ public sealed class Screen58 : MonoBehaviour {
             GL.PushMatrix();GL.LoadOrtho();
             float strength=preset==2?1:.54f;
             float t=Floor(Time.unscaledTime*13);
-            Layer(soft,new Color(1,.93f,.95f,.119f*strength));
+            Layer(soft,new Color(1,.93f,.95f,.055f*strength));
             Layer(shade,new Color(1,1,1,strength));
-            Layer(grain,new Color(1,1,1,.46f*strength),Repeat(t*.13f,1),Repeat(t*.31f,1),w/256f,h/256f);
+            Layer(grain,new Color(1,1,1,.195f*strength),Repeat(t*.13f,1),Repeat(t*.31f,1),w/256f,h/256f);
             GL.PopMatrix();
             frame.filterMode=preset==2?FilterMode.Point:FilterMode.Bilinear;
             Graphics.Blit(frame,dest);

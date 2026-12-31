@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
-if "%~1"=="" if exist "Builds\night060.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
+if "%~1"=="" if exist "Builds\night061.ready" if exist "Builds\Kisaragi.exe" if exist "Builds\Kisaragi_Data\Managed\Assembly-CSharp.dll" (
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%CD%\CheckAssets.ps1" -Root "%CD%\Builds\Kisaragi_Data\StreamingAssets"
     if not errorlevel 1 goto :play
 )
@@ -36,7 +36,7 @@ start "" /wait "%UNITY%" -batchmode -nographics -quit -projectPath "%CD%" -execu
 if errorlevel 1 goto :fail
 findstr /c:"KISARAGI BUILD OK" "%LOG%" >nul || goto :fail
 if not exist "Builds\Kisaragi.exe" goto :fail
-> "Builds\night060.ready" echo 0.60
+> "Builds\night061.ready" echo 0.61
 :play
 start "" /d "%CD%\Builds" "%CD%\Builds\Kisaragi.exe"
 exit /b 0

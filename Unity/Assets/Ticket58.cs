@@ -114,7 +114,7 @@ public partial class Night52 {
         if(videoSettings59){
             TextAt("ВИДЕОСИГНАЛ",394,248,15,Muted);
             for(int j=0;j<3;j++){
-                if(Button(j==0?"Чистый":j==1?"Мягкий":"ЭЛТ   /   448 строк",394+j*252,291,238,video.preset==j))video.preset=j;
+                if(Button(j==0?"Чистый":j==1?"Мягкий":"ЭЛТ   /   432 строки",394+j*252,291,238,video.preset==j))video.preset=j;
             }
             if(Button(reflectWet?"Отражения    /    Вкл":"Отражения    /    Выкл",394,375,368))reflectWet=!reflectWet;
             if(Button(flashes==1?"F8    Помехи меню    /    Вкл":"F8    Помехи меню    /    Выкл",777,375,368))flashes=1-flashes;

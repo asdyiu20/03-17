@@ -68,7 +68,7 @@ public partial class Night52 : MonoBehaviour {
         }
         if(!FindAnyObjectByType<AudioListener>())cam.gameObject.AddComponent<AudioListener>();
         cam.clearFlags=CameraClearFlags.SolidColor;
-        cam.backgroundColor=new Color(.087f,.137f,.209f);
+        cam.backgroundColor=new Color(.11f,.161f,.29f);
         cam.nearClipPlane=.045f;cam.farClipPlane=105;
         SetUpRain();
         wet=cam.gameObject.AddComponent<WetNight57>(); wet.Setup(cam,arc);LoadPrint();
@@ -84,6 +84,7 @@ public partial class Night52 : MonoBehaviour {
         Select(0);
         Menu(Page.Select);
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nightTest")>=0)StartCoroutine(Check());
+        else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-compare61")>=0)StartCoroutine(CompareFrames61());
         else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-preview59")>=0)StartCoroutine(MenuPreview58());
     }
     float mechanics=.62f,steps=.55f,foes=.58f,shower=.56f;
@@ -123,7 +124,7 @@ public partial class Night52 : MonoBehaviour {
         Cursor.lockState=next==Page.Play?CursorLockMode.Locked:CursorLockMode.None;
         Cursor.visible=next!=Page.Play;
     }
-    void Warp(Vector3 p){ResetMotion();body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=5.1f;}
+    void Warp(Vector3 p){ResetMotion();body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=2.464f;aimBlend=0;jumpOrigin=p.y;}
     void Select(int id){
         if(avatar)Destroy(avatar);
         hero=id;avatar=arc.cast[id].Spawn(Names[id]);avatar.transform.SetParent(rig,false);
@@ -354,7 +355,7 @@ public partial class Night52 : MonoBehaviour {
         if(!rain||!rig)return;
         arc.UpdateSigns(cam,pos);ContactShadow();
         bool outside=page==Page.Select||!Indoors(pos);
-        wet.enabled=outside;wet.reflect=reflectWet;rain.SetActive(outside);
+        wet.grid=flags&3;wet.enabled=outside;wet.reflect=reflectWet;rain.SetActive(outside);
         if(outside&&(page==Page.Select||page==Page.Play&&!mapHeld))street.Wind(page==Page.Select?Time.time:clock);
         weather.volume=MoveTowards(weather.volume,(outside?.21f:.042f)*shower,.5f*Time.unscaledDeltaTime);
         var f=cam.transform.forward;
@@ -384,24 +385,39 @@ public partial class Night52 : MonoBehaviour {
         Vector3 input=new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),0,(Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)).normalized;
         bool moving=input.sqrMagnitude>.01f,aim=Input.GetMouseButton(1)&&hero!=2;
         if(energy<=1)winded=true;
-        if(energy>=19)winded=false;
+        if(energy>=Min(20,MaxEnergy*.2f))winded=false;
         bool sprint=moving&&Input.GetKey(KeyCode.LeftShift)&&!winded&&!blocked&&!aim&&raise<=0&&slash<=0&&reload<=0&&!Input.GetMouseButton(0);
-        energy=Clamp(energy+dt*(sprint?(fullRoll?-10.5f:-14):15),0,MaxEnergy);
+        energy=Clamp(energy+dt*(sprint?(fullRoll?-9.75f:-13):17+1.8f*ranks[1]),0,MaxEnergy);
         BufferJump(dt,Key(KeyCode.Space),body.isGrounded);
         Vector3 previousPos=pos;
         bool ready=blocked||aim||raise>0||(hero!=2&&Input.GetMouseButton(0)&&reload<=0);
         bool side=ready&&Abs(input.x)>.7f;
-        float speed=sprint?RunRate[hero]:ready?WalkRate[hero]*(side?.72f:.87f):WalkRate[hero];
-        travelVelocity=Vector3.MoveTowards(travelVelocity,heading*input*speed,(moving?31:39)*dt);
+        float speed=sprint?RunRate[hero]:ready?ReadyRate[hero]*(side?.83f:1):WalkRate[hero];
+        float traction=fallTime>.06f?10:moving?(hero==1?11.9f:14.6f):17;
+        travelVelocity=Vector3.MoveTowards(travelVelocity,heading*input*speed,traction*dt);
         MoveOnDeck(dt,heading*input);
         var p=pos;
         if(depot){p.x=Clamp(p.x,69.8f,90.2f);p.z=Clamp(p.z,-13,13);}
         else{p.x=Clamp(p.x,-84,89);p.z=Clamp(p.z,-32,84);if(p.x>68&&p.z<16)p.z=16;}
         if(p!=pos)rig.position=p;
-        rig.rotation=Quaternion.Slerp(rig.rotation,moving&&!ready&&slash<=0?Quaternion.LookRotation(heading*input):heading,dt*16);
-        Vector3 pivot=pos+Vector3.up*1.46f;
+        if(moving||ready)rig.rotation=Quaternion.Slerp(rig.rotation,moving&&!ready&&slash<=0?Quaternion.LookRotation(heading*input):heading,1-Exp(-dt*(ready?18:12)));
+        aimBlend=MoveTowards(aimBlend,aim?1:0,5*dt);
         var view=Quaternion.Euler(pitch,yaw,0);
-        Vector3 arm=view*new Vector3(aim?.43f:.41f,aim?.1f:-.126f,aim?-1.65f:-3.02f);
+        // Keep the eye on the shoulder and sweep the full boom from the neck.
+        float sway=loadBlend*(1-aimBlend)*(ready?0:1),wave=gait*2*PI;
+        float bounce=(.005f+.008f*runBlend)*sway*Sin(2*wave)-.027f*compression;
+        float rise=fallTime>0?Max(0,pos.y-jumpOrigin):0;
+        Vector3 pivot=pos+Vector3.up*(1.21f-.42f*rise+.19f*aimBlend+(depot?.26f:0)+bounce);
+        float shoulder=.43f+sway*(.016f+.014f*runBlend)*Sin(wave);
+        float length=3.56f-1.52f*aimBlend+.46f*runBlend+(depot?.46f:0);
+        bool interior=!depot&&Indoors(pos);
+        if(interior)length=Min(length,pos.y>2.8f?1.84f:2.52f);
+        // Shorten the boom along its own axis at the ground and ceiling, so
+        // looking up or down never pulls the aim point away from the character.
+        float slope=Sin(pitch*Deg2Rad);
+        if(slope<-.001f)length=Min(length,Max(.05f,(pivot.y-.28f)/-slope));
+        if(interior&&slope>.001f)length=Min(length,Max(.21f,((pos.y>2.8f?5.97f:2.97f)-pivot.y)/slope));
+        Vector3 arm=view*new Vector3(shoulder,0,-length);
         if(Physics.SphereCast(pivot,.14f,arm.normalized,out var wall,arm.magnitude,1))arm=arm.normalized*Max(.14f,wall.distance-.07f);
         Vector3 cameraPoint=pivot+arm;
         cameraPoint.y=Max(.28f,cameraPoint.y);
@@ -425,9 +441,10 @@ public partial class Night52 : MonoBehaviour {
                 }
             }
         }
-        bool close=Vector3.Distance(cameraPoint,pivot)<.87f;
+        bool close=Vector3.Distance(cameraPoint,pivot)<(interior?1.28f:.91f);
         avatar.SetActive(!close);
-        cam.transform.SetPositionAndRotation(close?pivot:cameraPoint,view);cam.fieldOfView=Lerp(cam.fieldOfView,aim?48:59,1-Exp(-16*dt));
+        cam.transform.SetPositionAndRotation(close?pos+Vector3.up*1.49f:cameraPoint,view);
+        cam.fieldOfView=close?Lerp(65,48,aimBlend):Lerp(52,42,aimBlend);
         Gait(dt,Flat(pos-previousPos).magnitude,!ready&&Flat(pos-previousPos).magnitude>dt*(WalkRate[hero]+.55f),ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded&&(vertical>0||fallTime>.065f));
     }
 }
