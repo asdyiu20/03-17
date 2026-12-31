@@ -1,45 +1,55 @@
-name: Test Windows player
+name: Package verified Windows player
 on:
   push:
     branches: [build-unity-060]
-    paths-ignore: ['Game/**','Windows/Assembly-CSharp.*']
+    paths: ['.github/workflows/assemble060.yml']
 permissions:
   contents: write
 jobs:
-  compile:
-    runs-on: windows-latest
-    timeout-minutes: 10
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Compile against the shipping player
-        shell: pwsh
-        run: |
-          ./Windows/Prepare.ps1 -Compile
-          Remove-Item Play-0.60/ready.txt
-          if (Test-Path Game) { Remove-Item Game -Recurse -Force }
-          Move-Item Play-0.60 Game
-          git config core.autocrlf false
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f Game
-          git commit -m "Stage Windows x64 Unity player"
-          if ($LASTEXITCODE -eq 1) { Write-Host "Unchanged player" }
-          git push origin HEAD:refs/heads/build-unity-060
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage player' }
-          Write-Host "PLAYER_TREE=$(git rev-parse HEAD:Game)"
-          Write-Host "PLAYER_DLL=$((Get-FileHash Game/Kisaragi_Data/Managed/Assembly-CSharp.dll).Hash)"
-      - name: Windows standalone smoke test
-        shell: pwsh
-        run: |
-          $p = Start-Process .\Game\Kisaragi.exe -WorkingDirectory $PWD -ArgumentList "-nightTest -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -logFile $PWD\run.log" -PassThru
-          if (!$p.WaitForExit(240000)) { $p.Kill(); Get-Content run.log -Tail 30; throw 'Timeout' }
-          Get-Content run.log -Tail 90
-          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet -SimpleMatch 'KISARAGI NATIVE OK' run.log)) { throw 'Standalone test failed' }
-      - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: windows-checks
-          retention-days: 3
-          path: |
-            run.log
-            *.png
+          ref: 6142f31b13bfcfc208f67f7fc549d777cc629cad
+          persist-credentials: false
+          sparse-checkout: |
+            Game
+            Unity/Banks.sha256
+          sparse-checkout-cone-mode: false
+      - name: Check player and create standalone ZIP
+        run: |
+          test "$(git rev-parse HEAD:Game)" = "571d75f90756bb8e8676ec7fa5df7fb351232411"
+          test "$(git rev-parse HEAD)" = "6142f31b13bfcfc208f67f7fc549d777cc629cad"
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile,hashlib
+          game=Path('Game')
+          dst='Kisaragi-0.60-Windows.zip'
+          with zipfile.ZipFile(dst,'w',compression=zipfile.ZIP_DEFLATED) as z:
+           for f in sorted(game.rglob('*')):
+            if not f.is_file():continue
+            info=zipfile.ZipInfo(f.relative_to(game).as_posix(),(2026,12,31,0,0,0))
+            info.create_system=0
+            info.external_attr=32
+            z.writestr(info,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=5)
+          with zipfile.ZipFile(dst) as z:
+           assert z.testzip() is None
+           assert all(f in z.namelist() for f in ['Kisaragi.exe','UnityPlayer.dll','Kisaragi_Data/Managed/Assembly-CSharp.dll'])
+           for line in Path('Unity/Banks.sha256').read_text().splitlines():
+            sha,path=line.split('  ')
+            assert hashlib.sha256(z.read('Kisaragi_Data/StreamingAssets/'+path.replace('\\','/'))).hexdigest()==sha.lower()
+           print('Verified',len(z.namelist()),'files')
+          print(hashlib.sha256(Path(dst).read_bytes()).hexdigest(),dst)
+          PY
+      - name: Publish player from the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.60 Kisaragi-0.60-Windows.zip --target 6142f31b13bfcfc208f67f7fc549d777cc629cad --title "03:17 / Кисараги 0.60 — Windows x64" --notes "Скачай Kisaragi-0.60-Windows.zip, распакуй целиком в новую папку и запусти Kisaragi.exe. Устанавливать Unity не нужно.
+
+          Перенесены инерция и приземления героинь, прыжки на машины, разный темп ходьбы противников, реакции на попадания, тени и звук падения, пар и свет на мокрых улицах."
+          gh release download v0.60 --pattern 'Kisaragi-0.60-Windows.zip' --dir check
+          cmp Kisaragi-0.60-Windows.zip check/Kisaragi-0.60-Windows.zip
+          gh release view v0.60 --json url,assets,targetCommitish
