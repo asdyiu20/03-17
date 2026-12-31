@@ -1,0 +1,24 @@
+name: Compile Unity player scripts
+on:
+  push:
+    branches: [build-unity-060]
+    paths-ignore: ['Windows/Assembly-CSharp.*']
+permissions:
+  contents: write
+jobs:
+  compile:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile against the shipping player
+        shell: pwsh
+        run: ./Windows/Prepare.ps1 -Compile
+      - name: Keep the verified assembly on the build branch
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Windows/Assembly-CSharp.dll Windows/Assembly-CSharp.sha256
+          git commit -m "Compile game scripts for Windows x64"
+          git push origin HEAD:refs/heads/build-unity-060
