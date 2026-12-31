@@ -67,12 +67,14 @@ public partial class Night52 {
         Application.runInBackground=true;coach=false;
         Debug.Log("Starting native checks");
         Application.logMessageReceived+=FailTest;
+        CheckWeight60();
         for(int a=0;a<9;a++){
             var model=arc.cast[a].Spawn("Fall test");
             model.transform.position=Vector3.up*.03f+Vector3.forward*-3;
-            var rag=model.AddComponent<Fall57>();rag.StartFall(arc,a,-Vector3.forward);
+            int contacts=0;
+            var rag=model.AddComponent<Fall57>();rag.StartFall(arc,a,a%2==0?-Vector3.forward:Vector3.forward,p=>contacts++);
             for(int j=0;j<52;j++)rag.Tick(.033f);
-            if(!rag.Settled)throw new System.Exception("Physics "+a);
+            if(!rag.Settled||contacts!=1)throw new System.Exception("Physics "+a);
             if(a==3){
                 avatar.SetActive(false);
                 cam.transform.SetPositionAndRotation(new Vector3(1.7f,1.8f,-5.7f),Quaternion.Euler(38,-54,0));

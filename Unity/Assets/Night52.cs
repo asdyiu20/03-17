@@ -43,7 +43,7 @@ public partial class Night52 : MonoBehaviour {
     int hero,souls,kills,meds,ammo,flags,phones,combo,wins,tape;
     int[] ranks=new int[6];
     float[] cd=new float[3];
-    bool shortGun,depot,won,blocked,freezeSpent,landed,returnConfirm;
+    bool shortGun,depot,won,blocked,freezeSpent,returnConfirm;
     string notice="";
     enum Page { Select, Play, Pause, Bag, Stats, Tapes, Options, Read, End, Air }
     Page page;
@@ -314,7 +314,7 @@ public partial class Night52 : MonoBehaviour {
         if(hp<=0&&!won){
             if(weapon)weapon.SetActive(false);
             avatar.SetActive(true);fallen=avatar.AddComponent<Fall57>();
-            fallen.StartFall(arc,hero,-rig.forward+travelVelocity*.19f);
+            fallen.StartFall(arc,hero,-rig.forward+travelVelocity*.19f,BodyImpact);
         }
         if(hp<=0||won)Menu(Page.End);
     }
@@ -345,6 +345,7 @@ public partial class Night52 : MonoBehaviour {
             o.AddComponent<MeshRenderer>().sharedMaterial=new Material(Shader.Find("Sprites/Default")){renderQueue=2990};
             shade=o.transform;
         }
+        shade.GetComponent<MeshRenderer>().enabled=!fallen;
         var ground=Physics.Raycast(pos+Vector3.up*.22f,Vector3.down,out var hit,4,1)?hit.point.y:0;
         shade.position=new Vector3(pos.x,ground+.061f,pos.z);
         shade.localScale=new Vector3(1.48f,1,1.67f)*Clamp(1-.26f*(pos.y-ground),.45f,1);
@@ -386,15 +387,13 @@ public partial class Night52 : MonoBehaviour {
         if(energy>=19)winded=false;
         bool sprint=moving&&Input.GetKey(KeyCode.LeftShift)&&!winded&&!blocked&&!aim&&raise<=0&&slash<=0&&reload<=0&&!Input.GetMouseButton(0);
         energy=Clamp(energy+dt*(sprint?(fullRoll?-10.5f:-14):15),0,MaxEnergy);
-        if(body.isGrounded){vertical=-1;landed=true;}
-        if(landed&&Key(KeyCode.Space)&&energy>17&&slash<=0&&melee<=0&&reload<=0){vertical=6.6f;energy-=18;landed=false;blocked=false;guard=5;}
-        vertical-=16*dt;
+        BufferJump(dt,Key(KeyCode.Space),body.isGrounded);
         Vector3 previousPos=pos;
         bool ready=blocked||aim||raise>0||(hero!=2&&Input.GetMouseButton(0)&&reload<=0);
         bool side=ready&&Abs(input.x)>.7f;
         float speed=sprint?RunRate[hero]:ready?WalkRate[hero]*(side?.72f:.87f):WalkRate[hero];
         travelVelocity=Vector3.MoveTowards(travelVelocity,heading*input*speed,(moving?31:39)*dt);
-        body.Move((travelVelocity+Vector3.up*vertical)*dt);
+        MoveOnDeck(dt,heading*input);
         var p=pos;
         if(depot){p.x=Clamp(p.x,69.8f,90.2f);p.z=Clamp(p.z,-13,13);}
         else{p.x=Clamp(p.x,-84,89);p.z=Clamp(p.z,-32,84);if(p.x>68&&p.z<16)p.z=16;}
@@ -429,6 +428,6 @@ public partial class Night52 : MonoBehaviour {
         bool close=Vector3.Distance(cameraPoint,pivot)<.87f;
         avatar.SetActive(!close);
         cam.transform.SetPositionAndRotation(close?pivot:cameraPoint,view);cam.fieldOfView=Lerp(cam.fieldOfView,aim?48:59,1-Exp(-16*dt));
-        Gait(dt,Flat(pos-previousPos).magnitude,travelVelocity.magnitude>WalkRate[hero]+.55f&&!ready,ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded);
+        Gait(dt,Flat(pos-previousPos).magnitude,!ready&&Flat(pos-previousPos).magnitude>dt*(WalkRate[hero]+.55f),ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded&&(vertical>0||fallTime>.065f));
     }
 }

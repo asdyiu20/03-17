@@ -20,13 +20,16 @@ public sealed class Fall57: MonoBehaviour {
     Vector3[] from;
     Color[] pixels;
     float size,age,rest;
-    bool player;
+    bool player,faceDown;
+    System.Action<Vector3> impact;
     void Tie(int a,int b,float min=1,float max=1){
         float len=(p[a]-p[b]).magnitude;
         rods.Add(new Rod{a=a,b=b,min=len*min,max=len*max});
     }
     static Vector3 XYZ(Color c)=>new Vector3(c.r,c.g,c.b);
-    public void StartFall(Archive52 arc,int id,Vector3 velocity){
+    public void StartFall(Archive52 arc,int id,Vector3 velocity,System.Action<Vector3> contact=null,float hitHeight=1.12f){
+        impact=contact;
+        faceDown=Vector3.Dot(velocity.normalized,transform.forward)>.1f;
         player=id<3;
         draw=GetComponent<MeshRenderer>();var block=new MaterialPropertyBlock();draw.GetPropertyBlock(block);
         var pose=block.GetVector("_Pose");
@@ -61,7 +64,7 @@ public sealed class Fall57: MonoBehaviour {
         for(int i=0;i<15;i++){
             p[i]=transform.TransformPoint(bind[i]);
             float h=bind[i].y;
-            var speed=velocity.normalized*(.26f+.89f*h+Max(0,1-Abs(1.12f-h)*3.1f)*.86f);
+            var speed=velocity.normalized*(.26f+.89f*h+Max(0,1-Abs(hitHeight-h)*3.1f)*.86f);
             if(h>.5f)speed+=Vector3.up*.2f;
             if(i>=11)speed+=transform.right*(i%2==0?1.34f:-1.08f)+velocity.normalized*(i%2==0?.48f:-.76f);
             if(i==5||i==6)speed+=transform.forward*.85f;
@@ -90,6 +93,10 @@ public sealed class Fall57: MonoBehaviour {
                 float k=Vector3.Dot(bend,right);
                 var push=right*(k-Clamp(k,-.042f*size,.042f*size))+front*Min(0,Vector3.Dot(bend,front)+.018f*size);
                 p[5+s]-=push*.43f;p[7+s]+=push*.64f;
+                // Keep each ankle on its own side in the rotating pelvis frame.
+                var outwards=right*(2*s-1);
+                float reach=Vector3.Dot(p[7+s]-p[3+s],outwards);
+                if(reach<-.028f*size)p[7+s]+=outwards*((-.028f*size-reach)*.65f);
             }
             foreach(var r in rods){
                 var d=p[r.b]-p[r.a];float len=d.magnitude;
@@ -98,17 +105,22 @@ public sealed class Fall57: MonoBehaviour {
                 p[r.a]+=fix*inv[r.a];p[r.b]-=fix*inv[r.b];
             }
             for(int i=0;i<15;i++){
-                float r=radius[i]*size,ground=r+.024f;
+                float r=(radius[i]+(i<2?.016f:0))*size;
+                if(faceDown&&(i==7||i==8))r+=.087f*size*SmoothStep(0,1,InverseLerp(.22f,.6f,age));
+                float ground=r+.024f;
                 foreach(var wall in walls){
                     var a=wall.min;var b=wall.max;var v=p[i];
                     if(v.y>b.y+r||v.y<a.y-r||v.x<a.x-r||v.x>b.x+r||v.z<a.z-r||v.z>b.z+r)continue;
                     if(prev[i].y>=b.y-.026f){ground=Max(ground,b.y+r);continue;}
                     var offset=v-wall.center;
                     float x=wall.extents.x+r-Abs(offset.x),z=wall.extents.z+r-Abs(offset.z);
-                    if(x<z)p[i].x+=x*Sign(offset.x);else p[i].z+=z*Sign(offset.z);
+                    // Do not turn a penetration correction into a launch impulse.
+                    if(x<z){p[i].x+=x*Sign(offset.x);prev[i].x=p[i].x;}
+                    else{p[i].z+=z*Sign(offset.z);prev[i].z=p[i].z;}
                 }
                 if(p[i].y<ground){
                     p[i].y=ground;prev[i]=Vector3.Lerp(p[i],prev[i],.62f);prev[i].y=ground;
+                    if(i==1&&impact!=null){impact(p[i]);impact=null;}
                 }
             }
         }

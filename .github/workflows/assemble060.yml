@@ -1,24 +1,45 @@
-name: Compile Unity player scripts
+name: Test Windows player
 on:
   push:
     branches: [build-unity-060]
-    paths-ignore: ['Windows/Assembly-CSharp.*']
+    paths-ignore: ['Game/**','Windows/Assembly-CSharp.*']
 permissions:
   contents: write
 jobs:
   compile:
     runs-on: windows-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Compile against the shipping player
         shell: pwsh
-        run: ./Windows/Prepare.ps1 -Compile
-      - name: Keep the verified assembly on the build branch
-        shell: pwsh
         run: |
+          ./Windows/Prepare.ps1 -Compile
+          Remove-Item Play-0.60/ready.txt
+          if (Test-Path Game) { Remove-Item Game -Recurse -Force }
+          Move-Item Play-0.60 Game
+          git config core.autocrlf false
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f Windows/Assembly-CSharp.dll Windows/Assembly-CSharp.sha256
-          git commit -m "Compile game scripts for Windows x64"
+          git add -f Game
+          git commit -m "Stage Windows x64 Unity player"
+          if ($LASTEXITCODE -eq 1) { Write-Host "Unchanged player" }
           git push origin HEAD:refs/heads/build-unity-060
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage player' }
+          Write-Host "PLAYER_TREE=$(git rev-parse HEAD:Game)"
+          Write-Host "PLAYER_DLL=$((Get-FileHash Game/Kisaragi_Data/Managed/Assembly-CSharp.dll).Hash)"
+      - name: Windows standalone smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process .\Game\Kisaragi.exe -WorkingDirectory $PWD -ArgumentList "-nightTest -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -logFile $PWD\run.log" -PassThru
+          if (!$p.WaitForExit(240000)) { $p.Kill(); Get-Content run.log -Tail 30; throw 'Timeout' }
+          Get-Content run.log -Tail 90
+          if ($p.ExitCode -ne 0 -or !(Select-String -Quiet -SimpleMatch 'KISARAGI NATIVE OK' run.log)) { throw 'Standalone test failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-checks
+          retention-days: 3
+          path: |
+            run.log
+            *.png

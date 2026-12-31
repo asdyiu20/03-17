@@ -74,9 +74,9 @@ public partial class Night52 {
         for(int j=0;j<3;j++)cd[j]=Max(0,cd[j]-powerRadio*.5f);
         if(m.kind!=3&&hp>0)AirKill();
         kills++;if(Paper(3))hp=Min(baseHealth,hp+6);if(Own(5)&&!m.big)souls+=3;souls+=new[]{18,21,30,500,260,225}[m.kind];
-        Voice59(m.pos,"fall",.39f);m.dead=3.45f;
+        m.dead=3.45f;
         m.fall=m.obj.AddComponent<Fall57>();
-        m.fall.StartFall(arc,m.kind+3,Flat(m.pos-pos).normalized);
+        m.fall.StartFall(arc,m.kind+3,Flat(m.pos-pos).normalized,BodyImpact,head?1.54f:1.12f);
         if(m.kind==4){flags|=8;Tell(kills>=6?"Смотритель повержен. Путь к депо свободен.":"Смотритель повержен. Осталось врагов    /    "+(6-kills));}
         if(m.kind==5){bellRelic=true;Tell("Медный звон   /   +17% урона Машинисту");}
         if(m.kind==3)won=true;
