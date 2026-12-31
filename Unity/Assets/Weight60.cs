@@ -96,3 +96,31 @@ public partial class Night52 {
         Debug.Log("CONTACT OK / landing, jump buffer and recovery at 30, 60 and 120 Hz");
     }
 }
+
+public partial class Night52 {
+    void CheckDeck60(){
+        var roof=new GameObject("Test car");
+        var box=roof.AddComponent<BoxCollider>();
+        box.size=new Vector3(2,1.3f,2);
+        roof.transform.position=new Vector3(0,.65f,-2.36f);
+        const float h=1f/60;
+        for(int mode=0;mode<2;mode++){
+            roof.SetActive(mode==1);
+            Warp(new Vector3(0,0,-4));Physics.SyncTransforms();
+            energy=100;
+            for(int i=0;i<15;i++)MoveOnDeck(h,Vector3.forward);
+            Verify56(body.isGrounded,"test road");
+            float peak=0;
+            for(int i=0;i<90;i++){
+                BufferJump(h,i==0,body.isGrounded);
+                travelVelocity=i<42&&mode==1?Vector3.forward*2:Vector3.zero;
+                MoveOnDeck(h,Vector3.forward);peak=Max(peak,pos.y);
+            }
+            Verify56(body.isGrounded&&energy==82,"single takeoff");
+            Verify56(mode==0?peak>.7f&&peak<.9f&&pos.y<.09f:peak>1.5f&&Abs(pos.y-1.3f)<.08f,"street / car landing "+pos+" peak "+peak);
+        }
+        roof.SetActive(false);Destroy(roof);
+        Warp(new Vector3(0,0,-4));Physics.SyncTransforms();
+        Debug.Log("DECK OK / CharacterController landed on street and 1.30 m roof");
+    }
+}

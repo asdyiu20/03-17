@@ -314,7 +314,7 @@ public partial class Night52 : MonoBehaviour {
         if(hp<=0&&!won){
             if(weapon)weapon.SetActive(false);
             avatar.SetActive(true);fallen=avatar.AddComponent<Fall57>();
-            fallen.StartFall(arc,hero,-rig.forward+travelVelocity*.19f,BodyImpact);
+            fallen.StartFall(arc,hero,-rig.forward+travelVelocity*.19f,BodyImpact,1.12f,shade);
         }
         if(hp<=0||won)Menu(Page.End);
     }

@@ -6,7 +6,10 @@ public partial class Night52 {
     sealed class Mob {
         public GameObject obj;
         public float mark,alert,hp,max,wind,delay,stun,hurt,dead;
-        public int kind;
+        public int kind,hitClip=72;
+        public float idle,stride,follow,walk,hitLevel=1.12f;
+        public readonly Motion motion=new Motion();
+        public Transform shadow;
         public Duel duel;
         public Fall57 fall;
         public Vector3 pos=>obj.transform.position;
@@ -38,6 +41,13 @@ public partial class Night52 {
         o.transform.localScale=Vector3.one*new[]{1,.96f,1.08f,1.48f,1.32f,1.33f}[kind];
         float lifePoints=new[]{62,46,136,2600,1690,1460}[kind];
         var m=new Mob{obj=o,kind=kind,hp=lifePoints,max=lifePoints,delay=.65f};
+        m.idle=Repeat(p.x*3.71f+p.z*5.82f+kind*7,24);m.stride=m.idle;
+        if(shade){
+            m.shadow=Instantiate(shade,o.transform,false);
+            m.shadow.localPosition=Vector3.up*.053f;
+            m.shadow.localScale=new Vector3(1.38f,1,1.56f);
+            m.shadow.GetComponent<MeshRenderer>().enabled=true;
+        }
         if(m.big)m.duel=new Duel{home=p,limit=kind==3?1040:kind==4?650:560};
         mobs.Add(m);return m;
     }
@@ -62,11 +72,17 @@ public partial class Night52 {
         }
         return selected;
     }
-    void Damage(Mob m,float power,float stun=0,int move=-1,bool head=false){
+    void Damage(Mob m,float power,float stun=0,int move=-1,bool head=false,float height=1.12f,bool continuous=false){
         if(m==null||m.hp<=0)return;
         m.alert=5;
         power*=OnAir(m);m.hp-=m.big?DuelHit(m,power,move,head):power;
-        m.hurt=.16f;m.stun=Max(m.stun,m.big?0:stun);
+        if(!continuous||m.hurt<=0||m.hp<=0){
+            float side=Vector3.Dot(Flat(m.pos-pos).normalized,m.obj.transform.right);
+            m.hitClip=Abs(side)>.12f?(side>0?72:96):(m.hitClip==72?96:72);
+            m.hitLevel=head?1.54f:height;m.hurt=.4f;
+            if(!m.big&&height<.68f&&!continuous)stun=Max(stun,.54f);
+        }
+        m.stun=Max(m.stun,m.big?0:stun);
         if(m.stun>0)m.wind=0;
         if(m.hp>0)return;
         if(m.big)m.duel.Clear();else if(m!=huntTarget)RememberArea(pos);
@@ -76,7 +92,13 @@ public partial class Night52 {
         kills++;if(Paper(3))hp=Min(baseHealth,hp+6);if(Own(5)&&!m.big)souls+=3;souls+=new[]{18,21,30,500,260,225}[m.kind];
         m.dead=3.45f;
         m.fall=m.obj.AddComponent<Fall57>();
-        m.fall.StartFall(arc,m.kind+3,Flat(m.pos-pos).normalized,BodyImpact,head?1.54f:1.12f);
+        if(m.shadow)m.shadow.gameObject.SetActive(false);
+        var impulse=Flat(m.pos-pos).normalized;
+        if(impulse.sqrMagnitude<.01f)impulse=-m.obj.transform.forward;
+        if(Physics.SphereCast(m.pos+Vector3.up*.8f,.19f,impulse,out var obstacle,1.65f,1)
+           &&!Physics.SphereCast(m.pos+Vector3.up*.8f,.19f,-impulse,out _,obstacle.distance+.25f,1))
+            impulse=-impulse;
+        m.fall.StartFall(arc,m.kind+3,impulse,BodyImpact,m.hitLevel,shade);
         if(m.kind==4){flags|=8;Tell(kills>=6?"Смотритель повержен. Путь к депо свободен.":"Смотритель повержен. Осталось врагов    /    "+(6-kills));}
         if(m.kind==5){bellRelic=true;Tell("Медный звон   /   +17% урона Машинисту");}
         if(m.kind==3)won=true;
@@ -173,13 +195,14 @@ public partial class Night52 {
             var delta=center-ray.GetPoint(t);delta.y*=.56f;
             if(delta.magnitude>(wide?.65f+.2f*t:m.big?.88f:.55f))continue;
             if(wide)Damage(m,Power*(beam?1.3f:2.6f));
-            else{best=m;distance=t;end=center;}
+            else{best=m;distance=t;end=ray.GetPoint(t);}
         }
         if(best==null&&wall.collider!=null&&!depot)Glass(wall.point);
         if(best!=null){
-            bool head=ray.GetPoint(distance).y-best.pos.y>1.47f*best.obj.transform.localScale.y;
+            float height=Clamp((end.y-best.pos.y)/best.obj.transform.localScale.y,.1f,1.7f);
+            bool head=height>1.47f;
             if(beam)best.mark=6;
-            Damage(best,Power*(beam?.271f*(boost>0?2:1)*(best.big?1.24f:1):1)*(head?1.65f:1),0,-1,head);
+            Damage(best,Power*(beam?.271f*(boost>0?2:1)*(best.big?1.24f:1):1)*(head?1.65f:1),0,-1,head,height,beam);
         }
         if(hero==0)kick=1;
         var origin=hero==0?weapon.transform.TransformPoint(shortGun?new Vector3(0,.048f,.39f):new Vector3(0,.07f,.213f)):pos+Vector3.up*1.3f+rig.right*.3f;
@@ -213,8 +236,12 @@ public partial class Night52 {
                 if((m.dead-=dt)<=0){temporary.Remove(m.obj);Destroy(m.obj);mobs.RemoveAt(i);}continue;
             }
             m.mark=Max(0,m.mark-dt);m.hurt-=dt;
-            Tint(m.obj,m.hurt>0?Red:stasis>0||m.stun>0?Jade:Color.white);
-            if(stasis>0||(m.stun-=dt)>0)continue;
+            Tint(m.obj,stasis>0||m.stun>0?Jade:Color.Lerp(Color.white,Red,Clamp01(m.hurt*6-1.42f)));
+            if(stasis>0)continue;
+            if((m.stun-=dt)>0){
+                if(!m.big)SurvivorPose(m,dt,false);
+                continue;
+            }
             var target=echo&&echoLife>0&&!m.big&&(echo.transform.position-m.pos).magnitude<14&&Clear(m.pos,echo.transform.position)?echo.transform.position:pos;
             if(!depot&&!m.big&&m.wind<=0&&target==pos)target=Lure(m.pos,target);
             var delta=Flat(target-m.pos);var d=delta.magnitude;
@@ -229,7 +256,7 @@ public partial class Night52 {
                 m.wind-=dt;
                 if(m.wind<=0){
                     if(Flat(pos-m.pos).magnitude<radius&&pos.y<.56f&&Clear(pos,m.pos))Hurt(12,m);
-                    m.delay=1.13f;
+                    m.delay=1.13f;m.follow=.34f;
                 }
             }else if(d<radius*.85f&&m.delay<=0&&target==pos){
                 m.wind=.46f;Voice59(m.pos,m.kind==2?"mask":"cry",.17f);Ring(m.pos,radius,Red,m.wind);
@@ -238,7 +265,33 @@ public partial class Night52 {
                 if(Physics.SphereCast(m.pos+Vector3.up,.22f,dir,out var obstacle,.23f,1))dir=Vector3.ProjectOnPlane(dir,obstacle.normal).normalized;
                 m.obj.transform.position+=Flat(dir)*speed*dt;walking=true;
             }
-            Pose(m.obj,m.hurt>0?72:m.wind>0?48:walking?24:0,m.hurt>0?( .16f-m.hurt)*96:m.wind>0?22*(1-m.wind/.46f):clock*(walking?28:10),24);
+            SurvivorPose(m,dt,walking);
         }
+    }
+}
+
+// survivor.gd / tick. Preserve each actor's time across idle, approach and hit
+// reactions. A swing has a contact frame and a recovery, even when it misses.
+public partial class Night52 {
+    void SurvivorPose(Mob m,float dt,bool moving){
+        m.idle=Repeat(m.idle+dt*(m.kind==1?14:m.kind==2?8:10),24);
+        m.walk=MoveTowards(m.walk,moving&&m.wind<=0&&m.stun<=0?1:0,6.7f*dt);
+        m.stride=Repeat(m.stride+dt*m.walk*(m.kind==1?46:m.kind==2?26:33),24);
+        m.follow=m.stun>0?0:Max(0,m.follow-dt);
+        int clip=m.walk>.24f?24:0;
+        float frame=clip==24?m.stride:m.idle;
+        if(m.wind>0||m.follow>0){
+            clip=48;
+            frame=m.wind>0?15.6f*Clamp01(1-m.wind/.46f):23-7.4f*m.follow/.34f;
+        }
+        if(m.stun>0||m.hurt>0&&m.wind<=0&&m.follow<=0){
+            float t=m.hurt>0?Clamp01(1-m.hurt/.4f):.31f+.025f*Sin(m.idle);
+            clip=m.hitClip;frame=t*23;
+            if(m.hitLevel<.68f){
+                clip=120;
+                frame=7.3f*SmoothStep(0,1,InverseLerp(0,.31f,t))*(1-SmoothStep(0,1,InverseLerp(.36f,1,t)));
+            }
+        }
+        ApplyPose(m.obj,m.motion.Sample(clip,frame,24,dt,clip>=48?.05f:.11f));
     }
 }

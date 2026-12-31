@@ -21,13 +21,19 @@ public sealed class Fall57: MonoBehaviour {
     Color[] pixels;
     float size,age,rest;
     bool player,faceDown;
+    readonly Transform[] shadows=new Transform[3];
     System.Action<Vector3> impact;
     void Tie(int a,int b,float min=1,float max=1){
         float len=(p[a]-p[b]).magnitude;
         rods.Add(new Rod{a=a,b=b,min=len*min,max=len*max});
     }
     static Vector3 XYZ(Color c)=>new Vector3(c.r,c.g,c.b);
-    public void StartFall(Archive52 arc,int id,Vector3 velocity,System.Action<Vector3> contact=null,float hitHeight=1.12f){
+    public void StartFall(Archive52 arc,int id,Vector3 velocity,System.Action<Vector3> contact=null,float hitHeight=1.12f,Transform stamp=null){
+        if(stamp)for(int j=0;j<3;j++){
+            shadows[j]=Instantiate(stamp,transform,false);
+            shadows[j].GetComponent<MeshRenderer>().enabled=true;
+            shadows[j].gameObject.SetActive(true);
+        }
         impact=contact;
         faceDown=Vector3.Dot(velocity.normalized,transform.forward)>.1f;
         player=id<3;
@@ -125,7 +131,19 @@ public sealed class Fall57: MonoBehaviour {
             }
         }
     }
+    void Shadow(int index,Vector3 at,float radius){
+        var patch=shadows[index];
+        if(!patch)return;
+        float y=Physics.Raycast(at+Vector3.up*.04f,Vector3.down,out var hit,1.35f,1)?hit.point.y:0;
+        float opacity=1-SmoothStep(0,1,InverseLerp(.17f,1.22f,at.y-y));
+        patch.position=new Vector3(at.x,y+.049f+.002f*index,at.z);
+        patch.rotation=Quaternion.identity;
+        patch.localScale=new Vector3(1,1,1.44f)*(opacity*radius/.38f);
+    }
     void Skin(){
+        Shadow(0,Vector3.Lerp(p[0],p[1],.46f),.44f);
+        Shadow(1,(p[5]+p[6])*.5f,.38f);
+        Shadow(2,p[2],.26f);
         var up=(p[1]-p[0]).normalized;
         var front=Vector3.Cross(p[10]-p[9],up);
         var torso=front.sqrMagnitude>.00001f?Quaternion.LookRotation(front,up):transform.rotation;
@@ -162,5 +180,8 @@ public sealed class Fall57: MonoBehaviour {
         if(draw){draw.SetPropertyBlock(null);draw.ResetLocalBounds();}
         Destroy(this);
     }
-    void OnDestroy(){if(track)Destroy(track);}
+    void OnDestroy(){
+        foreach(var patch in shadows)if(patch)Destroy(patch.gameObject);
+        if(track)Destroy(track);
+    }
 }
