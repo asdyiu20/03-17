@@ -1,0 +1,22 @@
+name: Retrieve reference project for scene comparison
+on:
+  push:
+    branches: [build-unity-061]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reference
+          retention-days: 1
+          path: |
+            src
+            Night0317/Assets.pck
+            Night0317/*.patch
+            media
