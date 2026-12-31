@@ -1,4 +1,4 @@
-name: Godot reference frames
+name: Check Unity player and capture matching frames
 on:
   push:
     branches: [build-unity-061]
@@ -6,61 +6,42 @@ permissions:
   contents: read
 jobs:
   compare:
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
+    runs-on: windows-latest
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Capture the archived Godot game
+          sparse-checkout: |
+            Unity
+            Game
+      - name: Compile player code against the bundled runtime
+        shell: pwsh
         run: |
-          mkdir -p ref
-          export CAPTURE_PATH="$PWD/ref"
-          curl -fsSL --retry 2 -o editor.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
-          unzip -qo editor.zip
-          cat >> src/street.gd <<'GDSCRIPT'
-          
-          func compare61():
-          	await get_tree().process_frame
-          	play_now()
-          	set_process(false)
-          	ui.hide()
-          	hero.rotation.y=PI
-          	var street_pos=Vector3(0,0,4)
-          	for site in [street_pos,Vector3(0,0,-13),Vector3(-66,0,-12),Vector3(0,0,4)]:
-          		hero.position=site
-          		cam.fov=52
-          		cam.position=site+Vector3(.43,1.363,3.556)
-          		cam.rotation=Vector3(-.043,0,0)
-          		rain.position=site+Vector3(0,6,-3)
-          		plant_shadow(hero,hero_shadow)
-          		for i in 12:
-          			model.animate(.0167,0.,0.,0.)
-          			animate_upper(model,gun,.0167,0.,0.,false)
-          		await compare_save("Street" if site==street_pos else ("Port" if site.x<0 else "North"))
-          	cam.position=hero.position+Vector3(3.2,1.04,1.1)
-          	cam.look_at(hero.position+UP*.88)
-          	for j in 2:
-          		for i in 65:
-          			model.animate(1./60.,model.move_speed(j==1,false),0.,0.)
-          			animate_upper(model,gun,1./60.,0.,0.,false)
-          			if i>=32 and i%8==0:await compare_save(("Walk" if j==0 else "Run")+str(i))
-          	get_tree().quit()
-          
-          func compare_save(label61):
-          	await get_tree().process_frame
-          	await RenderingServer.frame_post_draw
-          	get_viewport().get_texture().get_image().save_png(OS.get_environment("CAPTURE_PATH")+"/"+label61+".png")
-          	print("GODOT CAPTURE ",label61)
-          
-          GDSCRIPT
-          sed -i '/^func _ready():/a\	call_deferred("compare61")' src/street.gd
-          export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 110 xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path src --resolution 960x540 --audio-driver Dummy --rendering-method gl_compatibility >ref/out.log 2>&1 || { tail -50 ref/out.log; exit 1; }
-          ls ref
+          ./Unity/CheckAssets.ps1 -Root "$PWD/Game/Kisaragi_Data/StreamingAssets"
+          $Managed = "$PWD/Game/Kisaragi_Data/Managed"
+          $Sdk = (dotnet --list-sdks | Select-Object -Last 1)
+          if ($Sdk -notmatch '^(\S+) \[(.+)\]') { throw 'SDK' }
+          $Compiler = Join-Path $Matches[2] "$($Matches[1])\Roslyn\bincore\csc.dll"
+          $Refs = Get-ChildItem -LiteralPath $Managed -Filter '*.dll' | Where-Object { $_.Name -match '^(mscorlib|netstandard|System|System\.Core|UnityEngine(\..+)?)\.dll$' } | ForEach-Object { '/reference:' + $_.FullName }
+          $Sources = Get-ChildItem -LiteralPath "$PWD/Unity/Assets" -Filter '*.cs' | ForEach-Object { $_.FullName }
+          & dotnet $Compiler /noconfig /nostdlib+ /target:library /langversion:9 /optimize+ /deterministic+ /utf8output "/out:$Managed/Assembly-CSharp.dll" $Refs $Sources
+          if ($LASTEXITCODE -ne 0) { throw 'compile error' }
+          mkdir capture
+          Copy-Item "$Managed/Assembly-CSharp.dll" capture
+      - name: Render reference scenes
+        shell: pwsh
+        run: |
+          Set-Location capture
+          foreach ($check in @('compare61')){
+            $p = Start-Process ..\Game\Kisaragi.exe -WorkingDirectory $PWD -ArgumentList "-$check -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -logFile $PWD\$check.log" -PassThru
+            if (!$p.WaitForExit(220000)) { $p.Kill(); throw 'Timeout' }
+            Get-Content "$check.log" -Tail 30
+            if ($p.ExitCode -ne 0 -or !(Select-String -Quiet -Pattern 'KISARAGI NATIVE OK|REFERENCE CAPTURES OK' "$check.log")) { throw 'Test failed' }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: godot-scenes
+          name: scenes
+          path: capture
           retention-days: 2
-          path: ref

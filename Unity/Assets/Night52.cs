@@ -84,6 +84,7 @@ public partial class Night52 : MonoBehaviour {
         Select(0);
         Menu(Page.Select);
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nightTest")>=0)StartCoroutine(Check());
+        else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-compare61")>=0)StartCoroutine(CompareFrames61());
         else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-preview59")>=0)StartCoroutine(MenuPreview58());
     }
     float mechanics=.62f,steps=.55f,foes=.58f,shower=.56f;
