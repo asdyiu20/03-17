@@ -141,7 +141,9 @@ public partial class Night52 {
         }
         gait=Repeat(end,1);
         idleTime+=dt*4;
-        airFrame=airborne?Min(30.98f,Max(airFrame+dt*31/.79f,vertical<0?16:0)):0;
+        // Fit the authored takeoff and descent to the actual jump. The low
+        // street jump and a vault have different airtime but share the same poses.
+        airFrame=airborne?Min(30.98f,Max(airFrame,15.5f*(1-vertical/Max(1,launchSpeed61)))):0;
         int offset=!preview&&slash>0&&hero==2?272+32*combo:airborne?240:ready?travel?sideways?208:120:88:travel?run?176:32:0;
         float f=offset>=272?Clamp((1-slash/cutDuration)*31,0,30.99f):airborne?airFrame:travel?gait*32:idleTime;
         if(!preview&&hero!=2&&!airborne){

@@ -156,7 +156,7 @@ public sealed partial class Archive52 : IDisposable {
     }
     // The exported district is unlit. Bake warm pools of light, cold shadow and road
     // reflections once into the vertices. Only the broad street tiles need subdivision.
-    static Color32 NightTint(Vector3 p,Color c){
+    static Color32 NightTint(Vector3 p,Color c,bool stripe=false){
         float high=Mathf.Max(c.r,Mathf.Max(c.g,c.b));
         float hot=Mathf.Clamp01((high-.59f)*5f)*(p.y>.34f?1:.27f);
         float alley=Mathf.Abs(p.x);
@@ -182,20 +182,32 @@ public sealed partial class Archive52 : IDisposable {
         tint+=spill*(window*(p.y<.14f?.54f:.22f)*(.32f+grit));
         tint+=District61(p,grit);
         if(p.y<.14f&&alley<4.64f)tint*=.83f+.35f*grit;
-        if(p.y>.002f&&p.y<.025f&&high>.7f&&alley<4.2f){
+        if(stripe){
             // Chips in the zebra paint stay fixed to the asphalt as the eye moves.
-            float fleck=Mathf.Repeat(52.982f*Mathf.Repeat(p.x*3.189f+p.z*1.899f,1),1);
-            float mask=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.16f,.42f,fleck*.78f+grit*.22f));
+            uint h=unchecked((uint)Mathf.RoundToInt(p.x*100)*73856093u ^ (uint)Mathf.RoundToInt(p.z*100)*19349663u);
+            h=unchecked((h^(h>>16))*2246822519u);h^=h>>13;
+            float fleck=(h&65535u)/65535f;
+            float mask=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.33f,fleck*.84f+grit*.16f));
             tint=Color.Lerp(new Color(.041f,.058f,.082f),new Color(.97f,.893f,.684f),mask*(.66f+.48f*grit));
-        }else tint=Color.Lerp(tint,c*1.59f,hot);
+        }else{
+            if(p.y<.14f){
+                float axis=alley-3.78f;
+                float pool=Mathf.Exp(-.084f*(lamp*lamp+axis*axis));
+                var sodium=p.x<0?new Color(1,.66f,.35f):new Color(.66f,.84f,.86f);
+                tint+=sodium*(pool*(.051f+.057f*grit));
+            }
+            if(p.y>.14f&&high>.64f&&c.r>c.g*1.11f&&c.g>c.b*1.4f)
+                c=new Color(c.r*1.24f,c.g*.98f,c.b*.84f);
+            tint=Color.Lerp(tint,c*1.59f,hot);
+        }
         tint.a=1;return tint;
     }
     static void Asphalt(Batch b,Vector3 start,Vector3 width,Vector3 depth,Color paint,bool stripe){
-        int nx=Mathf.Clamp(Mathf.CeilToInt(width.magnitude*(stripe?23:3)),2,84);
-        int nz=Mathf.Clamp(Mathf.CeilToInt(depth.magnitude*(stripe?22:6)),2,480);
+        int nx=Mathf.Clamp(Mathf.CeilToInt(width.magnitude*(stripe?40:3)),2,84);
+        int nz=Mathf.Clamp(Mathf.CeilToInt(depth.magnitude*(stripe?38:6)),2,480);
         for(int z=0;z<=nz;z++)for(int x=0;x<=nx;x++){
             var p=start+width*((float)x/nx)+depth*((float)z/nz);
-            int i=b.pos.Count;b.pos.Add(p);b.col.Add(NightTint(p,paint));
+            int i=b.pos.Count;b.pos.Add(p);b.col.Add(NightTint(p,paint,stripe));
             if(x==0||z==0)continue;
             b.idx.Add(i-nx-2);b.idx.Add(i-1);b.idx.Add(i);
             b.idx.Add(i-nx-2);b.idx.Add(i);b.idx.Add(i-nx-1);
@@ -267,7 +279,7 @@ public sealed partial class Archive52 : IDisposable {
             if(!batches.TryGetValue(key,out var b))batches.Add(key,b=new Batch());
             // The original rain billboards have no texture in a static mesh.
             if(world && s.pos.Count==4 && s.idx.Count==6)continue;
-            bool stripe=Mathf.Abs(origin.x)<4.2f&&tint.r>.7f&&y.y<.02f&&origin.y>.002f&&origin.y<.02f&&Mathf.Abs(x.x*z.z)>.45f;
+            bool stripe=Mathf.Abs(origin.x)<4.2f&&tint.r>.7f&&tint.g>.61f&&tint.b>.5f&&x.magnitude<.65f&&y.y<.02f&&origin.y>.002f&&origin.y<.02f&&Mathf.Abs(x.x*z.z)>.45f;
             if(world && s.pos.Count==24 && (Mathf.Abs(x.x*z.z)>14||stripe) && origin.y+y.y*.5f<.12f && origin.y+y.y*.5f>-.26f){
                 Asphalt(b,origin+y*.5f-x*.5f-z*.5f,x,z,tint,stripe);
                 continue;

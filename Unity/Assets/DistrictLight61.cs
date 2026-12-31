@@ -40,6 +40,53 @@ public sealed partial class Archive52 {
 
 public sealed partial class WetNight57 {
     public int grid;
+    // Project the street lights onto the wet road as in night.gdshader.
+    // The projected centre follows the eye, the broken strips stay on the ground.
+    void Street61(Transform lens,float time){
+        var at=lens.position;
+        if(at.x< -37){
+            var joint=new Color(.009f,.014f,.027f,.54f);
+            float x=Round(at.x*1.4f)/1.4f,z=Round(at.z*.97f)/.97f;
+            for(int i=-18;i<=18;i++){
+                float xx=x+i/1.4f,zz=z+i/.97f;
+                if(xx< -44&&xx> -86)
+                    Card60(new Vector3(xx,.019f,z),Vector3.right*.008f,Vector3.forward*18,joint,true);
+                float left=Max(-86,x-13),right=Min(-44,x+13);
+                if(right>left)Card60(new Vector3((left+right)*.5f,.019f,zz),Vector3.right*((right-left)*.5f),Vector3.forward*.011f,joint,true);
+            }
+        }
+        if(Abs(at.x)>13)return;
+        float k=at.y/Max(.2f,at.y+3.25f);
+        for(int side=-1;side<=1;side+=2){
+            for(int id=-2;id<=5;id++){
+                float z=13*id-1;
+                if(Abs(at.z-z)>22||z< -9||z>64)continue;
+                Color light=side<0?new Color(1,.61f,.31f):new Color(.66f,.84f,.97f);
+                float x=Lerp(at.x,side*3.78f,k);
+                float mid=Lerp(at.z,z,k);
+                for(int j=-18;j<=18;j++){
+                    float zz=(Round(mid*9)+j)/9;
+                    float warp=PerlinNoise(zz*13+166,side+76)-.5f;
+                    float shine=PerlinNoise(zz*23+200,x*5+23);
+                    light.a=Exp(-Abs(zz-mid)*1.31f)*(.034f+.42f*SmoothStep(0,1,InverseLerp(.25f,.76f,shine)))
+                        *Clamp01((22-Abs(at.z-z))*.16f)*Clamp01((4.55f-Abs(x))*2);
+                    Card60(new Vector3(x+warp*.45f,.026f,zz),Vector3.right*(.31f+.42f*shine),Vector3.forward*.113f,light);
+                }
+            }
+        }
+        foreach(var c in city.cars){
+            if(!c.medical||(c.point-at).sqrMagnitude>400)continue;
+            float pulse=.39f+.61f*SmoothStep(0,1,InverseLerp(.22f,.91f,Sin(time*2.3f)));
+            for(int dir=-1;dir<=1;dir+=2)for(int side=-1;side<=1;side+=2){
+                var p=c.point+c.turn*new Vector3(.61f*side,.64f,dir*2.19f);
+                if(Vector3.Dot(c.turn*Vector3.forward*dir,at-p)<0)continue;
+                Card60(p,lens.right*.42f,lens.up*.31f,new Color(1,.28f,.05f,.69f*pulse));
+                Card60(p,lens.right*.12f,lens.up*.044f,new Color(1,.62f,.22f,.91f*pulse),true);
+                p.y=.032f;
+                Card60(p,c.turn*Vector3.right*.37f,c.turn*Vector3.forward*1.23f,new Color(1,.32f,.11f,.41f*pulse));
+            }
+        }
+    }
     // Back-to-front layers approximate the extra scattering over the base
     // distance fog. They are depth-tested against the city, never the HUD.
     static readonly float[] ranges61={53,42,34,28,23,19,15,12,9,7};
@@ -65,7 +112,7 @@ public sealed partial class WetNight57 {
             float height=d*tan;
             var u=lens.right*(height*eye.aspect);
             var v=lens.up*height;
-            float opacity=Lerp(.014f,.081f,InverseLerp(6,37,d));
+            float opacity=Lerp(.011f,.069f,InverseLerp(6,37,d));
             int k=corners.Count;
             Card60(center,u,v,mist,true);
             for(int j=k;j<k+4;j++){

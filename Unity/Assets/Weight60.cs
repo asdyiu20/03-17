@@ -5,9 +5,9 @@ using static UnityEngine.Mathf;
 // in actor space so the hand socket and all clothing follow the same motion.
 public partial class Night52 {
     float springSpeed,bend,compression,sideBlend,loadBlend;
-    float jumpQueue,edgeGrace,fallTime;
+    float jumpQueue,edgeGrace,fallTime,launchSpeed61;
     void ResetWeight(){
-        springSpeed=bend=compression=sideBlend=loadBlend=jumpQueue=edgeGrace=fallTime=0;
+        springSpeed=bend=compression=sideBlend=loadBlend=jumpQueue=edgeGrace=fallTime=launchSpeed61=0;
         if(avatar){avatar.transform.localPosition=Vector3.zero;avatar.transform.localRotation=Quaternion.identity;}
     }
     void ShiftWeight(float dt,float speed,bool air,bool ready,bool side){
@@ -50,7 +50,7 @@ public partial class Night52 {
     void MoveOnDeck(float dt,Vector3 direction){
         const float gravity=22;
         if(jumpQueue>0&&edgeGrace>0&&energy>=18&&slash<=0&&melee<=0&&reload<=0){
-            vertical=Sqrt(2*gravity*JumpPeak(direction));
+            vertical=launchSpeed61=Sqrt(2*gravity*JumpPeak(direction));
             jumpQueue=edgeGrace=compression=0;energy-=18;blocked=false;guard=5;
         }
         float dy=vertical*dt-.5f*gravity*dt*dt;
@@ -64,7 +64,7 @@ public partial class Night52 {
             Sound((dry?"dry":"wet")+rng.Next(5),.18f*compression);
             if(!dry)wet.Footfall(pos,Vector3.zero,1.35f*compression);
         }
-        vertical=-1;fallTime=0;
+        vertical=-1;fallTime=launchSpeed61=0;
     }
     void BodyImpact(Vector3 at){
         Voice59(at,"fall",.37f);

@@ -24,6 +24,17 @@ public partial class Night52 {
                 if(i>=32&&i%8==0)yield return Frame((sprint?"Run":"Walk")+i);
             }
         }
+        foreach(int id in new[]{1,2}){
+            Select(id);Begin(true);Menu(Page.Pause);Warp(start);
+            rig.position=start;rig.rotation=Quaternion.identity;
+            cam.transform.position=start+new Vector3(3.2f,1.04f,-1.1f);
+            cam.transform.LookAt(start+Vector3.up*.88f);
+            for(int i=0;i<100;i++){
+                bool run=i>=50;
+                Gait(1f/60,(run?RunRate[id]:WalkRate[id])/60,run,false,false,false,false,true);
+                if(i==40||i==94)yield return Frame((id==1?"Signal":"Blade")+(run?"Run":"Walk"));
+            }
+        }
         Debug.Log("REFERENCE CAPTURES OK");Application.Quit();
     }
 }

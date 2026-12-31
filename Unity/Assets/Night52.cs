@@ -412,6 +412,11 @@ public partial class Night52 : MonoBehaviour {
         float length=3.56f-1.52f*aimBlend+.46f*runBlend+(depot?.46f:0);
         bool interior=!depot&&Indoors(pos);
         if(interior)length=Min(length,pos.y>2.8f?1.84f:2.52f);
+        // Shorten the boom along its own axis at the ground and ceiling, so
+        // looking up or down never pulls the aim point away from the character.
+        float slope=Sin(pitch*Deg2Rad);
+        if(slope<-.001f)length=Min(length,Max(.05f,(pivot.y-.28f)/-slope));
+        if(interior&&slope>.001f)length=Min(length,Max(.21f,((pos.y>2.8f?5.97f:2.97f)-pivot.y)/slope));
         Vector3 arm=view*new Vector3(shoulder,0,-length);
         if(Physics.SphereCast(pivot,.14f,arm.normalized,out var wall,arm.magnitude,1))arm=arm.normalized*Max(.14f,wall.distance-.07f);
         Vector3 cameraPoint=pivot+arm;
