@@ -1,4 +1,4 @@
-name: Retrieve reference project for scene comparison
+name: Godot reference frames
 on:
   push:
     branches: [build-unity-061]
@@ -7,16 +7,60 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Capture the archived Godot game
+        run: |
+          mkdir -p ref
+          export CAPTURE_PATH="$PWD/ref"
+          curl -fsSL --retry 2 -o editor.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -qo editor.zip
+          cat >> src/street.gd <<'GDSCRIPT'
+          
+          func compare61():
+          	await get_tree().process_frame
+          	play_now()
+          	set_process(false)
+          	ui.hide()
+          	hero.rotation.y=PI
+          	var street_pos=Vector3(0,0,4)
+          	for site in [street_pos,Vector3(0,0,-13),Vector3(-66,0,-12),Vector3(0,0,4)]:
+          		hero.position=site
+          		cam.fov=52
+          		cam.position=site+Vector3(.43,1.363,3.556)
+          		cam.rotation=Vector3(-.043,0,0)
+          		rain.position=site+Vector3(0,6,-3)
+          		plant_shadow(hero,hero_shadow)
+          		for i in 12:
+          			model.animate(.0167,0.,0.,0.)
+          			animate_upper(model,gun,.0167,0.,0.,false)
+          		await compare_save("Street" if site==street_pos else ("Port" if site.x<0 else "North"))
+          	cam.position=hero.position+Vector3(3.2,1.04,1.1)
+          	cam.look_at(hero.position+UP*.88)
+          	for j in 2:
+          		for i in 65:
+          			model.animate(1./60.,model.move_speed(j==1,false),0.,0.)
+          			animate_upper(model,gun,1./60.,0.,0.,false)
+          			if i>=32 and i%8==0:await compare_save(("Walk" if j==0 else "Run")+str(i))
+          	get_tree().quit()
+          
+          func compare_save(label61):
+          	await get_tree().process_frame
+          	await RenderingServer.frame_post_draw
+          	get_viewport().get_texture().get_image().save_png(OS.get_environment("CAPTURE_PATH")+"/"+label61+".png")
+          	print("GODOT CAPTURE ",label61)
+          
+          GDSCRIPT
+          sed -i '/^func _ready():/a\	call_deferred("compare61")' src/street.gd
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 110 xvfb-run -a ./Godot_v4.8-stable_linux.x86_64 --path src --resolution 960x540 --audio-driver Dummy --rendering-method gl_compatibility >ref/out.log 2>&1 || { tail -50 ref/out.log; exit 1; }
+          ls ref
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: reference
-          retention-days: 1
-          path: |
-            src
-            Night0317/Assets.pck
-            Night0317/*.patch
-            media
+          name: godot-scenes
+          retention-days: 2
+          path: ref
