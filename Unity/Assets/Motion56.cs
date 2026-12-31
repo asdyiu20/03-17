@@ -4,34 +4,48 @@ using static UnityEngine.Mathf;
 // Describe gait in actor space, before hand, hair and glove surfaces are built.
 // Strength is keyed from the rest pose so it cannot change mid-swing.
 internal sealed partial class Tailor55 {
-    void Rehearse(){
+    void Rehearse(ushort[] points){
         bool fast=In(frame,176,208);
         if(!fast&&!In(frame,32,64))return;
         float phase=(frame-(fast?176:32))*PI/16;
-        float side=Sin(phase-.22f),load=Cos(2*phase-.38f),swing=Cos(phase-.32f);
+        float side=Sin(phase-.22f),load=Sin(2*phase-.94f),swing=Cos(phase-.32f);
+        int start=fast?176:32;
+        float lag=fast?.63f:bob?1.26f:.88f;
+        int previous=start+(frame-start+31)%32,earlier=start+(frame-start+30)%32;
+        Vector3 RawAt(int f,int index){
+            int k=(f*width+index)*3;
+            return new Vector3(HalfToFloat(points[k]),HalfToFloat(points[k+1]),HalfToFloat(points[k+2]));
+        }
         bool blade=hero==2;
-        float lean=blade?(fast?.225f:.059f):bob?(fast?.117f:.045f):(fast?.069f:.012f);
-        float twist=(blade?.088f:bob?.034f:.070f)*(fast?1.26f:1)*swing;
-        float drift=side*(blade?-.009f:bob?-.002f:.012f);
+        float lean=blade?(fast?.148f:.049f):bob?(fast?.088f:.038f):(fast?.036f:.011f);
+        float twist=(fast?.09f:bob?.044f:.061f)*swing;
+        float drift=(fast?.015f:bob?.012f:.009f)*Sin(phase+(fast?.39f:0));
         float dip=blade?(fast?.071f:.033f):bob?.012f:0;
-        var shoulder=Quaternion.Euler(lean*Rad2Deg,twist*Rad2Deg,(bob?-.88f:blade?2.6f:1.75f)*side);
+        var shoulder=Quaternion.Euler(lean*Rad2Deg,0,(bob?-.88f:blade?2.6f:1.75f)*side);
         var pivot=new Vector3(0,.962f,0);
         float back=Sin(phase-1.07f),drag=fast?.067f:.024f;
         for(int i=0;i<width;i++){
             Vector3 a=rest[i],v=p[i];float y=a.y;
             bool arm=bob?In(i,2645,3123)||In(i,3637,4047):In(i,2025,2268)||In(i,2284,2376)||In(i,2834,3077)||In(i,3093,3185)||blade&&In(i,6926,7326);
             bool hair=bob?In(i,240,1271)||In(i,1524,1586):In(i,433,1216)||(blade?In(i,5314,6370)||In(i,7326,7444):i>=5966);
-            float top=arm?1:Sat((y-.85f)*2.85f);
-            float weight=Sat((y-.13f)*1.41f);
-            float sag=dip+(fast?.012f:.006f)*load;
+            float top=arm?1:SmoothStep(0,1,InverseLerp(.84f,1.26f,y));
+            float weight=SmoothStep(0,1,InverseLerp(.15f,.83f,y));
+            float sag=dip+(fast?.012f:bob?.004f:.006f)*load;
             if(hair){
                 float end=Sat((1.57f-y)*(bob?4.7f:blade?1.32f:2.2f));
                 top=1;weight=1;
-                v.x+=end*drag*back;v.z-=end*drag*(1+.38f*load);
-                v.y+=end*.014f*Sin(2*phase-1.4f);
+                float wave=phase-3.1f*end+a.x*6;
+                float tip=end*end,stream=fast?1:.28f;
+                v.x+=end*drag*back*.58f+tip*(.018f+.048f*stream)*Sin(wave);
+                v.z-=tip*(blade?.43f*stream+.043f*stream*Sin(2*wave):drag*(.87f+.26f*load));
+                v.y+=tip*(blade?.215f*stream*stream+.06f*stream*Cos(wave):.014f*Sin(2*phase-1.4f));
             }
             if(arm){
                 float u=Sat((1.31f-y)*2.23f);
+                // Interpolate across the loop seam before deriving the palm socket.
+                var old=RawAt(previous,i);
+                var now=RawAt(frame,i);
+                v+=u*(lag>1?Vector3.Lerp(old,RawAt(earlier,i),lag-1)-now:(old-now)*lag);
                 float forward=a.x<0?swing:-swing;
                 if(bob){
                     // Loose wrists on the walk, elbows drawn in when she breaks into a run.
@@ -59,7 +73,12 @@ internal sealed partial class Tailor55 {
                 v.z+=dip*.7f*Bell((y-.49f)/.22f);
             }
             if(top>0)v+=top*(shoulder*(v-pivot)-(v-pivot));
-            v.x+=drift*weight;v.y-=sag*weight;
+            // Ribs turn against the supporting leg, with the head kept steady.
+            float head=arm?0:SmoothStep(0,1,InverseLerp(1.38f,1.65f,y));
+            float turn=twist*Lerp(-.48f*weight,1,top)*(1-.84f*head);
+            float sn=Sin(turn),cs=Cos(turn),x=v.x;
+            v.x=x*cs+v.z*sn+drift*weight*(1-1.35f*top);
+            v.z=v.z*cs-x*sn;v.y-=sag*weight;
             p[i]=v;
         }
     }
@@ -67,18 +86,21 @@ internal sealed partial class Tailor55 {
 
 public partial class Night52 {
     sealed class Motion {
-        int clip=-1,last,source;
+        int clip=-1,last,source,fromCycle;
         float mix;
         public void Reset(){clip=-1;mix=1;}
         public Vector4 Sample(int offset,float time,int span,float dt,float duration){
             float f=Repeat(time,span);int j=FloorToInt(f);
             int a=offset+j,b=offset+(j+1)%span;
             if(clip!=offset){
-                source=last;mix=clip<0||duration<=0?1:0;clip=offset;
+                source=last;
+                fromCycle=span==32&&(offset==32||offset==176)&&(clip==32||clip==176)?clip:-1;
+                mix=clip<0||duration<=0?1:0;clip=offset;
             }
             mix=Min(1,mix+dt/Max(.001f,duration));
             if(mix<1){
-                a=source;b=offset+RoundToInt(f)%span;
+                int foot=RoundToInt(f)%span;
+                a=fromCycle>=0?fromCycle+foot:source;b=offset+foot;
                 f=SmoothStep(0,1,mix);
             }else f-=j;
             last=f<.5f?a:b;
@@ -86,7 +108,8 @@ public partial class Night52 {
         }
     }
     readonly Motion bodyMotion=new Motion();
-    static readonly float[] WalkRate={2.08f,1.43f,2.38f},RunRate={5.32f,4.87f,5.96f};
+    static readonly float[] WalkRate={1.68f,1.04f,1.94f},RunRate={4.68f,4.46f,5.26f},ReadyRate={1.45f,.93f,1.57f};
+    float aimBlend,jumpOrigin;
     static readonly float[] WalkCycle={1.32f,.927f,1.32f},RunCycle={2.73f,2.35f,2.73f};
     Vector3 travelVelocity;
     float gait,airFrame,idleTime,kick,bank,cadence,lastSpeed,runBlend;
@@ -109,7 +132,7 @@ public partial class Night52 {
         cadence=Lerp(cadence,rate,1-Exp(-dt*(speed>lastSpeed?46:62)));
         ShiftWeight(dt,speed,airborne,ready,sideways);
         lastSpeed=speed;
-        float advance=cadence*dt/32;
+        float advance=travel?cadence*dt/32:0;
         float end=gait+(airborne?0:advance);
         if(!preview&&travel&&!airborne&&FloorToInt(2*end)!=FloorToInt(2*gait)){
             bool dry=Indoors(pos);
@@ -146,11 +169,11 @@ public partial class Night52 {
                 Quaternion.Euler(Lerp(-96,54,through),11,0);
             rotation=offset>=272?arcDir:Quaternion.LookRotation(dir,Vector3.right);
         }else{
-            float swing=travel?Cos(gait*2*PI-.48f)*(run?24.6f:13.6f):0;
+            float swing=loadBlend*Cos(gait*2*PI-.48f)*Lerp(9,12,runBlend);
             float loading=Sin(PI*Clamp01(reload/(shortGun?1.58f:.95f)));
             float bash=Sin(PI*Clamp01(melee/.74f));
             float lift=Sin(PI*Pow(1-kick,.56f))*kick;
-            rotation=Quaternion.Euler((ready?pitch:(run?59.6f:74.5f)-swing)+17*loading-(shortGun?18:11)*lift,
+            rotation=Quaternion.Euler((ready?pitch:(run?74f:79f)-swing)+17*loading-(shortGun?18:11)*lift,
                 (ready?0:3.72f-wave*4.6f)-37*bash+31*loading,26*loading+3*lift);
         }
         weapon.transform.localRotation=hero==2&&offset>=272?rotation:Quaternion.Slerp(weapon.transform.localRotation,rotation,1-Exp(-(ready?37:21)*dt));

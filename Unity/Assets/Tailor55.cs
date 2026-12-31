@@ -223,7 +223,7 @@ internal sealed partial class Tailor55 {
             if(frame==0)Cut();
             Shape();next=width;
             var palm=Avg(Palm(0),bob?48:24);
-            Rehearse();
+            Rehearse(points);
             dst.displacement[frame]=Avg(Palm(0),bob?48:24)-palm;
             Hand(0);Hand(1);Hair();
             if(frame==0){span=next;packed=new ushort[span*frames*4];}

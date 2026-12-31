@@ -33,7 +33,7 @@ jobs:
         shell: pwsh
         run: |
           Set-Location capture
-          foreach ($check in @('compare61')){
+          foreach ($check in @('compare61','nightTest')){
             $p = Start-Process ..\Game\Kisaragi.exe -WorkingDirectory $PWD -ArgumentList "-$check -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -logFile $PWD\$check.log" -PassThru
             if (!$p.WaitForExit(220000)) { $p.Kill(); throw 'Timeout' }
             Get-Content "$check.log" -Tail 30

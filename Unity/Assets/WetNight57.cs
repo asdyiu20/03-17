@@ -126,7 +126,7 @@ public sealed partial class WetNight57: MonoBehaviour {
             var delta=center-axis.position;
             float d=delta.magnitude;
             if(d<1||d>37||Vector3.Dot(axis.forward,delta)<.43f*d)continue;
-            float radius=Abs(src.w);
+            float radius=Abs(src.w)*.69f;
             center-=delta/d*Min(.49f,radius*.14f);
             var x=axis.right*radius*.8f;var y=axis.up*Min(1.35f,radius*.73f);
             int k=corners.Count;
@@ -137,12 +137,13 @@ public sealed partial class WetNight57: MonoBehaviour {
             float flux=.85f+.11f*Sin(cycle*3.9f)+.04f*Sin(cycle*11.3f);
             if(src.w<0&&Abs(Repeat(cycle*.248f,1)-.49f)<.024f)flux*=.09f;
             Color c=src.w<0?new Color(.54f,.91f,1):new Color(1,.54f,.19f);
-            c.a=flux*(src.w<0?.46f:.34f)*Clamp01((37-d)/19);
+            c.a=flux*(src.w<0?.28f:.19f)*Clamp01((37-d)/19);
             for(int j=0;j<4;j++)tones.Add(c);
         }
         float time=Shader.GetGlobalFloat("_NightTime");
         Channel60(axis.position,time);
         Steam60(axis.position,axis.right,time);
+        Haze61(axis,time);
         haloMesh.Clear();haloMesh.SetVertices(corners);haloMesh.SetUVs(0,coords);haloMesh.SetColors(tones);haloMesh.SetTriangles(tris,0);
     }
 }
@@ -166,8 +167,8 @@ public sealed partial class WetNight57 {
             float line=Abs(PerlinNoise(x*.023f+11+scrape*.23f,z*.028f+56)-.5f);
             float grit=n*.64f+.33f*scrape;
             bool glint=grit>.75f;
-            float fade=glint?.21f:grit<.23f?.52f:.066f;
-            if(line<.014f&&scrape<.52f){glint=false;fade=.48f;}
+            float fade=glint?.21f:grit<.23f?.34f:.026f;
+            if(line<.01f&&scrape<.52f){glint=false;fade=.48f;}
             Color c=glint?new Color(.49f,.65f,.76f):new Color(.027f,.037f,.075f);
             c.a=fade;flecks[i]=c;
         }
@@ -233,7 +234,7 @@ public sealed partial class WetNight57 {
                 float u=(x-47.5f)/48+offset;
                 float r=PerlinNoise(.083f*x,z*.56f)*.61f+Next()*.24f+band*.15f;
                 float mark=Clamp01((r-.41f)*6);
-                float shine=Exp(-4*u*u-3*y*y)*(.08f+mark*mark*.87f);
+                float shine=Exp(-5*u*u-2.25f*y*y)*(.045f+mark*mark*.89f);
                 pixels[z*96+x]=new Color(1,1,1,shine*Clamp01(12*(1-Abs(y)))*Clamp01(11*(1-Abs(u))));
             }
         }
@@ -252,9 +253,9 @@ public sealed partial class WetNight57 {
             for(int n=0;n<4;n++)ink.Add(shade);
             order.Add(k);order.Add(k+1);order.Add(k+2);order.Add(k+2);order.Add(k+3);order.Add(k);
         }
-        Color aqua=new Color(.14f,.57f,1,.48f),soda=new Color(.98f,.38f,.085f,.44f);
-        Coat(-2.87f,-2.36f,1.78f,7.3f,aqua);Coat(-2.27f,-2.8f,.42f,5.6f,aqua);
-        Coat(2.43f,-2.09f,1.53f,6.7f,soda);Coat(2.72f,-1.7f,.32f,7.1f,soda);
+        Color aqua=new Color(.14f,.57f,1,.41f),soda=new Color(.98f,.38f,.085f,.33f);
+        Coat(-2.87f,-2.36f,1.31f,8.3f,aqua);Coat(-2.27f,-2.8f,.42f,5.6f,aqua);
+        Coat(2.43f,-2.09f,1.21f,7.5f,soda);Coat(2.72f,-1.7f,.32f,7.1f,soda);
         Coat(-.53f,6,1.66f,7,new Color(.3f,.62f,.58f,.32f));
         for(int i=0;i<15;i++){
             int side=i%2==1?-1:1;
