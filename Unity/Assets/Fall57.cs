@@ -40,10 +40,12 @@ public sealed class Fall57: MonoBehaviour {
         draw=GetComponent<MeshRenderer>();var block=new MaterialPropertyBlock();draw.GetPropertyBlock(block);
         var pose=block.GetVector("_Pose");
         var data=(Texture2D)arc.cast[id].mat.GetTexture("_Frames");
+        var current=block.GetTexture("_Frames") as Texture2D;
         int width=data.width;
         from=new Vector3[width];pixels=new Color[width];weights=arc.cast[id].weights??new Vector4[width];
         for(int i=0;i<width;i++){
-            from[i]=Vector3.Lerp(XYZ(data.GetPixel(i,(int)pose.x)),XYZ(data.GetPixel(i,(int)pose.y)),pose.z);
+            from[i]=current&&current.height==1?XYZ(current.GetPixel(i,0)):
+                Vector3.Lerp(XYZ(data.GetPixel(i,(int)pose.x)),XYZ(data.GetPixel(i,(int)pose.y)),pose.z);
             if(player){
                 Vector3 a=XYZ(data.GetPixel(i,0));
                 float arm=InverseLerp(.125f,.19f,Abs(a.x))*InverseLerp(.62f,.80f,a.y)*(1-InverseLerp(1.25f,1.43f,a.y));

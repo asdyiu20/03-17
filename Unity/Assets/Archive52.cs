@@ -62,6 +62,8 @@ public sealed partial class Archive52 : IDisposable {
         public Material mat;
         public Vector3[] hand;
         public Vector4[] weights;
+        public Vector3[] skull;
+        public Vector3[] feet;
         public GameObject Spawn(string name) {
             var o=new GameObject(name);
             o.AddComponent<MeshFilter>().sharedMesh=mesh;
@@ -92,7 +94,7 @@ public sealed partial class Archive52 : IDisposable {
             font=Font.CreateDynamicFontFromOSFont(new[]{"Yu Gothic","Meiryo","Arial"},48);
             Font.textureRebuilt+=Reprint;
             city=Group("Кисараги",true);
-            for(int j=0;j<4;j++){props[j]=Group(new[]{"Турель","Пистолет","Обрез","Катана"}[j],false);props[j].SetActive(false);}
+            for(int j=0;j<4;j++){props[j]=Group(new[]{"Турель","Пистолет","Обрез","Катана"}[j],false,j==0);props[j].SetActive(false);}
             var walls=new GameObject("Коллизии");
             walls.transform.SetParent(city.transform,false);
             nw=Int();
@@ -132,6 +134,7 @@ public sealed partial class Archive52 : IDisposable {
                     if(link<0||link>9)throw new InvalidDataException("Bone index "+link);
                     m.weights[k]=new Vector4(p.x,p.y,p.z,link);
                 }
+                BakeStride63(m,j-3);
             }
             CheckEnd("Bind");
         }
@@ -148,7 +151,10 @@ public sealed partial class Archive52 : IDisposable {
             Debug.Log("KISARAGI / 12 animated actors, "+nw+" walls, "+ns+" audio clips, "+rewards.Length+" caches");
         }
     }
-    public void Dispose(){Font.textureRebuilt-=Reprint;r.Dispose();}
+    public void Dispose(){
+        Font.textureRebuilt-=Reprint;r.Dispose();
+        foreach(var mat in panels63)if(mat)UnityEngine.Object.Destroy(mat);
+    }
     class Batch {
         public List<Vector3> pos=new List<Vector3>();
         public List<Color32> col=new List<Color32>();
@@ -187,8 +193,8 @@ public sealed partial class Archive52 : IDisposable {
             uint h=unchecked((uint)Mathf.RoundToInt(p.x*100)*73856093u ^ (uint)Mathf.RoundToInt(p.z*100)*19349663u);
             h=unchecked((h^(h>>16))*2246822519u);h^=h>>13;
             float fleck=(h&65535u)/65535f;
-            float mask=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.22f,.33f,fleck*.84f+grit*.16f));
-            tint=Color.Lerp(new Color(.041f,.058f,.082f),new Color(.97f,.893f,.684f),mask*(.66f+.48f*grit));
+            float mask=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.18f,.51f,fleck*.64f+grit*.36f));
+            tint=Color.Lerp(new Color(.145f,.16f,.177f),new Color(.96f,.86f,.664f),mask*(.62f+.46f*grit));
         }else{
             if(p.y<.14f){
                 float axis=alley-3.78f;
@@ -197,7 +203,7 @@ public sealed partial class Archive52 : IDisposable {
                 tint+=sodium*(pool*(.051f+.057f*grit));
             }
             if(p.y>.14f&&high>.64f&&c.r>c.g*1.11f&&c.g>c.b*1.4f)
-                c=new Color(c.r*1.24f,c.g*.98f,c.b*.84f);
+                c=new Color(c.r*1.28f,c.g*.712f,c.b*.61f);
             tint=Color.Lerp(tint,c*1.59f,hot);
         }
         tint.a=1;return tint;
@@ -235,6 +241,7 @@ public sealed partial class Archive52 : IDisposable {
         lettering.mainTexture=glyphs;refresh=false;
     }
     public void UpdateSigns(Camera view, Vector3 player){
+        Power63();
         if(!lettering)return;
         // The dynamic font can replace its atlas after a new Japanese glyph is requested.
         if(refresh)PrintSigns();
@@ -249,7 +256,7 @@ public sealed partial class Archive52 : IDisposable {
             if(show){var c=label.color;c.a=fade;label.color=c;}
         }
     }
-    GameObject Group(string name,bool world){
+    GameObject Group(string name,bool world,bool sentry=false){
         var parent=new GameObject(name);
         int n=Int();var shapes=new Batch[n];
         for(int i=0;i<n;i++){
@@ -258,19 +265,44 @@ public sealed partial class Archive52 : IDisposable {
             shape.idx.AddRange(Indices());
             if(shape.idx.Count==0)for(int j=0;j<nv;j++)shape.idx.Add(j);
         }
+        var faces62=world?new Facades62():null;
         var batches=new Dictionary<Vector2Int,Batch>();
         int count=Int();
         for(int i=0;i<count;i++){
-            var s=shapes[Int()];
+            int shape=Int();var s=shapes[shape];
             var x=world?Point():Raw();var y=world?Point():Raw();var z=world?Point():Raw();
             var origin=world?Point():Raw();
             Color tint=Ink();
-            if(world&&origin.y>1.8f&&origin.y<6.8f&&Mathf.Max(tint.r,tint.g,tint.b)>.81f){
+            // The final turret part is a translucent shadow card in Godot.
+            // The static bank has no alpha texture for it.
+            if(sentry&&shape==5)continue;
+            if(world&&s.pos.Count==24){
+                if(!faces62.Place(ref origin,ref x,ref y,ref z))continue;
+                KeepProp62(origin,x,y,z);
+            }
+            int panel=world&&s.pos.Count==24&&
+                (Mathf.Abs(x.magnitude-7.9f)<.03f||Mathf.Abs(x.magnitude-1.19f)<.03f)?Circuit63(origin):0;
+            int fixture=world&&s.pos.Count==24?Emitter65(origin,x.magnitude,y.magnitude,z.magnitude,tint):0;
+            if(fixture!=0){
+                panel=6;
+                if(fixture==3)sources.Add(new Vector4(origin.x,origin.y,origin.z,.93f));
+                if(fixture==1&&Mathf.Abs(x.z)<.01f)sources.Add(new Vector4(origin.x,origin.y,origin.z,1.58f));
+                if(fixture==2)sources.Add(new Vector4(origin.x,origin.y,origin.z,2.52f));
+            }
+            else if(panel>0)sources.Add(new Vector4(origin.x,origin.y,origin.z,panel==5?-4.5f:-2.63f));
+            else if(world&&origin.y>1.8f&&origin.y<6.8f&&Mathf.Max(tint.r,tint.g,tint.b)>.81f){
                 bool face=x.magnitude>.68f&&y.magnitude>.22f&&z.magnitude<.8f;
                 bool lamp=y.magnitude>.5f&&x.magnitude>.31f&&x.magnitude<.34f&&tint.g>.45f;
-                if(face||lamp)sources.Add(new Vector4(origin.x,origin.y,origin.z,(tint.b>.78f?-1:1)*Mathf.Clamp(x.magnitude+.8f,1.7f,4.7f)));
+                if(face||lamp&&Mathf.Abs(x.z)<.01f)sources.Add(new Vector4(origin.x,origin.y,origin.z,(tint.b>.78f?-1:1)*Mathf.Clamp(x.magnitude+.8f,1.7f,4.7f)));
             }
             var key=world?new Vector2Int(Mathf.FloorToInt(origin.x/14),Mathf.FloorToInt(origin.z/14)):Vector2Int.zero;
+            if(panel>0)key=new Vector2Int(-1000,panel);
+            // turret.gd exported the display pose. Undo it before batching the
+            // rotating parts, leaving the feet and base in their original space.
+            if(sentry&&shape>=2&&shape<=4){
+                key=new Vector2Int(shape,0);
+                x=Vector3.right;y=Vector3.up;z=Vector3.forward;origin=Vector3.zero;
+            }
             if(world&&(s.pos.Count==7440||s.pos.Count==7368)){
                 key=new Vector2Int(1000+cars.Count,0);
                 cars.Add(new Vehicle{point=origin,turn=Quaternion.LookRotation(z,Vector3.up),
@@ -288,10 +320,12 @@ public sealed partial class Archive52 : IDisposable {
             for(int j=0;j<s.pos.Count;j++){
                 var p=s.pos[j];var v=origin+p.x*x+p.y*y+p.z*z;
                 Color surface=(Color)s.col[j]*tint;
-                b.pos.Add(v);b.col.Add(world?NightTint(v,surface):(Color32)surface);
+                b.pos.Add(v);b.col.Add(fixture>0?(Color32)Emission65(fixture,v,origin,surface):
+                    panel>0?(Color32)(surface*1.35f):world?NightTint(v,surface):(Color32)surface);
             }
             foreach(var k in s.idx)b.idx.Add(k+start);
         }
+        if(world)Debug.Log("FIX62 / duplicates "+faces62.duplicates+" separated "+faces62.separated+" visibility cells "+props62.Count);
         if(world&&batches.Count<35)throw new InvalidDataException("District geometry is missing. Check the district bank in StreamingAssets.");
         foreach(var pair in batches){
             if(pair.Value.pos.Count==0)continue;
@@ -313,7 +347,21 @@ public sealed partial class Archive52 : IDisposable {
             var obj=new GameObject(name+" "+pair.Key);
             obj.transform.SetParent(parent.transform,false);
             obj.AddComponent<MeshFilter>().sharedMesh=mesh;
-            obj.AddComponent<MeshRenderer>().sharedMaterial=paint;
+            var renderer=obj.AddComponent<MeshRenderer>();renderer.sharedMaterial=paint;
+            if(pair.Key.x==-1000){
+                var bulb=new Material(paint);bulb.SetFloat("_Mode",5);
+                panels63[pair.Key.y]=renderer.sharedMaterial=bulb;
+                Debug.Log("PANEL63 "+pair.Key.y+" vertices "+b.pos.Count);
+            }
+        }
+        if(sentry){
+            Transform Hinge(int id,string label,Transform parentNode){
+                var part=parent.transform.Find(name+" "+new Vector2Int(id,0));
+                part.name=label;part.SetParent(parentNode,false);return part;
+            }
+            var mount=Hinge(2,"Mount",parent.transform);mount.localPosition=Vector3.up*.86f;
+            var receiver=Hinge(3,"Receiver",mount);
+            Hinge(4,"Barrel",receiver);
         }
         int labels=Int();
         for(int i=0;i<labels;i++){

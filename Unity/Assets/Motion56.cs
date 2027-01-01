@@ -115,7 +115,7 @@ public partial class Night52 {
     float gait,airFrame,idleTime,kick,bank,cadence,lastSpeed,runBlend;
     int previewMode;
     void CyclePreview(){previewMode=(previewMode+1)%3;}
-    void ResetMotion(){ResetWeight();travelVelocity=Vector3.zero;bank=kick=cadence=lastSpeed=runBlend=0;bodyMotion.Reset();gait=idleTime=airFrame=0;}
+    void ResetMotion(){ResetWeight();ResetFlow66();travelVelocity=Vector3.zero;bank=kick=cadence=lastSpeed=runBlend=0;bodyMotion.Reset();gait=idleTime=airFrame=0;}
     void PreviewGait(float dt){
         bool run=previewMode==2;
         float meters=previewMode==0?0:dt*(run?RunRate[hero]:WalkRate[hero]);
@@ -152,7 +152,8 @@ public partial class Night52 {
             else if(ready&&shortGun){offset=336;f=gait*32;}
         }
         var sample=bodyMotion.Sample(offset,f,32,dt,offset>=240?.055f:run?.105f:.136f);
-        ApplyPose(avatar,sample);
+        Flow66(dt,speed);
+        PoseHero64(sample,dt,offset,travel,ready,sideways,airborne,preview);
         var local=rig.InverseTransformDirection(travelVelocity);
         bank=Lerp(bank,ready?0:Clamp(-local.x*2,-8,8),1-Exp(-10*dt));
         ApplyWeight(dt,ready);
@@ -160,6 +161,7 @@ public partial class Night52 {
         if(!weapon)return;
         var grip=arc.cast[hero].hand;
         var palm=Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z);
+        if(hero==0)palm=Wrist64(palm);
         float wave=Sin(gait*PI*2);
         Quaternion rotation;
         if(hero==2){

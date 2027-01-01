@@ -37,19 +37,8 @@ public partial class Night52 {
         void Part(float x,float y,float z,float w,float h,float d,Color c)=>Detail(root.transform,new Vector3(x,y,z),new Vector3(w,h,d),c);
         var metal=new Color(.18f,.24f,.27f);
         switch(s.type){
-        case 0:
-            Part(0,.255f,0,.79f,.39f,.48f,metal);Part(0,.47f,0,.83f,.09f,.52f,Ink);
-            foreach(float x in new[]{-.29f,.29f})Part(x,.29f,0,.055f,.45f,.535f,Gold);
-            Part(0,.42f,0,.13f,.145f,.56f,Jade);break;
-        case 1:
-            Part(0,.95f,0,.30f,.11f,.29f,Ink);
-            Part(0,1.26f,0,.38f,.51f,.28f,new Color(.12f,.29f,.22f));
-            foreach(int side in new[]{-1,1}){
-                Part(0,1.36f,.15f*side,.22f,.09f,.02f,Jade);
-                Part(-.18f,1.23f,.16f*side,.062f,.32f,.065f,Ink);
-                for(int j=0;j<3;j++)Part(0,1.27f-j*.06f,.15f*side,.18f,.026f,.024f,Cream);
-            }
-            break;
+        case 0:Case64(root.transform);break;
+        case 1:Payphone64(root.transform);break;
         case 2:case 3:
             Part(0,.53f,0,.56f,.98f,.3f,metal);
             Part(0,1.04f,0,.62f,.08f,.36f,s.type==2?Jade:Gold);
@@ -140,7 +129,7 @@ public partial class Night52 {
                 mobs.Clear();foreach(var site in nodes)Finish(site);
                 population.gameObject.SetActive(false);focusCall=null;
                 if(echo)Destroy(echo);if(turret)Destroy(turret);
-                carrying=false;battery.SetActive(false);zone.SetActive(false);if(plane)plane.SetActive(false);echoLife=0;near=lockedSite=null;choices.Clear();ClearStars();depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
+                carrying=false;battery.SetActive(false);zone.SetActive(false);if(plane)plane.SetActive(false);echoLife=0;near=lockedSite=null;choices.Clear();ClearStars();Reset64();depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
             case 6:pagesFound|=1<<s.id;read=(pagesFound&1)!=0;OpenText(s.id);break;
         }
         Sound("click");Finish(s);

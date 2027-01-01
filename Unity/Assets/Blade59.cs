@@ -47,14 +47,8 @@ public partial class Night52 {
             Mob target=null;bool head=false;
             foreach(var m in mobs){
                 if(m.hp<=0)continue;
-                float scale=m.big?1.38f:1;
-                Vector3 center=m.pos+Vector3.up*scale;
-                var delta=center-a;
-                float d=Clamp(Vector3.Dot(delta,dir),0,span);
-                var contact=a+dir*d;
-                if((Flat(contact-center)).sqrMagnitude>.205f*scale*scale||Abs(contact.y-center.y)>.94f*scale)continue;
-                if(Physics.Linecast(contact,center,1))continue;
-                span=d;head=contact.y-m.pos.y>1.47f*scale;target=m;
+                if(!Contact63(m,new Ray(a,dir),span,out float d,out bool skull))continue;
+                span=d;head=skull;target=m;
             }
             blade.position=a+dir*span;
             blade.Rotate(0,dt*1890,0);
@@ -70,10 +64,31 @@ public partial class Night52 {
 public partial class Night52 {
     bool charm59,wideCut,riposte,impactDue;
     float counterDelay,parryLock,chainWindow,cutDuration=.43f;
+    float buffer64,pause64;
+    void BladeClock64(float dt){
+        float stop=hero==2&&slash>0?Min(dt,pause64):0;
+        pause64-=stop;fire-=dt-stop;slash-=dt-stop;
+    }
+    void Buffer64(float dt,bool attackPressed,bool guardHeld){
+        buffer64=Max(0,buffer64-dt);
+        if(hero!=2||cameraOn||vertical>0){buffer64=0;return;}
+        if(guardHeld){
+            buffer64=0;
+            if(slash>0&&slash<=cutDuration*.18f){
+                slash=fire=pause64=0;rig.rotation=cutHeading;
+            }
+        }else if(attackPressed&&slash>0&&slash<.14f)buffer64=.165f;
+    }
+    Quaternion SlashHeading64(){
+        float u=1-slash/cutDuration;
+        float spin=SmoothStep(0,1,InverseLerp(.15f,.79f,u));
+        return wideCut?cutHeading*Quaternion.Euler(0,360*spin,0):cutHeading;
+    }
     int nextCut;
     Quaternion cutHeading;
     readonly int[] magazine59=new int[2];
     void ResetCombat59(){
+        pause64=buffer64=0;
         nextCut=0;chainWindow=counterDelay=parryLock=0;guard=5;
         wideCut=riposte=impactDue=false;charm59=looted.Count>=3;
         magazine59[0]=hero==1?100:8;magazine59[1]=2;
@@ -87,6 +102,7 @@ public partial class Night52 {
     bool StartCut(int which,bool wide=false){
         float cost=wide?21:which==2?15:which==1?10:9;
         if(slash>0||vertical>0||energy<cost||hp<=0)return false;
+        buffer64=pause64=0;
         wideCut=wide;riposte=!wide&&counterDelay>0;
         if(riposte)counterDelay=0;
         blocked=false;guard=5;combo=which;energy-=cost;
@@ -120,7 +136,8 @@ public partial class Night52 {
             if(!wideCut&&Vector3.Dot(Flat(gap).normalized,cutHeading*Vector3.forward)<(combo==2?.57f:.21f))continue;
             if(!Clear(pos,m.pos))continue;
             Damage(m,hit,wideCut||combo==2?.46f:0,riposte?4:wideCut?3:combo);
-            Trace(pos+Vector3.up*1.1f,m.pos+Vector3.up,riposte?Gold:Red,.03f,.084f);
+            pause64=combo==2?.061f:.038f;
+            Emit64(Flash64.Steel,m.pos+Vector3.up,Vector3.zero,.16f);
         }
         if(wideCut)Ring(pos,2.65f,Red);
     }
@@ -128,11 +145,11 @@ public partial class Night52 {
         guard=5;safe=.18f;counterDelay=1.15f;energy=Min(MaxEnergy,energy+15);
         if(!attacker.big){attacker.wind=0;attacker.stun=Max(attacker.stun,1.05f);}
         var at=pos+Vector3.up*1.3f+rig.forward*.51f;
-        for(int i=0;i<6;i++)Trace(at,at+Quaternion.Euler(0,0,i*60)*Vector3.up*.29f,Gold,.022f,.14f);
+        Emit64(Flash64.Steel,at,Vector3.zero,.21f);
         Sound("seal");Tell("Парирование    /    ЛКМ    Контрудар");
     }
     void Fan59(){
-        Vector3 from=pos+Vector3.up*1.18f+cam.transform.right*.18f;
+        Vector3 from=Focus64();
         var forward=Flat(cam.transform.forward).normalized;
         float limit=Cos((Input.GetMouseButton(1)?22:34)*Deg2Rad);
         foreach(var m in mobs){
@@ -141,12 +158,12 @@ public partial class Night52 {
             if(m.hp<=0||gap.magnitude>9||Vector3.Dot(Flat(gap).normalized,forward)<limit||Physics.Linecast(from,dest,1))continue;
             m.mark=6;
             Damage(m,Power*Lerp(2.45f,1.12f,SmoothStep(0,1,InverseLerp(1.7f,9,gap.magnitude))),.46f);
-            Trace(from,dest,Jade,.062f,.19f);
+            Emit64(Flash64.Seal,from,dest,.29f);
         }
         for(int i=-2;i<=2;i++){
             Vector3 dir=Quaternion.Euler(0,i*(Input.GetMouseButton(1)?11:17),0)*cam.transform.forward;
             float len=Physics.Raycast(from,dir,out var wall,4,1)?wall.distance:4;
-            Trace(from,from+dir*len,Jade,.018f,.12f);
+            Emit64(Flash64.Seal,from,from+dir*len,.17f);
         }
         Sound("spark",.23f);
     }

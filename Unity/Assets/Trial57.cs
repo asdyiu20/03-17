@@ -61,7 +61,7 @@ public partial class Night52 {
             if(d.cool<=0&&d.state!=State.Strike&&!d.retaliate){
                 d.armour+=power*(m.kind==3&&gridReward==1?1.5f:1)*(relays==7?1.2f:1)*(1+.065f*ranks[3])*(head?1.35f:1);
                 if(d.armour>=d.limit){
-                    d.armour=0;d.cool=5.4f;d.state=State.Broken;d.left=m.kind==3?1.28f:1.48f;
+                    d.armour=0;d.cool=5.4f;d.state=State.Broken;d.left=d.total=m.kind==3?1.28f:1.48f;
                     d.Clear();m.stun=0;m.wind=0;Sound("break");
                 }
             }
@@ -80,65 +80,6 @@ public partial class Night52 {
         }else if(d.phase==1&&m.hp-power<m.max*.52f){d.phase=2;Voice59(m.pos,"cry",.4f);}
         return power;
     }
-    GameObject MarkDuel(Mob m,Vector3 start,Vector3 end,float width,Color c,float radius=0){
-        var o=Trace(start,end,c,width,0,radius);
-        temporary.Remove(o);m.duel.markers.Add(o);
-        o.transform.SetParent(m.obj.transform,true);
-        return o;
-    }
-    void PathWarn(Mob m,Vector3 a,Vector3 b,float width,Color c){
-        var across=Vector3.Cross((b-a).normalized,Vector3.up)*width;
-        a.y=b.y=.084f;
-        foreach(int sign in new[]{-1,1})MarkDuel(m,a+sign*across,b+sign*across,.062f,c);
-        for(int i=0;i<8;i++){
-            Vector3 p=Vector3.Lerp(a,b,i/7f);
-            MarkDuel(m,p-across,p+across,.03f,c);
-        }
-    }
-    Transform Carriage(Mob m){
-        var t=new GameObject("Последний рейс").transform;
-        t.SetParent(m.obj.transform,true);m.duel.markers.Add(t.gameObject);
-        GameObject Plate(float x,float y,float z,float w,float h,float depth,Color c)=>Detail(t,new Vector3(x,y,z),new Vector3(w,h,depth),c);
-        var rust=new Color(.42f,.17f,.11f);
-        Plate(0,1.32f,-1.34f,2.4f,2.04f,2.68f,rust);
-        Plate(0,1.62f,0,2.32f,1.06f,.04f,Ink);
-        Plate(0,1.21f,.03f,.63f,1.86f,.05f,Ink);
-        Plate(0,1.64f,.06f,.54f,.77f,.04f,rust);
-        Plate(0,1.12f,.09f,2.45f,.08f,.04f,Red);
-        foreach(int s in new[]{-1,1}){
-            Plate(.83f*s,.78f,.06f,.33f,.21f,.09f,Cream);
-            Plate(.57f*s,2.25f,.03f,.27f,.068f,.04f,Gold);
-            Plate(1.21f*s,1.12f,-1.4f,.03f,.071f,2.92f,Red);
-        }
-        Plate(0,1.63f,-2.70f,2.32f,.92f,.04f,Ink);
-        Plate(0,1.23f,-2.73f,.57f,1.78f,.04f,rust);
-        Plate(0,1.12f,-2.76f,2.45f,.08f,.04f,Red);
-        foreach(int s in new[]{-1,1}){
-            Plate(.83f*s,.78f,-2.74f,.25f,.18f,.08f,Red);
-            Plate(1.21f*s,1.68f,-1.34f,.03f,.76f,2.38f,Ink);
-            Plate(1.23f*s,1.68f,-1.34f,.03f,.76f,.095f,rust);
-        }
-        var rim=new Color(.69f,.49f,.31f);
-        var metal=new Color(.235f,.225f,.221f);
-        Plate(0,2.4f,-1.34f,2.29f,.12f,2.83f,metal);
-        Plate(0,.27f,-1.34f,2.18f,.18f,2.77f,Ink);
-        foreach(int side in new[]{-1,1}){
-            float z=-1.34f+side*1.438f;
-            Plate(0,2.25f,z,.8f,.17f,.035f,Ink);
-            Plate(0,1.66f,z,.47f,.79f,.038f,Ink);
-            Plate(0,.49f,z,2.37f,.042f,.05f,rim);
-            Plate(0,.28f,z,.62f,.22f,.13f,metal);
-            for(int j=0;j<7;j++)Plate(-.25f+.08f*j,2.25f,z+side*.022f,.04f,j%2==0?.09f:.057f,.02f,Gold);
-            foreach(int r in new[]{-1,1}){
-                Plate(r*.32f,1.24f,z,.026f,1.86f,.04f,rim);
-                Plate(r*1.18f,1.34f,z,.028f,1.92f,.04f,metal);
-                Plate(r*.77f,2.09f,z,.79f,.047f,.039f,rim);
-                Plate(r*.79f,1.47f,z,.52f,.019f,.04f,metal).transform.localRotation=Quaternion.Euler(0,0,r*23);
-                Plate(r*.84f,.22f,-1.34f,.23f,.4f,2.26f,Ink);
-            }
-        }
-        t.gameObject.SetActive(false);return t;
-    }
     void ArmDuel(Mob m,Act act,bool follow=false){
         var d=m.duel;bool fast=d.phase>1;
         d.Clear();d.follow=follow;d.hit=false;d.move=act;d.state=State.Warning;
@@ -146,7 +87,7 @@ public partial class Night52 {
         var dir=(d.target-d.origin).normalized;
         if(dir.sqrMagnitude<.1f)dir=Vector3.forward;
         m.obj.transform.forward=dir;
-        Color tint=m.kind==5?Jade:Gold;
+
         switch(act){
             case Act.Train:
                 d.left=fast?1.09f:1.36f;d.dir=pos.z>0?-1:1;
@@ -156,7 +97,6 @@ public partial class Night52 {
                     if(Abs(lane-80)>6.56f)continue;
                     var point=new Vector3(lane,0,0);
                     d.lanes.Add(point);d.trains.Add(Carriage(m));
-                    PathWarn(m,point-Vector3.forward*13.4f,point+Vector3.forward*13.4f,1.33f,Red);
                 }
                 break;
             case Act.Rush:
@@ -165,25 +105,25 @@ public partial class Night52 {
                 d.target=d.origin+dir*span;
                 if(m.kind!=3)while((d.target-d.home).magnitude>(m.kind==5?12:17)&&span>.25f){span-=.25f;d.target=d.origin+dir*span;}
                 if(span<1.6f){ArmDuel(m,Act.Slam,follow);return;}
-                d.left=fast?.84f:1.08f;PathWarn(m,d.origin,d.target,1.18f,tint);break;
+                d.left=fast?.84f:1.08f;break;
             case Act.Bell:
                 d.left=fast?1.05f:1.24f;d.radius=2.36f;
                 d.lanes.Add(d.target);
                 if(fast)foreach(int side in new[]{-1,1})d.lanes.Add(d.target+Vector3.Cross(dir,Vector3.up)*(4.15f*side));
-                foreach(var p in d.lanes)MarkDuel(m,p,p,.075f,Jade,d.radius);
                 break;
             case Act.Slam:
                 d.left=fast?.65f:.84f;d.radius=m.kind==3?3.78f:3.26f;
-                MarkDuel(m,d.origin,d.origin,.085f,Red,d.radius);break;
+                break;
             case Act.Wave:
                 d.left=.81f;d.radius=m.kind==3?11.4f:9.5f;
-                MarkDuel(m,d.origin,d.origin,.09f,tint,1.17f);break;
+                break;
         }
         if(follow)d.left=.65f;
         d.total=d.left;Voice59(m.pos,act==Act.Bell?"fork":"mask",.3f);
     }
     static readonly float[] spans={.69f,.75f,.32f,1.27f,.39f};
     void DuelStep(Mob m,float dt){
+        Vector3 start63=m.pos;
         Duel d=m.duel;
         d.breath-=dt;d.cool-=dt;d.protect-=dt;d.repeat-=dt;
         if(d.repeat<=0){d.reads=0;d.retaliate=false;}
@@ -194,8 +134,8 @@ public partial class Night52 {
             if(d.missed>2){m.hp=Min(m.max,m.hp+m.max*.055f*dt);d.armour=0;}
             bool walk=(d.home-m.pos).sqrMagnitude>.02f;
             if(walk)m.obj.transform.forward=(d.home-m.pos).normalized;
-            m.obj.transform.position=Vector3.MoveTowards(m.pos,d.home,3.3f*dt);
-            Pose(m.obj,walk?24:0,clock*(walk?28:10),24);return;
+            m.obj.transform.position=Slide62(m.pos,Vector3.MoveTowards(m.pos,d.home,3.3f*dt),.32f);
+            Travel63(m,dt,start63);return;
         }
         d.missed=0;d.left-=dt;
         if(d.state==State.Hunt){
@@ -209,12 +149,13 @@ public partial class Night52 {
                 ArmDuel(m,action);
             }else if(dist>1.95f&&!Physics.SphereCast(m.pos+Vector3.up,.32f,to.normalized,out _,dt*5,1)){
                 float speed=(m.kind==3?3.47f:m.kind==5?4.38f:2.81f)+.29f*(d.phase-1);
-                m.obj.transform.position+=to.normalized*speed*dt;
+                m.obj.transform.position=Slide62(m.pos,m.pos+to.normalized*speed*dt,.32f);
             }
-            Pose(m.obj,dist>1.95f?24:0,clock*22,24);return;
+            Travel63(m,dt,start63);return;
         }
         if(d.state==State.Warning){
-            Pose(m.obj,48,Clamp01(1-d.left/d.total)*11,24);
+            FootShade63(m,false);
+            BossPose65(m,dt);
             if(d.left>0)return;
             d.state=State.Strike;d.left=d.total=spans[(int)d.move];Voice59(m.pos,m.kind==5?"seal":"bash",.38f);
         }
@@ -229,28 +170,32 @@ public partial class Night52 {
                     if(Abs(p.x-t.position.x)<1.33f&&Abs(p.z-z)<1.46f)hit=48;
                 }
             }else if(d.move==Act.Rush){
-                m.obj.transform.position=Vector3.MoveTowards(m.pos,d.target,dt*(m.kind==5?22:20));
-                if((p-m.pos).magnitude<1.18f)hit=m.kind==3?46:39;
+                var intended=Vector3.MoveTowards(m.pos,d.target,dt*(m.kind==5?22:20));
+                var reached=Slide62(m.pos,intended,.34f,false);
+                if((reached-intended).sqrMagnitude>.0001f)d.left=0;
+                m.obj.transform.position=reached;
+                if((p-m.pos).magnitude<1.18f&&Clear(p,m.pos))hit=m.kind==3?46:39;
                 if((d.target-m.pos).sqrMagnitude<.002f)d.left=0;
             }else if(d.move==Act.Wave){
                 float radius=Lerp(1.17f,d.radius,u);
-                var ring=d.markers[0].GetComponent<LineRenderer>();
-                for(int j=0;j<36;j++)ring.SetPosition(j,d.origin+Vector3.up*.12f+Quaternion.Euler(0,10*j,0)*Vector3.forward*radius);
                 if(Abs(dist-radius)<.47f&&pos.y<=.36f)hit=37;
             }else if(u==0){
                 if(d.move==Act.Slam&&dist<d.radius)hit=(m.kind==3?57:43)+(d.phase>1?8:0);
                 if(d.move==Act.Bell)foreach(var lane in d.lanes)if((p-lane).magnitude<d.radius)hit=34;
             }
-            if(hit>0&&!d.hit&&Clear(m.pos,pos)){d.hit=true;Hurt(hit,d.move==Act.Rush?m:null);}
-            Pose(m.obj,48,11+u*12,24);
+            if(hit>0&&!d.hit&&Clear(m.pos,pos)){
+                d.hit=true;
+                Hurt(hit,d.move==Act.Rush?m:null,d.move==Act.Train?Vector3.forward*d.dir:p-m.pos);
+            }
+            BossPose65(m,dt);
             if(d.left>0||d.state!=State.Strike)return;
             d.Clear();
             if(!d.follow&&d.phase>1&&d.move==Act.Rush){ArmDuel(m,(p-m.pos).magnitude<4.1f?Act.Slam:Act.Wave,true);return;}
             if(!d.follow&&(d.retaliate||d.phase>1)&&d.move==Act.Slam){d.retaliate=false;ArmDuel(m,Act.Wave,true);return;}
-            d.state=State.Recover;d.left=(d.move==Act.Rush?1.24f:.64f)*(d.phase>1?.82f:1);
+            d.state=State.Recover;d.left=d.total=(d.move==Act.Rush?1.24f:.64f)*(d.phase>1?.82f:1);
             return;
         }
-        Pose(m.obj,72,Min(22,9+4*Sin(clock*5)),24);
+        BossPose65(m,dt);
         if(d.left<=0){d.state=State.Hunt;m.delay=d.phase==1?.42f:d.phase==2?.24f:.16f;}
     }
 }

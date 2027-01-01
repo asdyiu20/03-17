@@ -81,29 +81,3 @@ public partial class Night52 {
         }
     }
 }
-
-public partial class Night52 {
-    void FlashShot(Vector3 at,Vector3 end,bool wide){
-        Vector3 axis=(end-at).normalized,right=cam.transform.right,up=cam.transform.up;
-        float len=wide?.37f:.22f;
-        Trace(at,at+len*.47f*axis,Cream,.058f,.042f);
-        for(int i=0;i<4;i++){
-            float a=i*PI*.5f+.31f;
-            Vector3 off=(up*Cos(a)+right*Sin(a))*len*.23f;
-            var fireball=Trace(at+axis*.033f,at+axis*(i==0?len:len*.54f)+off,i==0?Gold:Orange,.046f,.046f);
-            fireball.GetComponent<LineRenderer>().endWidth=.002f;
-        }
-        if(!wide){
-            var shell=Detail(new GameObject("Гильза").transform,at-axis*.145f,new Vector3(.012f,.026f,.012f),Gold);
-            var obj=shell.transform.parent.gameObject;
-            var rb=shell.AddComponent<Rigidbody>();rb.linearVelocity=right*1.52f+up*2.35f-axis*.75f;
-            rb.angularVelocity=right*17+up*11;Destroy(obj,.82f);
-        }
-        if((end-at).sqrMagnitude<29*29){
-            for(int i=0;i<3;i++){
-                var spark=Trace(end,end-axis*.055f+right*(i-1)*.056f+up*(.039f+i*.052f),Gold,.014f,.073f);
-                spark.GetComponent<LineRenderer>().endWidth=.001f;
-            }
-        }
-    }
-}

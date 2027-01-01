@@ -227,7 +227,7 @@ public partial class Night52 {
                         Gait(.02f,n==1?.04f:n==2?.11f:0,n==2,n==5,false,false,false);
                         var sample=Current(avatar.GetComponent<MeshRenderer>()).GetVector("_Pose");
                         var grip=arc.cast[0].hand;
-                        var expected=avatar.transform.TransformPoint(Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z));
+                        var expected=avatar.transform.TransformPoint(Wrist64(Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z)));
                         if(Vector3.Distance(weapon.transform.TransformPoint(0,-.021f,-.014f),expected)>.0001f)
                             throw new System.Exception("Grip detached in clip "+n);
                     }
@@ -328,7 +328,7 @@ public partial class Night52 {
                 DuelStep(driver,.025f);
                 if(j==51&&phase==3){
                     cam.transform.SetPositionAndRotation(new Vector3(80,2.4f,-12.5f),Quaternion.Euler(10,0,0));
-                    yield return Frame("Train57");
+                    Tick64(0);yield return Frame("Train57");
                 }
             }
         }

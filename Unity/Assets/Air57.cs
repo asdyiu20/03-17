@@ -68,15 +68,7 @@ public partial class Night52 {
             if((usedRadios&(1<<i))!=0)continue;
             var t=new GameObject("Приёмник").transform;t.position=receivers[i];
             nodes.Add(new Site{p=t.position,id=i,type=13,obj=t.gameObject});temporary.Add(t.gameObject);
-            void Part(float x,float y,float w,float h,float depth,Color c)=>Detail(t,new Vector3(x,y,0),new Vector3(w,h,depth),c);
-            Part(0,.35f,.58f,.7f,.39f,Tile);Part(0,.72f,.61f,.04f,.41f,Gold);
-            Part(0,.91f,.55f,.35f,.29f,Orange);Part(-.2f,1.34f,.021f,.58f,.021f,Muted);
-            Part(-.2f,1.64f,.06f,.06f,.06f,Gold);
-            Part(0,1.172f,.26f,.021f,.037f,Ink);
-            foreach(float side in new[]{-.12f,.12f})Part(side,1.13f,.022f,.095f,.037f,Ink);
-            for(int j=0;j<5;j++)Part(-.093f,.8f+.048f*j,.257f,.025f,.31f,Ink);
-            Part(.14f,.865f,.08f,.08f,.32f,Ink);Part(.14f,.985f,.16f,.035f,.32f,Cream);
-            for(int j=0;j<3;j++)Part(0,.22f+.04f*j,.405f,.02f,.42f,Ink);
+            RigRadio64(t);
         }
         battery=new GameObject("Аварийный аккумулятор");temporary.Add(battery);
         Detail(battery.transform,Vector3.zero,new Vector3(.38f,.28f,.24f),Gold);

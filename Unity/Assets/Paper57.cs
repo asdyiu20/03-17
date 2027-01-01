@@ -39,14 +39,11 @@ public partial class Night52 {
             }
             if(i!=6){
                 t.rotation=Quaternion.Euler(0,new[]{26,72,-72,180,77,-77}[i],0);
-                Box(0,.15f,0,.85f,.28f,.47f,i==2?new Color(.14f,.29f,.42f):new Color(.44f,.19f,.14f));
-                Box(0,.213f,0,.86f,.022f,.478f,Gold);
-                foreach(int dir in new[]{-1,1})Box(.283f*dir,.15f,0,.06f,.3f,.49f,Ink);
-                Box(0,.22f,-.265f,.19f,.034f,.062f,Ink);Box(0,.135f,-.251f,.14f,.076f,.014f,Cream);
+                MioCase65(t,i);
             }
             var ink=i==0?Cream:i==1?Red:i==2?new Color(.13f,.61f,1):Gold;
             var bird=new GameObject("折り鶴");bird.transform.SetParent(t,false);
-            bird.transform.localPosition=Vector3.up*(i==6?.17f:.42f);
+            bird.transform.localPosition=Vector3.up*(i==6?.17f:.524f);
             var mesh=new Mesh{vertices=new[]{new Vector3(0,.1f,.12f),new Vector3(0,.08f,-.105f),new Vector3(0,.19f,-.01f),
                 new Vector3(-.056f,.056f,0),new Vector3(.056f,.056f,0),new Vector3(-.291f,.176f,.068f),new Vector3(.291f,.176f,.068f),
                 new Vector3(0,.32f,-.151f),new Vector3(0,.227f,.25f),new Vector3(0,.249f,-.238f)},

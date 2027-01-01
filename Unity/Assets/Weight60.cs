@@ -6,7 +6,11 @@ using static UnityEngine.Mathf;
 public partial class Night52 {
     float springSpeed,bend,compression,sideBlend,loadBlend;
     float jumpQueue,edgeGrace,fallTime,launchSpeed61;
+    float flinch65,power65;
+    Vector3 shove65;
     void ResetWeight(){
+        flinch65=0;
+        legs64=aimPitch64=0;
         springSpeed=bend=compression=sideBlend=loadBlend=jumpQueue=edgeGrace=fallTime=launchSpeed61=0;
         if(avatar){avatar.transform.localPosition=Vector3.zero;avatar.transform.localRotation=Quaternion.identity;}
     }
@@ -29,7 +33,15 @@ public partial class Night52 {
         float dip=.071f*Sin(PI*compression)*compression;
         float roll=Sin(phase)*Lerp(.82f,1.34f,runBlend)*loadBlend;
         // The VAT already has opposing shoulder rotation. Keep the root contribution small.
-        var tilt=Quaternion.Euler(bend*Rad2Deg*(ready?.32f:.84f),0,bank+roll);
+        // The socket lives under the model. Neither recoil nor stagger moves the controller or reticle.
+        flinch65=Max(0,flinch65-dt);
+        float u=1-flinch65/.34f;
+        float pulse=power65*Recoil65.Ramp(0,.14f,u)*(1-Recoil65.Ramp(.19f,.94f,u));
+        var shove=rig.InverseTransformDirection(shove65)*pulse;
+        float shot=hero==0?Sin(PI*Pow(Clamp01(1-kick),.56f))*kick:0;
+        float rock=shove.z*(hero==1?6.7f:hero==2?4.1f:5.1f)-shot*(shortGun?3.5f:2.28f);
+        var tilt=Quaternion.Euler(bend*Rad2Deg*(ready?.32f:.84f)+rock,-shove.x*3.2f,bank+roll-shove.x*5.2f+shot*.85f);
+        dip+=pulse*(hero==2?.019f:.032f);
         avatar.transform.localRotation=Quaternion.Slerp(avatar.transform.localRotation,tilt,1-Exp(-dt*20));
         avatar.transform.localPosition=Vector3.down*dip;
     }

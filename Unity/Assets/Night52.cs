@@ -22,7 +22,7 @@ public partial class Night52 : MonoBehaviour {
     GameObject rain;
     void SetUpRain(){
         var seeds=new System.Random(317);
-        const int count=2200;
+        const int count=3250;
         var verts=new Vector3[count];var ends=new Vector2[count];var order=new int[count];
         for(int i=0;i<count;i+=2){
             verts[i]=verts[i+1]=new Vector3((float)seeds.NextDouble()*22,(float)seeds.NextDouble(),(float)seeds.NextDouble()*22);
@@ -58,7 +58,7 @@ public partial class Night52 : MonoBehaviour {
     int Level=>1+ranks[0]+ranks[1]+ranks[2]+ranks[3]+ranks[4]+ranks[5];
     static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
     static bool Key(KeyCode c)=>Input.GetKeyDown(c);
-    void OnDestroy(){DisposePrint();arc?.Dispose();}
+    void OnDestroy(){debris66?.Dispose();DisposeFlow66();fx64?.Dispose();DisposeLayers64();DisposeProps64();DisposePrint();arc?.Dispose();}
     void Start(){
         arc=new Archive52();
         cam=Camera.main;
@@ -69,13 +69,13 @@ public partial class Night52 : MonoBehaviour {
         if(!FindAnyObjectByType<AudioListener>())cam.gameObject.AddComponent<AudioListener>();
         cam.clearFlags=CameraClearFlags.SolidColor;
         cam.backgroundColor=new Color(.11f,.161f,.29f);
-        cam.nearClipPlane=.045f;cam.farClipPlane=105;
+        cam.nearClipPlane=.085f;cam.farClipPlane=105;
         SetUpRain();
         wet=cam.gameObject.AddComponent<WetNight57>(); wet.Setup(cam,arc);LoadPrint();
         street=Street55.Build(arc);
         sounds=gameObject.AddComponent<AudioSource>();weather=gameObject.AddComponent<AudioSource>();
         SetupMix();weather.clip=arc.audio["rain"];weather.loop=true;weather.volume=.12f;weather.Play();
-        var floor=new GameObject("Асфальт").AddComponent<BoxCollider>();floor.center=Vector3.down*.5f;floor.size=new Vector3(205,1,190);
+        BuildPassages62();
         rig=new GameObject("Игрок").transform;
         rig.gameObject.layer=2;
         body=rig.gameObject.AddComponent<CharacterController>();body.radius=.235f;body.height=1.67f;body.center=Vector3.up*.84f;
@@ -83,7 +83,12 @@ public partial class Night52 : MonoBehaviour {
         Stairs();Physics.SyncTransforms();
         Select(0);
         Menu(Page.Select);
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nightTest")>=0)StartCoroutine(Check());
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-street66")>=0)StartCoroutine(Check66());
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-danger65")>=0)StartCoroutine(Check65());
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-field64")>=0)StartCoroutine(Check64());
+        else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side63")>=0)StartCoroutine(SideCheck63());
+        else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-bounds62")>=0)StartCoroutine(CheckPassages62());
+        else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-nightTest")>=0)StartCoroutine(Check());
         else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-compare61")>=0)StartCoroutine(CompareFrames61());
         else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-preview59")>=0)StartCoroutine(MenuPreview58());
     }
@@ -124,8 +129,9 @@ public partial class Night52 : MonoBehaviour {
         Cursor.lockState=next==Page.Play?CursorLockMode.Locked:CursorLockMode.None;
         Cursor.visible=next!=Page.Play;
     }
-    void Warp(Vector3 p){ResetMotion();body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=2.464f;aimBlend=0;jumpOrigin=p.y;}
+    void Warp(Vector3 p){valid62=false;ResetMotion();body.enabled=false;rig.position=p+Vector3.up*.04f;body.enabled=true;vertical=0;yaw=0;pitch=2.464f;aimBlend=0;jumpOrigin=p.y;}
     void Select(int id){
+        layered64=false;legs64=aimPitch64=0;
         if(avatar)Destroy(avatar);
         hero=id;avatar=arc.cast[id].Spawn(Names[id]);avatar.transform.SetParent(rig,false);
         Warp(new Vector3(0,0,-4));shortGun=false;Equip();
@@ -143,6 +149,7 @@ public partial class Night52 : MonoBehaviour {
         ammo=MaxAmmo;reload=0;
     }
     void Begin(bool fresh){
+        Reset64();
         if(fallen){fallen.ResetBody();fallen=null;}
         ClearStars();starDelay=0;BeginGuide();ResetReceiver();decision=0;huntTarget=null;avatar.SetActive(true);
         winded=false;visited.Clear();
@@ -155,6 +162,8 @@ public partial class Night52 : MonoBehaviour {
         attack=fire=raise=melee=boost=safe=life=echoLife=echoWait=stasis=slash=0;
         freezeSpent=won=depot=blocked=false;cd=new float[3];spawnIn=6;
         ResetCombat59();Equip();Populate();InitPort(fresh);AddFirstAid();PlaceStories(fresh);PaperRoute(fresh);Airwaves(fresh);Parking();Residents(fresh);Menu(Page.Play);Tell("У перехода лежит записка. Подойди и нажми E.");
+        if(debris66==null){Physics.SyncTransforms();debris66=new StreetObjects66(arc.paint);}
+        debris66.Reset(pos);
     }
     float previewYaw=202,previewDistance=2.42f;
     void SwapPreview(){if(hero!=2){shortGun=!shortGun;Equip();}}
@@ -285,7 +294,7 @@ public partial class Night52 : MonoBehaviour {
         else if(Key(KeyCode.T))torch=!torch;
         if(page==Page.Tapes&&echoLife<=0)for(int j=0;j<3;j++)if(Key((KeyCode)((int)KeyCode.Alpha1+j)))tape=j;
         if(page!=Page.Play)return;
-        RadioTime(dt);melee-=dt;clock+=dt;signalTime-=dt;fire-=dt;raise-=dt;slash-=dt;safe-=dt;boost-=dt;stasis-=dt;guard+=dt;
+        RadioTime(dt);melee-=dt;clock+=dt;signalTime-=dt;BladeClock64(dt);raise-=dt;safe-=dt;boost-=dt;stasis-=dt;guard+=dt;
         for(int i=0;i<3;i++)cd[i]=Max(0,cd[i]-dt);
         if(reload>0 && (reload-=dt)<=0)ammo=MaxAmmo;
         if(Key(KeyCode.N)){if(Venue(pos)>=0)chapter=Venue(pos);OpenText(-2);return;}
@@ -297,21 +306,23 @@ public partial class Night52 : MonoBehaviour {
         if(Key(KeyCode.Q))UseFrame();
         if(Key(KeyCode.Alpha4)&&!depot&&!cameraOn)PlayEcho();
         if(Key(KeyCode.E)&&!cameraOn&&!Input.GetKey(KeyCode.F)){Interact();if(page!=Page.Play)return;}
+        Buffer64(dt,Input.GetMouseButton(0),Input.GetMouseButton(1));
         CutTime(dt);if(Input.GetMouseButtonDown(1)&&parryLock<=0&&slash<=0&&vertical<=0&&energy>=12){guard=0;parryLock=.52f;}
         blocked=hero==2&&Input.GetMouseButton(1)&&energy>=12&&slash<=0&&vertical<=0;
-        Move(dt);if(slash>0&&hero==2)rig.rotation=cutHeading;CameraTick();
+        Move(dt);if(slash>0&&hero==2)rig.rotation=SlashHeading64();CameraTick();
         if(!cameraOn){
         if(Key(KeyCode.Z))Skill(0);
         if(Key(KeyCode.X))Skill(1);
         if(Key(KeyCode.C))Skill(2);
         if(Key(KeyCode.V)&&fire<=0&&reload<=0){if(hero==2)StartCut(2);else Cut(2.15f,Power*(2.35f+.32f*ranks[3]));}
         if(hero==2&&Key(KeyCode.R)&&fire<=0&&!blocked)ThrowStars();
-        if(Input.GetMouseButton(0)&&fire<=0&&reload<=0&&!blocked){
+        if((Input.GetMouseButton(0)||hero==2&&buffer64>0)&&fire<=0&&reload<=0&&!blocked){
             if(hero==2)StartCut(nextCut);else Shoot();
         }
         }
         StarsTick(dt);UpdateWorld(dt);
-        Combat(dt);Hunt(dt);FirstContact();
+        Combat(dt);Hunt(dt);FirstContact();Tick64(dt);PulseRadio64();
+        if(depot)debris66?.Hide();else debris66?.Tick(dt,pos);
         if(hp<=0&&!won){
             if(weapon)weapon.SetActive(false);
             avatar.SetActive(true);fallen=avatar.AddComponent<Fall57>();
@@ -320,6 +331,8 @@ public partial class Night52 : MonoBehaviour {
         if(hp<=0||won)Menu(Page.End);
     }
     void Main(){
+        debris66?.Hide();
+        Reset64();
         ClearStars();
         melee=slash=reload=kick=0;torch=false;previewMode=0;previewDistance=2.42f;previewYaw=202;huntTarget=null;
         foreach(var o in temporary)if(o)Destroy(o);
@@ -355,9 +368,10 @@ public partial class Night52 : MonoBehaviour {
         if(!rain||!rig)return;
         arc.UpdateSigns(cam,pos);ContactShadow();
         bool outside=page==Page.Select||!Indoors(pos);
-        wet.grid=flags&3;wet.enabled=outside;wet.reflect=reflectWet;rain.SetActive(outside);
+        wet.grid=flags&3;wet.enabled=outside;wet.reflect=reflectWet;bool exposed=outside&&!Covered62(pos);
+        rain.SetActive(exposed);
         if(outside&&(page==Page.Select||page==Page.Play&&!mapHeld))street.Wind(page==Page.Select?Time.time:clock);
-        weather.volume=MoveTowards(weather.volume,(outside?.21f:.042f)*shower,.5f*Time.unscaledDeltaTime);
+        weather.volume=MoveTowards(weather.volume,(exposed?.21f:outside?.089f:.042f)*shower,.5f*Time.unscaledDeltaTime);
         var f=cam.transform.forward;
         Shader.SetGlobalVector("_Flashlight",new Vector4(f.x,f.y,f.z,torch?1:0));
         Shader.SetGlobalFloat("_NightTime",page==Page.Select?Time.time:clock);
@@ -396,10 +410,7 @@ public partial class Night52 : MonoBehaviour {
         float traction=fallTime>.06f?10:moving?(hero==1?11.9f:14.6f):17;
         travelVelocity=Vector3.MoveTowards(travelVelocity,heading*input*speed,traction*dt);
         MoveOnDeck(dt,heading*input);
-        var p=pos;
-        if(depot){p.x=Clamp(p.x,69.8f,90.2f);p.z=Clamp(p.z,-13,13);}
-        else{p.x=Clamp(p.x,-84,89);p.z=Clamp(p.z,-32,84);if(p.x>68&&p.z<16)p.z=16;}
-        if(p!=pos)rig.position=p;
+        KeepInside62(previousPos);
         if(moving||ready)rig.rotation=Quaternion.Slerp(rig.rotation,moving&&!ready&&slash<=0?Quaternion.LookRotation(heading*input):heading,1-Exp(-dt*(ready?18:12)));
         aimBlend=MoveTowards(aimBlend,aim?1:0,5*dt);
         var view=Quaternion.Euler(pitch,yaw,0);
@@ -418,32 +429,10 @@ public partial class Night52 : MonoBehaviour {
         if(slope<-.001f)length=Min(length,Max(.05f,(pivot.y-.28f)/-slope));
         if(interior&&slope>.001f)length=Min(length,Max(.21f,((pos.y>2.8f?5.97f:2.97f)-pivot.y)/slope));
         Vector3 arm=view*new Vector3(shoulder,0,-length);
-        if(Physics.SphereCast(pivot,.14f,arm.normalized,out var wall,arm.magnitude,1))arm=arm.normalized*Max(.14f,wall.distance-.07f);
-        Vector3 cameraPoint=pivot+arm;
-        cameraPoint.y=Max(.28f,cameraPoint.y);
-        if(depot){cameraPoint.x=Clamp(cameraPoint.x,69.4f,90.6f);cameraPoint.z=Clamp(cameraPoint.z,-13.47f,13.47f);}
-        else{
-            cameraPoint.x=Clamp(cameraPoint.x,-85.37f,89.75f);
-            cameraPoint.z=Clamp(cameraPoint.z,-33.34f,84.74f);
-            // The low shop canopy and lintel are decorative, outside the walking colliders.
-            var bounds=new Bounds();
-            for(int i=0;i<5;i++){
-                float z=-13+9*i;
-                if(pos.y>1.3f||Abs(z-pos.z)>9||Abs(Abs(pos.x)-11)>8)continue;
-                float x=Sign(pos.x)*11;
-                var dir=(cameraPoint-pivot).normalized;
-                var line=new Ray(pivot,dir);
-                for(int part=-1;part<=1;part++){
-                    bounds.center=new Vector3(x+part*4.08f,part==0?3.5f:3.05f,z);
-                    bounds.size=part==0?new Vector3(8.32f,.92f,9.32f):new Vector3(1.16f,1.38f,2.66f);
-                    if(!bounds.Contains(pivot)&&bounds.IntersectRay(line,out float at)&&at<(cameraPoint-pivot).magnitude)
-                        cameraPoint=line.GetPoint(Max(0,at-.015f));
-                }
-            }
-        }
+        Vector3 cameraPoint=CameraStop62(pivot,pivot+arm);
         bool close=Vector3.Distance(cameraPoint,pivot)<(interior?1.28f:.91f);
         avatar.SetActive(!close);
-        cam.transform.SetPositionAndRotation(close?pos+Vector3.up*1.49f:cameraPoint,view);
+        cam.transform.SetPositionAndRotation(close?CameraStop62(pivot,pos+Vector3.up*1.49f):cameraPoint,view);
         cam.fieldOfView=close?Lerp(65,48,aimBlend):Lerp(52,42,aimBlend);
         Gait(dt,Flat(pos-previousPos).magnitude,!ready&&Flat(pos-previousPos).magnitude>dt*(WalkRate[hero]+.55f),ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded&&(vertical>0||fallTime>.065f));
     }

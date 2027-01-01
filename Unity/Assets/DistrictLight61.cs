@@ -70,6 +70,7 @@ public sealed partial class WetNight57 {
                     float shine=PerlinNoise(zz*23+200,x*5+23);
                     light.a=Exp(-Abs(zz-mid)*1.31f)*(.034f+.42f*SmoothStep(0,1,InverseLerp(.25f,.76f,shine)))
                         *Clamp01((22-Abs(at.z-z))*.16f)*Clamp01((4.55f-Abs(x))*2);
+                    if(OpenCut62(x,zz))continue;
                     Card60(new Vector3(x+warp*.45f,.026f,zz),Vector3.right*(.31f+.42f*shine),Vector3.forward*.113f,light);
                 }
             }
@@ -112,7 +113,7 @@ public sealed partial class WetNight57 {
             float height=d*tan;
             var u=lens.right*(height*eye.aspect);
             var v=lens.up*height;
-            float opacity=Lerp(.011f,.069f,InverseLerp(6,37,d));
+            float opacity=Lerp(.005f,.065f,InverseLerp(9,37,d));
             int k=corners.Count;
             Card60(center,u,v,mist,true);
             for(int j=k;j<k+4;j++){

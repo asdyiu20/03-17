@@ -91,6 +91,7 @@ public sealed partial class WetNight57: MonoBehaviour {
             float shake=ridge[h];
             uv[k]=new Vector2(.5f+b.x*iz+shake*.014f,.5f+b.y*iz+shake*.057f);
             float alpha=(Abs(a.x)<4&&Abs(a.z+.67f)<1.08f?.45f:1)*wet[h]*Clamp01(b.w-.25f)*Clamp01((15-b.w)*.25f)*Clamp01(Min(Min(i,X-1-i),Min(j,Z-1-j))*.2f);
+            if(OpenCut62(a.x,a.z))alpha=0;
             color[k]=new Color32(246,242,248,(byte)(255*alpha));
         }
         sheet.vertices=v;sheet.uv=uv;sheet.colors32=color;sheet.RecalculateBounds();
@@ -121,6 +122,7 @@ public sealed partial class WetNight57: MonoBehaviour {
         halos.enabled=true;
         corners.Clear();coords.Clear();tones.Clear();tris.Clear();
         var axis=eye.transform;
+        float time=Shader.GetGlobalFloat("_NightTime");
         foreach(var src in city.sources){
             Vector3 center=src;
             var delta=center-axis.position;
@@ -133,14 +135,16 @@ public sealed partial class WetNight57: MonoBehaviour {
             corners.Add(center-x-y);corners.Add(center-x+y);corners.Add(center+x+y);corners.Add(center+x-y);
             coords.Add(Vector2.zero);coords.Add(Vector2.up);coords.Add(Vector2.one);coords.Add(Vector2.right);
             tris.Add(k);tris.Add(k+1);tris.Add(k+2);tris.Add(k);tris.Add(k+2);tris.Add(k+3);
-            float cycle=Time.time+src.x*3.17f;
+            int circuit=Archive52.Circuit63(src);
+            float cycle=time+src.x*3.17f;
             float flux=.85f+.11f*Sin(cycle*3.9f)+.04f*Sin(cycle*11.3f);
-            if(src.w<0&&Abs(Repeat(cycle*.248f,1)-.49f)<.024f)flux*=.09f;
-            Color c=src.w<0?new Color(.54f,.91f,1):new Color(1,.54f,.19f);
-            c.a=flux*(src.w<0?.28f:.19f)*Clamp01((37-d)/19);
+            if(circuit>0)flux=Archive52.Filament63(circuit,time);
+            Color c=src.w<0?new Color(.54f,.91f,1):new Color(1,.36f,.105f);
+            c.a=flux*(src.w<0?.28f:.34f)*Clamp01((37-d)/19);
+            if(src.w>0&&src.w<1)c=new Color(1,.174f,.047f,c.a*1.65f);
             for(int j=0;j<4;j++)tones.Add(c);
         }
-        float time=Shader.GetGlobalFloat("_NightTime");
+        NeonRoad63(axis,time);
         Channel60(axis.position,time);
         Steam60(axis.position,axis.right,time);
         Street61(axis,time);
@@ -175,7 +179,7 @@ public sealed partial class WetNight57 {
         }
         chips.SetPixels32(flecks);chips.Apply(true,true);chips.filterMode=FilterMode.Bilinear;
         spots=new Material(Shader.Find("Sprites/Default")){mainTexture=chips,renderQueue=2984};
-        pavement=new Mesh{vertices=new[]{new Vector3(-12,.017f,-12),new Vector3(12,.017f,-12),new Vector3(-12,.017f,12),new Vector3(12,.017f,12)},
+        pavement=new Mesh{vertices=new[]{new Vector3(-12,.0163f,-12),new Vector3(12,.0163f,-12),new Vector3(-12,.0163f,12),new Vector3(12,.0163f,12)},
             uv=new[]{Vector2.zero,3*Vector2.right,3*Vector2.up,3*Vector2.one},
             colors=new[]{Color.white,Color.white,Color.white,Color.white},triangles=new[]{0,2,1,1,2,3}};
         road.AddComponent<MeshFilter>().sharedMesh=pavement;
@@ -200,14 +204,14 @@ public sealed partial class WetNight57 {
         Vector3 p=eye.transform.position+eye.transform.forward*5;
         road.SetActive(true);
         var zero=new Vector3(8*Round(p.x/8),0,8*Round(p.z/8));
-        road.transform.position=zero;
+        road.transform.position=zero;WetEdge62(zero);
         float time=Shader.GetGlobalFloat("_NightTime");
         for(int i=0;i<drops;i++){
             float phase=(time+i*.873f)*1.9f;
             float seed=Floor(phase)+i*13.47f;
             float u=Repeat(phase,1);
             Vector3 at=new Vector3(p.x+Repeat(seed*7.9f-p.x,13)-6.5f,.024f,p.z+Repeat(seed*12.33f-p.z,11)-5.5f)-zero;
-            var col=new Color32(149,184,199,(byte)(121*(1-u)));
+            var col=new Color32(149,184,199,(byte)(OpenCut62(at.x+zero.x,at.z+zero.z)?0:121*(1-u)));
             for(int j=0;j<8;j++){
                 float angle=j*PI*.25f;
                 Vector3 dir=new Vector3(Cos(angle),0,Sin(angle));
