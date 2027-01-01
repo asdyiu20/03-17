@@ -1,0 +1,4 @@
+* -text
+README.md export-ignore
+.github export-ignore
+.gitattributes export-ignore
