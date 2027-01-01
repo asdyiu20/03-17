@@ -86,7 +86,7 @@ public partial class Night52 {
         if(pulses64.Count>=128)pulses64.RemoveAt(0);
         pulses64.Add(new Stroke64{type=type,a=a,b=b,life=life,size=size,age=-delay,seed=Noise64()*32});
     }
-    void Reset64(){pulses64.Clear();fx64?.Clear();bladePrev64=false;}
+    void Reset64(){ResetReel67();pulses64.Clear();fx64?.Clear();bladePrev64=false;}
     void Tick64(float dt){
         if(fx64==null)fx64=new Strokes64();
         fx64.Open(cam.transform);
@@ -103,6 +103,7 @@ public partial class Night52 {
         Slash64();
         Warnings65();
         if(!depot)PaperLight65();
+        DrawEcho67();
         fx64.Close();
     }
 }

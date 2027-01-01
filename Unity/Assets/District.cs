@@ -149,16 +149,7 @@ public partial class Night52 {
         foreach(var s in nodes)if(s.type==3&&!s.done&&Vector3.Distance(pos,s.p)<4.5f&&Clear(pos,s.p)){
             if(s.fuse<0)Arm(s);anchor=s.p;break;
         }
-        recording=record.Count>0?record.ToArray():new[]{pos};
-        echo=arc.cast[hero].Spawn("Эхо");echo.transform.position=anchor??recording[0];
-        echo.transform.rotation=rig.rotation;Tint(echo,new Color(.25f,1.6f,1.6f));Sound("fork");
-    }
-    void Burst(){
-        int n=Blast(echo.transform.position,new[]{3.7f,4,5.6f}[tape],new[]{72,28,16}[tape],new[]{.7f,1,3.5f}[tape]);
-        if(tape==1)hp=Min(baseHealth,hp+Min(42,14*n));
-        echoLife=0;echoWait=new[]{17,20,14}[tape]-(wins>=2?3:0)-(n>=2?5:0);
-        if(n>=2)souls+=25;
-        Destroy(echo);Sound("spark");
+        StartReel67();
     }
     void UpdateWorld(float dt){
         if(depot)return;
@@ -167,14 +158,7 @@ public partial class Night52 {
             flight-=dt;plane.transform.position+=Vector3.right*(11*dt);
             if(flight<=0)plane.SetActive(false);
         }
-        if((sample-=dt)<=0){sample=.05f;record.Add(pos);if(record.Count>60)record.RemoveAt(0);}
-        echoWait=Max(0,echoWait-dt);
-        if(echoLife>0&&(stasis<=0||anchor==null)){
-            echoIndex+=dt*20;echoLife-=dt;
-            echo.transform.position=anchor??recording[Min(recording.Length-1,(int)echoIndex)];
-            Pose(echo,anchor==null?32:0,clock*24,32);
-            if(echoLife<=0)Burst();
-        }
+        TickReel67(dt);
         if(!east&&Vector3.Distance(pos,new Vector3(76,0,68))<16){east=true;Spawn(5,new Vector3(76,0,68));Tell("Вода пошла вспять. Утопленник рядом.");}
         Neighbourhood(dt);
         Patrols(dt);

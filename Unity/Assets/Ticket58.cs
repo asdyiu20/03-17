@@ -200,10 +200,10 @@ public partial class Night52 {
         TextAt("Повышение уровня полностью восстанавливает здоровье и выносливость.",395,601,15,Muted,741);
     }
     void DeckCard(){
-        TextAt("4    Записать эхо    /    Повторное нажатие вызовет разряд",393,219,18,Cream,741);
+        TextAt("4    Повторить последние 3 секунды     /     Ещё раз 4 — разряд",393,219,18,Cream,741);
         for(int i=0;i<3;i++){
             float x=394+i*253;bool on=i==tape;
-            Color c=on?Accent:Muted;
+            Color c=on?tones67[i]:Color.Lerp(tones67[i],Muted,.45f);
             CutPanel(x,282,239,151,on?Tile:Ink);
             RectInk(x+11,297,217,96,new Color(.02f,.045f,.06f));
             RectInk(x+11,297,217,26,c);
@@ -220,7 +220,9 @@ public partial class Night52 {
             for(int k=0;k<10;k++)RectInk(x+75+10*k,408,6,9,Tile);
             Shine(x+55,298,131,c,on?.8f:0);
             TextAt(i==0?"Урон по области   72":i==1?"До +42 ОЗ за разряд":"Стазис   3,5 с",x,455,17,c,232);
-            if(Button(on?"В деке":echoLife>0?"Идёт запись":"Вставить",x,518,239,on)&&echoLife<=0)tape=i;
+            TextAt((i==0?"3,7":i==1?"4":"5,6")+" м    /    "+(delay67[i]-(wins>=2?3:0))+" с",x,482,15,Muted,232);
+            if(Button(on?"В деке":echoLife>0?"Идёт повтор":"Вставить",x,518,239,on)&&echoLife<=0)tape=i;
         }
+        TextAt("Задень разрядом двух врагов за раз, чтобы получить 25 душ и сократить откат на 5 с.",394,598,15,Muted,741);
     }
 }

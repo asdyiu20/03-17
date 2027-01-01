@@ -72,15 +72,18 @@ public partial class Night52 {
         if((hit&CollisionFlags.Below)==0){fallTime+=dt;return;}
         if(fallTime>.145f&&vertical< -3.2f){
             compression=Clamp01(-vertical/6);
-            bool dry=Indoors(pos);
+            bool dry=Indoors(pos)||Covered62(pos);
             Sound((dry?"dry":"wet")+rng.Next(5),.18f*compression);
-            if(!dry)wet.Footfall(pos,Vector3.zero,1.35f*compression);
+            if(!dry){
+                wet.Footfall(pos+rig.forward*.055f,rig.right,1.26f*compression);
+                wet.Footfall(pos-rig.forward*.055f,-rig.right,1.08f*compression);
+            }
         }
         vertical=-1;fallTime=launchSpeed61=0;
     }
     void BodyImpact(Vector3 at){
         Voice59(at,"fall",.37f);
-        if(!Indoors(at))wet.Footfall(at,Vector3.zero,1.48f);
+        if(!Indoors(at)&&!Covered62(at))wet.Footfall(at,Vector3.zero,1.48f);
     }
 }
 

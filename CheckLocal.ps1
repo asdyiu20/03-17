@@ -19,5 +19,5 @@ $log=Join-Path $out "$Mode.log"
 $p=Start-Process -FilePath "$Game\Kisaragi.exe" -WindowStyle Hidden -WorkingDirectory $out -ArgumentList "-$Mode -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-d3d11 -logFile ""$log""" -PassThru
 if(!$p.WaitForExit(150000)){$p.Kill();throw 'timeout'}
 Get-Content $log |Select-String 'Exception|Failure|ERROR|OK|CHECK62|FIX62'
-$expected=@{nightTest='KISARAGI NATIVE OK';compare61='REFERENCE CAPTURES OK';bounds62='BOUNDARY OK';side63='GAIT63 OK';field64='FIELD64 OK';danger65='DANGER65 OK';street66='STREET66 OK'}
+$expected=@{echo67='ECHO67 OK';nightTest='KISARAGI NATIVE OK';compare61='REFERENCE CAPTURES OK';bounds62='BOUNDARY OK';side63='GAIT63 OK';field64='FIELD64 OK';danger65='DANGER65 OK';street66='STREET66 OK'}
 if(!$expected.ContainsKey($Mode) -or $p.ExitCode -ne 0 -or !(Select-String -Quiet -SimpleMatch -Pattern $expected[$Mode] -Path $log)) {throw "Test failed $log"}

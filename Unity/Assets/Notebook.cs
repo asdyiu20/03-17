@@ -107,7 +107,7 @@ public partial class Night52 {
         TextAt("1 – 3    Выбор          ЛКМ    Вращать          Колесо    Зум",81,666,15,Muted);
         CutPanel(746,652,389,39,PanelColor);
         TextAt(previewMode==2?"Бег    /    F3    Стойка":previewMode==1?"Ходьба    /    F3    Бег":"ПКМ    Сброс ракурса     /     F3    Ходьба",764,659,15,White,364);
-        TextAt("F8    Помехи",589,666,15,Muted);TextAt("0.66",1193,659,15,Muted);
+        TextAt("F8    Помехи",589,666,15,Muted);TextAt("0.67",1193,659,15,Muted);
     }
     void TextAt(string s,float x,float y,int size,Color c,float w=820){
         type.fontSize=size;type.normal.textColor=c;

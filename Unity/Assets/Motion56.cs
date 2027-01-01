@@ -135,7 +135,7 @@ public partial class Night52 {
         float advance=travel?cadence*dt/32:0;
         float end=gait+(airborne?0:advance);
         if(!preview&&travel&&!airborne&&FloorToInt(2*end)!=FloorToInt(2*gait)){
-            bool dry=Indoors(pos);
+            bool dry=Indoors(pos)||Covered62(pos);
             Sound((dry?"dry":"wet")+rng.Next(5),hero==1?.113f:run?.18f:.143f);
             if(!dry)wet.Footfall(pos,rig.right*(end<.5f||end>=1?1:-1),run?.84f:.52f);
         }

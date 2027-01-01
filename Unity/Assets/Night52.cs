@@ -48,8 +48,6 @@ public partial class Night52 : MonoBehaviour {
     enum Page { Select, Play, Pause, Bag, Stats, Tapes, Options, Read, End, Air }
     Page page;
     readonly List<GameObject> temporary=new List<GameObject>();
-    readonly List<Vector3> record=new List<Vector3>();
-    Vector3[] recording;
     Vector3? anchor;
     Vector3 pos=>rig.position;
     int MaxAmmo=>shortGun?2:hero==1?100:8;
@@ -58,7 +56,7 @@ public partial class Night52 : MonoBehaviour {
     int Level=>1+ranks[0]+ranks[1]+ranks[2]+ranks[3]+ranks[4]+ranks[5];
     static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
     static bool Key(KeyCode c)=>Input.GetKeyDown(c);
-    void OnDestroy(){debris66?.Dispose();DisposeFlow66();fx64?.Dispose();DisposeLayers64();DisposeProps64();DisposePrint();arc?.Dispose();}
+    void OnDestroy(){if(reel67)Destroy(reel67);debris66?.Dispose();DisposeFlow66();fx64?.Dispose();DisposeLayers64();DisposeProps64();DisposePrint();arc?.Dispose();}
     void Start(){
         arc=new Archive52();
         cam=Camera.main;
@@ -84,6 +82,7 @@ public partial class Night52 : MonoBehaviour {
         Select(0);
         Menu(Page.Select);
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-street66")>=0)StartCoroutine(Check66());
+        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-echo67")>=0)StartCoroutine(Check67());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-danger65")>=0)StartCoroutine(Check65());
         if(Array.IndexOf(Environment.GetCommandLineArgs(),"-field64")>=0)StartCoroutine(Check64());
         else if(Array.IndexOf(Environment.GetCommandLineArgs(),"-side63")>=0)StartCoroutine(SideCheck63());
@@ -155,7 +154,7 @@ public partial class Night52 : MonoBehaviour {
         winded=false;visited.Clear();
         if(fresh){bellRelic=false;pagesFound=0;ranks=new int[6];souls=tape=0;damage=32;baseHealth=100;shortGun=false;looted.Clear();fullRoll=false;foreach(var photo in photos)if(photo)Destroy(photo);}
         foreach(var o in temporary)if(o)Destroy(o);
-        temporary.Clear();mobs.Clear();nodes.Clear();record.Clear();
+        temporary.Clear();mobs.Clear();nodes.Clear();
         if(turret)Destroy(turret);if(echo)Destroy(echo);
         Warp(new Vector3(0,0,-4));rig.rotation=Quaternion.identity;
         hp=baseHealth;energy=MaxEnergy;meds=2;flags=phones=kills=wins=combo=0;

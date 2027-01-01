@@ -15,7 +15,7 @@ public sealed partial class WetNight57 {
     public void Footfall(Vector3 at,Vector3 side,float strength){
         if(!enabled||at.y>.26f||at.y<-.08f)return;
         var center=at+side*.116f;center.y=.038f;
-        waves[waveSlot]=new Disturbance{at=center,start=Time.time,strength=strength};
+        waves[waveSlot]=new Disturbance{at=center,start=Shader.GetGlobalFloat("_NightTime"),strength=strength};
         waveSlot=(waveSlot+1)%waves.Length;
     }
     void Card60(Vector3 p,Vector3 u,Vector3 v,Color tint,bool solid=false){
@@ -41,18 +41,34 @@ public sealed partial class WetNight57 {
                 Card60(p,right*(.15f+.87f*h),Vector3.up*(.19f+.32f*h),new Color(.57f,.69f,.83f,a));
             }
         }
+        // splash21.gd. Two crests and a spray of droplets with staggered flight times.
         foreach(var wave in waves){
-            float t0=(Time.time-wave.start)/.41f;
-            if(wave.strength<=0||t0>=1||t0<0)continue;
-            float r=(.064f+.34f*t0)*wave.strength;
-            for(int j=0;j<13;j++){
-                float a=j*(PI*2/13);
+            float t=(time-wave.start)*2.15f;
+            if(wave.strength<=0||t>=1||t<0)continue;
+            float fade=InverseLerp(22,8,Vector3.Distance(camera,wave.at));
+            if(fade<=0)continue;
+            float r=(.057f+.38f*t)*wave.strength;
+            float phase=Repeat(wave.start*3.1f,2*PI);
+            for(int j=0;j<16;j++){
+                float a=j*(PI/8)+phase;
                 var axis=new Vector3(Cos(a),0,Sin(a));
                 var tangent=new Vector3(-axis.z,0,axis.x);
-                Color c=new Color(.58f,.78f,.87f,(1-t0)*(.2f+.14f*Sin(7*a)));
-                Card60(wave.at+axis*r,tangent*(r*.225f),axis*(.012f-.009f*t0),c,true);
-                if(t0<.64f)Card60(wave.at+axis*(r*1.27f)+Vector3.up*(.14f*wave.strength*Sin(t0*4.9f)),
-                    right*.012f,Vector3.up*.034f,c);
+                var c=new Color(.64f,.83f,.94f,fade*(1-t)*(.26f+.17f*Sin(7*a)));
+                Card60(wave.at+axis*r,tangent*(r*.184f),axis*(.013f-.01f*t),c,true);
+                if(j%3!=0&&t<.8f){
+                    c.a*=.65f-t*.8f;
+                    Card60(wave.at+axis*(r*.63f),tangent*(r*.119f),axis*.006f,c,true);
+                }
+            }
+            for(int i=0;i<10;i++){
+                float flight=.34f+.35f*Repeat(i*.733f,1);
+                float f=t/flight;
+                if(f>=1)continue;
+                float a=phase+i*2.4f,reach=(.17f+.15f*Repeat(i*.413f,1))*wave.strength;
+                var p=wave.at+new Vector3(Cos(a),0,Sin(a))*(f*reach);
+                p.y+=t*(flight-t)*1.12f*wave.strength;
+                var c=new Color(.73f,.86f,.97f,.61f*fade*InverseLerp(1,.65f,f));
+                Card60(p,right*.011f,Vector3.up*(.012f+.024f*Abs(2*f-1)),c,true);
             }
         }
     }
