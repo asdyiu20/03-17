@@ -34,6 +34,7 @@ public partial class Night52 {
         type.fontStyle=FontStyle.Normal;
     }
     void Departure(){
+        if(lobby68){RoomCard68();return;}
         var ac=Accent;
         for(int i=0;i<48;i++)RectInk(i*16,0,16,720,new Color(.012f,.026f,.044f,.90f*(1-Pow(i/48f,3.8f))));
         RectInk(80,40,40,40,ac);
@@ -103,11 +104,12 @@ public partial class Night52 {
         if(Click(hunt)){StartCity(true);return;}
         if(Button("F2   Настройки",80,608,166,false,39)){fromStart=true;Menu(Page.Options);}
         if(Button("F3   Движения",255,608,166,previewMode!=0,39))CyclePreview();
-        if(Button("Выйти",430,608,166,false,39))Application.Quit();
+        if(Button("F6   Вдвоём",430,608,166,false,39))OpenRoom68();
+        if(Button("Выйти",605,608,112,false,39))Application.Quit();
         TextAt("1 – 3    Выбор          ЛКМ    Вращать          Колесо    Зум",81,666,15,Muted);
         CutPanel(746,652,389,39,PanelColor);
         TextAt(previewMode==2?"Бег    /    F3    Стойка":previewMode==1?"Ходьба    /    F3    Бег":"ПКМ    Сброс ракурса     /     F3    Ходьба",764,659,15,White,364);
-        TextAt("F8    Помехи",589,666,15,Muted);TextAt("0.67",1193,659,15,Muted);
+        TextAt("F8    Помехи",589,666,15,Muted);TextAt("0.68",1193,659,15,Muted);
     }
     void TextAt(string s,float x,float y,int size,Color c,float w=820){
         type.fontSize=size;type.normal.textColor=c;
@@ -173,7 +175,8 @@ public partial class Night52 {
         if(mapHeld){Atlas58();return;}
         if(Hunting&&!mapHeld)DrawHunt();
         if(cameraOn&&!mapHeld){Viewfinder();return;}
-        if(showRadar)Radar();GuideHud();if(!carrying&&!BossNear58())DrawCall();FeedHint();CarHint();if(!Hunting&&!carrying)BossBar();
+        if(!Duo68){if(showRadar)Radar();GuideHud();if(!carrying&&!BossNear58())DrawCall();FeedHint();CarHint();}
+        if(!Hunting&&!carrying)BossBar();
         Panel(27,25,287,68,true);
           if(!mapHeld){
               if(chain>1){Panel(27,101,127,40,true);Heading("×"+chain+"   /   "+(chain%3==0?"+18 душ":"Серия"),39,107,15,Jade,110);RectInk(31,137,119*chainTime/12,2,Jade);}
@@ -191,7 +194,7 @@ public partial class Night52 {
         int cells=hero==1&&!shortGun?20:hero==2?1:MaxAmmo;
         float portion=reload>0?1-reload/(shortGun?1.58f:.95f):hero==2?1-Clamp01(starDelay/2.4f):(float)ammo/MaxAmmo;
         for(int k=0;k<cells;k++)RectInk(1034+196f*k/cells,671,196f/cells-2,4,k<portion*cells?Accent:Tile);
-        ActionPrompt();
+        if(Duo68){DuoHud68();if(result68!=0)return;}else ActionPrompt();
         if(near!=null&&near.type==12&&near.id>=7){
             int index=near.id-7;
             RectInk(494,548,322,17,Ink);RectInk(496+318*(targetBand[index]-.114f),550,72,13,Jade);

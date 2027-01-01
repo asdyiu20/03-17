@@ -99,6 +99,12 @@ public partial class Night52 {
             }
             mix=Min(1,mix+dt/Max(.001f,duration));
             if(mix<1){
+                // Preserve both subframes during a change of pace.
+                if(fromCycle>=0){
+                    float alpha=SmoothStep(0,1,mix);
+                    last=(alpha<.5f?fromCycle:offset)+RoundToInt(f)%span;
+                    return new Vector4(fromCycle+j,offset+j,alpha,f-j);
+                }
                 int foot=RoundToInt(f)%span;
                 a=fromCycle>=0?fromCycle+foot:source;b=offset+foot;
                 f=SmoothStep(0,1,mix);
@@ -160,7 +166,9 @@ public partial class Night52 {
         kick=Max(0,kick-dt*(shortGun?3.25f:4.65f));
         if(!weapon)return;
         var grip=arc.cast[hero].hand;
-        var palm=Vector3.Lerp(grip[(int)sample.x],grip[(int)sample.y],sample.z);
+        int left=(int)sample.x,right=(int)sample.y;
+        var palm=Vector3.Lerp(grip[left],grip[right],sample.z);
+        if(sample.w>0)palm=Vector3.Lerp(palm,Vector3.Lerp(grip[Next68(left)],grip[Next68(right)],sample.z),sample.w);
         if(hero==0)palm=Wrist64(palm);
         float wave=Sin(gait*PI*2);
         Quaternion rotation;
@@ -183,6 +191,10 @@ public partial class Night52 {
         weapon.transform.localRotation=hero==2&&offset>=272?rotation:Quaternion.Slerp(weapon.transform.localRotation,rotation,1-Exp(-(ready?37:21)*dt));
         var pivot=hero==2?Vector3.zero:new Vector3(0,-.021f,-.014f);
         weapon.transform.localPosition=palm-weapon.transform.localRotation*Vector3.Scale(pivot,weapon.transform.localScale);
+    }
+    static int Next68(int frame){
+        int start=frame>=176?176:32;
+        return start+(frame-start+1)%32;
     }
     void ApplyPose(GameObject o,Vector4 pose){
         var draw=o.GetComponent<MeshRenderer>();

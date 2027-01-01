@@ -84,6 +84,9 @@ public partial class Night52 {
     }
     void Damage(Mob m,float power,float stun=0,int move=-1,bool head=false,float height=1.12f,bool continuous=false,Vector3? source=null){
         if(m==null||m.hp<=0)return;
+        if(Visitor68&&m==driver68){
+            outHit68=Min(450,outHit68+power);outMove68=move;head68=head;return;
+        }
         m.alert=5;
         power*=OnAir(m);m.hp-=m.big?DuelHit(m,power,move,head):power;
         if(!continuous||m.hurt<=0||m.hp<=0){
@@ -113,7 +116,7 @@ public partial class Night52 {
         m.fall.StartFall(arc,m.kind+3,impulse,BodyImpact,m.hitLevel,shade);
         if(m.kind==4){flags|=8;Tell(kills>=6?"Смотритель повержен. Путь к депо свободен.":"Смотритель повержен. Осталось врагов    /    "+(6-kills));}
         if(m.kind==5){bellRelic=true;Tell("Медный звон   /   +17% урона Машинисту");}
-        if(m.kind==3)won=true;
+        if(m.kind==3){won=true;if(Duo68)result68=1;}
     }
     int Blast(Vector3 p,float radius,float power,float stun,bool ordinary=false){
         int count=0;Ring(p,radius,ordinary?Red:Jade);
@@ -123,7 +126,7 @@ public partial class Night52 {
         return count;
     }
     void Hurt(float amount,Mob source=null,Vector3? impulse=null){
-        if(safe>0)return;
+        if(safe>0||Duo68&&down68>0)return;
         if(blocked&&source!=null&&energy>=12){
             if(guard<.18f){Deflect59(source);return;}
             amount*=.24f;energy-=12;

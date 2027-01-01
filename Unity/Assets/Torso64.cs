@@ -34,12 +34,17 @@ public partial class Night52 {
             float sn=Sin(radians),cs=Cos(radians);
             int k0=4*n*(int)upper.x,k1=4*n*(int)upper.y;
             int k2=4*n*(int)lower.x,k3=4*n*(int)lower.y;
+            int k4=4*n*Next68((int)upper.x),k5=4*n*Next68((int)upper.y);
             Vector3 Read(int k)=>new Vector3(HalfToFloat(data[k]),HalfToFloat(data[k+1]),HalfToFloat(data[k+2]));
             for(int i=0;i<n;i++){
                 int k=i*4;
                 float mix=blend*(1-torso[i]);
                 Vector3 p=Vector3.zero;
                 if(mix<1)p=Vector3.LerpUnclamped(Read(k+k0),Read(k+k1),upper.z);
+                if(upper.w>0&&mix<1){
+                    Vector3 next=Vector3.LerpUnclamped(Read(k+k4),Read(k+k5),upper.z);
+                    p=Vector3.LerpUnclamped(p,next,upper.w);
+                }
                 if(mix>0)p=Vector3.LerpUnclamped(p,Vector3.LerpUnclamped(Read(k+k2),Read(k+k3),lower.z),mix);
                 if(torso[i]>0&&radians!=0){
                     float y=p.y-1.33f,z=p.z;
@@ -82,7 +87,8 @@ public partial class Night52 {
         int start=side?208:ready?120:32;
         float f=Repeat(gait*32,32);int j=FloorToInt(f);
         var breeze=new Vector4(wind66,sweep66,flow66,compression*.108f);
-        layer.Bake(sample,new Vector4(start+j,start+(j+1)%32,f-j,0),legs64,aimPitch64*Deg2Rad,breeze);
+        upper68=sample;lower68=new Vector4(start+j,start+(j+1)%32,f-j,0);wind68=breeze;
+        layer.Bake(sample,lower68,legs64,aimPitch64*Deg2Rad,breeze);
         Texture2D applied=layer.row;
         var block=Current(draw);block.SetTexture("_Frames",applied);block.SetVector("_Pose",sample);
         draw.SetPropertyBlock(block);layered64=active;

@@ -83,15 +83,17 @@ public partial class Night52 {
     void ArmDuel(Mob m,Act act,bool follow=false){
         var d=m.duel;bool fast=d.phase>1;
         d.Clear();d.follow=follow;d.hit=false;d.move=act;d.state=State.Warning;
-        d.origin=Flat(m.pos);d.target=Flat(pos);
+        touched68=false;
+        var aim= Aim68(m);
+        d.origin=Flat(m.pos);d.target=Flat(aim);
         var dir=(d.target-d.origin).normalized;
         if(dir.sqrMagnitude<.1f)dir=Vector3.forward;
         m.obj.transform.forward=dir;
 
         switch(act){
             case Act.Train:
-                d.left=fast?1.09f:1.36f;d.dir=pos.z>0?-1:1;
-                float x=Clamp(pos.x,73.75f,86.25f);
+                d.left=fast?1.09f:1.36f;d.dir=aim.z>0?-1:1;
+                float x=Clamp(aim.x,73.75f,86.25f);
                 for(int j=0;j<d.phase;j++){
                     float lane=x+(x>80?-1:1)*j*4.05f;
                     if(Abs(lane-80)>6.56f)continue;
@@ -100,7 +102,7 @@ public partial class Night52 {
                 }
                 break;
             case Act.Rush:
-                float span=Min(14.7f,(pos-m.pos).magnitude+2.1f);
+                float span=Min(14.7f,(aim-m.pos).magnitude+2.1f);
                 if(Physics.SphereCast(m.pos+Vector3.up,.34f,dir,out var wall,span,1))span=Max(0,wall.distance-.05f);
                 d.target=d.origin+dir*span;
                 if(m.kind!=3)while((d.target-d.home).magnitude>(m.kind==5?12:17)&&span>.25f){span-=.25f;d.target=d.origin+dir*span;}
@@ -127,7 +129,7 @@ public partial class Night52 {
         Duel d=m.duel;
         d.breath-=dt;d.cool-=dt;d.protect-=dt;d.repeat-=dt;
         if(d.repeat<=0){d.reads=0;d.retaliate=false;}
-        Vector3 p=Flat(pos),to=p-Flat(m.pos);
+        Vector3 p=Flat(pos),to=Flat(Aim68(m))-Flat(m.pos);
         float dist=to.magnitude;
         if(m.kind!=3&&((p-d.home).magnitude>(m.kind==5?17:20)||!Clear(m.pos,pos))){
             d.Clear();d.state=State.Hunt;d.missed+=dt;m.delay=.75f;
@@ -160,6 +162,7 @@ public partial class Night52 {
             d.state=State.Strike;d.left=d.total=spans[(int)d.move];Voice59(m.pos,m.kind==5?"seal":"bash",.38f);
         }
         if(d.state==State.Strike){
+            dist=(p-Flat(m.pos)).magnitude;
             float u=Clamp01(1-d.left/d.total);
             float hit=0;
             if(d.move==Act.Train){
@@ -183,6 +186,7 @@ public partial class Night52 {
                 if(d.move==Act.Slam&&dist<d.radius)hit=(m.kind==3?57:43)+(d.phase>1?8:0);
                 if(d.move==Act.Bell)foreach(var lane in d.lanes)if((p-lane).magnitude<d.radius)hit=34;
             }
+            StrikeMate68(m,u);
             if(hit>0&&!d.hit&&Clear(m.pos,pos)){
                 d.hit=true;
                 Hurt(hit,d.move==Act.Rush?m:null,d.move==Act.Train?Vector3.forward*d.dir:p-m.pos);

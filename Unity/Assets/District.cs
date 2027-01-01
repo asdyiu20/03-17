@@ -125,11 +125,7 @@ public partial class Night52 {
                 Talk(s);return;
             case 5:
                 if(kills<6||(flags&8)==0){Tell(Objective());return;}
-                foreach(var m in mobs)Destroy(m.obj);
-                mobs.Clear();foreach(var site in nodes)Finish(site);
-                population.gameObject.SetActive(false);focusCall=null;
-                if(echo)Destroy(echo);if(turret)Destroy(turret);
-                carrying=false;battery.SetActive(false);zone.SetActive(false);if(plane)plane.SetActive(false);echoLife=0;near=lockedSite=null;choices.Clear();ClearStars();Reset64();depot=true;Warp(new Vector3(80,0,-9.3f));Spawn(3,new Vector3(80,0,5));Tell("Машинист   /   Перепрыгивай ударную волну");return;
+                EnterDepot68();return;
             case 6:pagesFound|=1<<s.id;read=(pagesFound&1)!=0;OpenText(s.id);break;
         }
         Sound("click");Finish(s);

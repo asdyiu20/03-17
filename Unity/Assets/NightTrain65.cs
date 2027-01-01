@@ -62,6 +62,7 @@ public partial class Night52 {
     }
     void Headlamps65(Transform t){
         if(!t.gameObject.activeSelf)return;
+        WheelSparks68(t);
         var f=t.forward;var r=t.right;
         for(int i=-1;i<=1;i+=2){
             var p=t.position+.86f*i*r+.78f*Vector3.up+1.46f*f;

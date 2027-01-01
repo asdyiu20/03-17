@@ -56,7 +56,7 @@ public partial class Night52 : MonoBehaviour {
     int Level=>1+ranks[0]+ranks[1]+ranks[2]+ranks[3]+ranks[4]+ranks[5];
     static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
     static bool Key(KeyCode c)=>Input.GetKeyDown(c);
-    void OnDestroy(){if(reel67)Destroy(reel67);debris66?.Dispose();DisposeFlow66();fx64?.Dispose();DisposeLayers64();DisposeProps64();DisposePrint();arc?.Dispose();}
+    void OnDestroy(){link68?.Dispose();if(mateSkin68!=null)Destroy(mateSkin68.row);if(reel67)Destroy(reel67);debris66?.Dispose();DisposeFlow66();fx64?.Dispose();DisposeLayers64();DisposeProps64();DisposePrint();arc?.Dispose();}
     void Start(){
         arc=new Archive52();
         cam=Camera.main;
@@ -247,6 +247,7 @@ public partial class Night52 : MonoBehaviour {
     void Update(){
         if(arc==null||!avatar)return;
         Mix59();
+        if(PollRoom68())return;
         if(Key(KeyCode.F8))flashes=1-flashes;
         if(page==Page.Air){KeysAir();return;}
         if(page==Page.Read){
@@ -283,6 +284,7 @@ public partial class Night52 : MonoBehaviour {
         }
         if(page==Page.Select){Preview();return;}
         if(page==Page.End){if(fallen)fallen.Tick(dt);if(Key(KeyCode.Return))Begin(won);if(Key(KeyCode.Escape))Main();return;}
+        if(!Duo68){
         if(Key(KeyCode.Escape)){Menu(page==Page.Options ? (fromStart?Page.Select:Page.Pause) : page==Page.Play?Page.Pause:Page.Play);return;}
         if(page==Page.Options){if(Key(KeyCode.F4))showRadar=!showRadar;return;}
         if(Key(KeyCode.O)){OpenAir();return;}
@@ -293,18 +295,19 @@ public partial class Night52 : MonoBehaviour {
         else if(Key(KeyCode.T))torch=!torch;
         if(page==Page.Tapes&&echoLife<=0)for(int j=0;j<3;j++)if(Key((KeyCode)((int)KeyCode.Alpha1+j)))tape=j;
         if(page!=Page.Play)return;
+        }
         RadioTime(dt);melee-=dt;clock+=dt;signalTime-=dt;BladeClock64(dt);raise-=dt;safe-=dt;boost-=dt;stasis-=dt;guard+=dt;
         for(int i=0;i<3;i++)cd[i]=Max(0,cd[i]-dt);
         if(reload>0 && (reload-=dt)<=0)ammo=MaxAmmo;
-        if(Key(KeyCode.N)){if(Venue(pos)>=0)chapter=Venue(pos);OpenText(-2);return;}
+        if(!Duo68&&Key(KeyCode.N)){if(Venue(pos)>=0)chapter=Venue(pos);OpenText(-2);return;}
         if(Key(KeyCode.H))Heal();
         if(Key(KeyCode.Tab))Swap59();
         if(Key(KeyCode.R)&&hero!=2)Reload();
-        GuideTick(dt);
+        if(!Duo68)GuideTick(dt);
         if(!depot&&Input.mouseScrollDelta.y!=0)ChooseInteraction(Input.mouseScrollDelta.y>0?-1:1);
-        if(Key(KeyCode.Q))UseFrame();
+        if(!Duo68&&Key(KeyCode.Q))UseFrame();
         if(Key(KeyCode.Alpha4)&&!depot&&!cameraOn)PlayEcho();
-        if(Key(KeyCode.E)&&!cameraOn&&!Input.GetKey(KeyCode.F)){Interact();if(page!=Page.Play)return;}
+        if(!Duo68&&Key(KeyCode.E)&&!cameraOn&&!Input.GetKey(KeyCode.F)){Interact();if(page!=Page.Play)return;}
         Buffer64(dt,Input.GetMouseButton(0),Input.GetMouseButton(1));
         CutTime(dt);if(Input.GetMouseButtonDown(1)&&parryLock<=0&&slash<=0&&vertical<=0&&energy>=12){guard=0;parryLock=.52f;}
         blocked=hero==2&&Input.GetMouseButton(1)&&energy>=12&&slash<=0&&vertical<=0;
@@ -320,8 +323,15 @@ public partial class Night52 : MonoBehaviour {
         }
         }
         StarsTick(dt);UpdateWorld(dt);
-        Combat(dt);Hunt(dt);FirstContact();Tick64(dt);PulseRadio64();
+        if(!Visitor68)Combat(dt);
+        if(!Duo68){Hunt(dt);FirstContact();PulseRadio64();}
+        Tick64(dt);
         if(depot)debris66?.Hide();else debris66?.Tick(dt,pos);
+        if(Duo68){
+            if(won)result68=1;
+            else if(hp<=0)Down68();
+            return;
+        }
         if(hp<=0&&!won){
             if(weapon)weapon.SetActive(false);
             avatar.SetActive(true);fallen=avatar.AddComponent<Fall57>();
@@ -358,7 +368,7 @@ public partial class Night52 : MonoBehaviour {
             o.AddComponent<MeshRenderer>().sharedMaterial=new Material(Shader.Find("Sprites/Default")){renderQueue=2990};
             shade=o.transform;
         }
-        shade.GetComponent<MeshRenderer>().enabled=!fallen;
+        shade.GetComponent<MeshRenderer>().enabled=!fallen&&(!Duo68||down68<=0);
         var ground=Physics.Raycast(pos+Vector3.up*.22f,Vector3.down,out var hit,4,1)?hit.point.y:0;
         shade.position=new Vector3(pos.x,ground+.061f,pos.z);
         shade.localScale=new Vector3(1.48f,1,1.67f)*Clamp(1-.26f*(pos.y-ground),.45f,1);
@@ -366,7 +376,7 @@ public partial class Night52 : MonoBehaviour {
     void LateUpdate(){
         if(!rain||!rig)return;
         arc.UpdateSigns(cam,pos);ContactShadow();
-        bool outside=page==Page.Select||!Indoors(pos);
+        bool outside=page==Page.Select||!depot&&!Indoors(pos);
         wet.grid=flags&3;wet.enabled=outside;wet.reflect=reflectWet;bool exposed=outside&&!Covered62(pos);
         rain.SetActive(exposed);
         if(outside&&(page==Page.Select||page==Page.Play&&!mapHeld))street.Wind(page==Page.Select?Time.time:clock);
@@ -430,7 +440,7 @@ public partial class Night52 : MonoBehaviour {
         Vector3 arm=view*new Vector3(shoulder,0,-length);
         Vector3 cameraPoint=CameraStop62(pivot,pivot+arm);
         bool close=Vector3.Distance(cameraPoint,pivot)<(interior?1.28f:.91f);
-        avatar.SetActive(!close);
+        avatar.SetActive(!close&&(!Duo68||down68<=0));
         cam.transform.SetPositionAndRotation(close?CameraStop62(pivot,pos+Vector3.up*1.49f):cameraPoint,view);
         cam.fieldOfView=close?Lerp(65,48,aimBlend):Lerp(52,42,aimBlend);
         Gait(dt,Flat(pos-previousPos).magnitude,!ready&&Flat(pos-previousPos).magnitude>dt*(WalkRate[hero]+.55f),ready,side,ready&&(side?input.x<0:input.z<0),!body.isGrounded&&(vertical>0||fallTime>.065f));

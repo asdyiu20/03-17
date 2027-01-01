@@ -83,6 +83,9 @@ public partial class Night52 {
     readonly System.Random noise64=new System.Random(17323);
     float Noise64()=> (float)noise64.NextDouble();
     void Emit64(Flash64 type,Vector3 a,Vector3 b,float life,float size=1,float delay=0){
+        if(Duo68&&!receiving68&&(type==Flash64.Shot||type==Flash64.Beam||type==Flash64.Steel||type==Flash64.Chain)){
+            effect68=(byte)((int)type+1);source68=a;target68=b;
+        }
         if(pulses64.Count>=128)pulses64.RemoveAt(0);
         pulses64.Add(new Stroke64{type=type,a=a,b=b,life=life,size=size,age=-delay,seed=Noise64()*32});
     }
@@ -102,6 +105,7 @@ public partial class Night52 {
         if(hero==1&&hp>0)Field64();
         Slash64();
         Warnings65();
+        if(depot&&page!=Page.Select)Concourse68();
         if(!depot)PaperLight65();
         DrawEcho67();
         fx64.Close();
